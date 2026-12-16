@@ -10,6 +10,13 @@ export type IdpAuthRequest = {
   } | null;
 };
 
+export type PendingIdentity = {
+  token: string;
+  idp_id: number;
+  email_verified: boolean;
+  data: Record<string, string>;
+};
+
 export async function getIdp(idpId: number) {
   return api.get(`idps/${idpId}`).json<{ idp: IdpSummary }>();
 }
@@ -23,11 +30,7 @@ export async function loginWithIdp(idpId: number, request: IdpAuthRequest) {
     user?: UserAccountView;
     registered: boolean;
     requires_registration?: boolean;
-    pending_identity?: {
-      token: string;
-      idp_id: number;
-      data: Record<string, string>;
-    };
+    pending_identity?: PendingIdentity;
   }>();
 }
 

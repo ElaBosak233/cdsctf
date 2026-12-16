@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 import {
+  BadgeCheckIcon,
   CheckIcon,
   LockIcon,
   MailIcon,
@@ -14,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
-import { getIdp, registerWithIdp } from "@/api/idps";
+import { getIdp, type PendingIdentity, registerWithIdp } from "@/api/idps";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field, FieldIcon } from "@/components/ui/field";
@@ -38,12 +39,6 @@ import {
   getPostLoginTarget,
   withRedirect,
 } from "@/utils/redirect";
-
-type PendingIdentity = {
-  token: string;
-  idp_id: number;
-  data: Record<string, string>;
-};
 
 function readPendingIdentity(): PendingIdentity | null {
   const raw = sessionStorage.getItem("idp_pending_identity");
@@ -128,11 +123,17 @@ function IdpRegisterForm() {
     );
   }
 
+  const { token } = pending;
+  const verifiedEmail =
+    pending.email_verified === true
+      ? pending.data?.email?.toLowerCase()
+      : undefined;
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
       const res = await registerWithIdp(idpId, {
-        token: pending!.token,
+        token,
         username: values.username,
         name: values.name,
         email: values.email,
@@ -266,7 +267,24 @@ function IdpRegisterForm() {
             name={"email"}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t("account:register.form.email._")}</FormLabel>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <FormLabel>{t("account:register.form.email._")}</FormLabel>
+                  {verifiedEmail && (
+                    <span
+                      role="status"
+                      className="text-muted-foreground text-xs"
+                    >
+                      {field.value.toLowerCase() === verifiedEmail ? (
+                        <span className="inline-flex items-center gap-1">
+                          <BadgeCheckIcon className="size-4 text-success" />
+                          {t("account:idp.register.verified_email")}
+                        </span>
+                      ) : (
+                        t("account:idp.register.changed_email")
+                      )}
+                    </span>
+                  )}
+                </div>
                 <Field>
                   <FieldIcon>
                     <MailIcon />

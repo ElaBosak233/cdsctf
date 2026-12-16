@@ -83,6 +83,8 @@ idp:
   register:
     _: 完成註冊
     description: 請填寫詳細資訊以完成第三方帳號註冊。
+    verified_email: 認證服務已驗證
+    changed_email: 更改後的信箱需要重新驗證
     no_pending: 找不到待處理的第三方登入資訊。請先使用第三方服務登入。
     go_login: 前往登入頁面
     submit: 完成註冊

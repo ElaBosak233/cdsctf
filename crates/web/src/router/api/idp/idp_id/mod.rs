@@ -158,6 +158,9 @@ pub struct IdpLoginResponse {
 pub struct PendingIdentity {
     pub token: String,
     pub idp_id: i64,
+    /// Display hint for the prefilled address. Registration checks the cached
+    /// identity.
+    pub email_verified: bool,
     #[serde(default)]
     pub data: HashMap<String, String>,
 }
@@ -165,8 +168,8 @@ pub struct PendingIdentity {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct PendingIdentityState {
     idp_id: i64,
-    auth_key: String,
-    data: HashMap<String, String>,
+    #[serde(flatten)]
+    identity: cds_idp::IdentityPayload,
 }
 
 #[derive(Clone, Debug, Deserialize, Validate, utoipa::ToSchema)]
@@ -249,8 +252,7 @@ pub async fn login(
             format!("idp_pending:{}", token),
             PendingIdentityState {
                 idp_id: idp.id,
-                auth_key: payload.auth_key,
-                data: payload.data.clone(),
+                identity: payload.clone(),
             },
             std::time::Duration::from_secs(600),
         )
@@ -263,6 +265,7 @@ pub async fn login(
         pending_identity: Some(PendingIdentity {
             token,
             idp_id: idp.id,
+            email_verified: payload.email_verified,
             data: payload.data,
         }),
     }))
@@ -306,7 +309,7 @@ pub async fn register(
     if cds_db::user_idp::find_user_idp_by_auth_key::<cds_db::user_idp::UserIdpModel>(
         &s.db.conn,
         idp.id,
-        &pending.auth_key,
+        &pending.identity.auth_key,
     )
     .await?
     .is_some()
@@ -329,6 +332,7 @@ pub async fn register(
     if !s.cache.delete(&pending_key).await? {
         return Err(WebError::BadRequest(json!("invalid_or_expired_token")));
     }
+    let email_verified = pending.identity.verifies_email(&body.email);
     let hashed_password = util::crypto::hash_password(body.password);
     let transaction = s.db.conn.begin().await.map_err(cds_db::DbError::from)?;
 
@@ -344,7 +348,7 @@ pub async fn register(
             ..Default::default()
         },
         body.email,
-        false,
+        email_verified,
     )
     .await
     .map_err(registration_db_error)?;
@@ -353,10 +357,7 @@ pub async fn register(
         &transaction,
         &idp,
         user.id,
-        &cds_idp::IdentityPayload {
-            auth_key: pending.auth_key,
-            data: pending.data,
-        },
+        &pending.identity,
         UserIdpSource::Registration,
     )
     .await
@@ -456,7 +457,7 @@ async fn create_user_idp(
     payload: &cds_idp::IdentityPayload,
     source: UserIdpSource,
 ) -> Result<UserIdpView, cds_db::DbError> {
-    Ok(cds_db::user_idp::create_user_idp::<UserIdpView>(
+    cds_db::user_idp::create_user_idp(
         conn,
         cds_db::user_idp::UserIdpActiveModel {
             id: NotSet,
@@ -468,12 +469,12 @@ async fn create_user_idp(
             ..Default::default()
         },
     )
-    .await?)
+    .await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ensure_pending_matches, ensure_registration_enabled};
+    use super::{PendingIdentityState, ensure_pending_matches, ensure_registration_enabled};
     use crate::traits::WebError;
 
     #[test]
@@ -492,5 +493,22 @@ mod tests {
             ensure_pending_matches(3, 4),
             Err(WebError::BadRequest(_))
         ));
+    }
+
+    #[test]
+    fn cached_identity_preserves_verification_but_legacy_metadata_cannot_grant_it() {
+        let mut cached = serde_json::json!({
+            "idp_id": 3,
+            "auth_key": "42",
+            "data": {"email": "student@example.test", "email_verified": "true"}
+        });
+        let legacy: PendingIdentityState = serde_json::from_value(cached.clone()).unwrap();
+        assert!(!legacy.identity.verifies_email("student@example.test"));
+
+        cached["email_verified"] = serde_json::json!(true);
+        let state: PendingIdentityState = serde_json::from_value(cached.clone()).unwrap();
+        assert!(state.identity.verifies_email("student@example.test"));
+        assert!(!state.identity.verifies_email("other@example.test"));
+        assert_eq!(serde_json::to_value(state).unwrap(), cached);
     }
 }

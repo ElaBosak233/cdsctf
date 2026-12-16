@@ -85,6 +85,8 @@ idp:
   register:
     _: 完成注册
     description: 请填写详细信息以完成第三方账号注册。
+    verified_email: 认证服务已验证
+    changed_email: 更改后的邮箱需要重新验证
     no_pending: 未找到待处理的身份信息。请先使用第三方登录。
     go_login: 前往登录
     submit: 完成注册

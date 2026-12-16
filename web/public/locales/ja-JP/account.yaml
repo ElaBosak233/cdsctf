@@ -83,6 +83,8 @@ idp:
   register:
     _: 登録を完了
     description: サードパーティーログインでのアカウント登録を完了するには、詳細を入力してください。
+    verified_email: 認証サービスで確認済み
+    changed_email: 変更後のメールアドレスは認証が必要です
     no_pending: 保留中の ID プロバイダー情報がありません。先にサードパーティーのプロバイダーでログインしてください。
     go_login: ログインへ
     submit: 登録を完了

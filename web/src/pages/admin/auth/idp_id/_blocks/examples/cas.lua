@@ -29,10 +29,14 @@ function login(params)
     end
     local auth_key = tostring(success.user)
     local attributes = success.attributes or {}
+    -- Adapt these attributes to the campus directory's verification guarantees.
+    local email = attributes.email or attributes.mail
     return {
         auth_key = auth_key,
         username = auth_key,
-        name = attributes.displayName or auth_key
+        name = attributes.displayName or auth_key,
+        email = type(email) == "string" and email or nil,
+        email_verified = attributes.email_verified == true
     }
 end
 
