@@ -80,16 +80,13 @@ permissions:
       description: 使用练习场、参加比赛等平台功能。
     config:
       _: 配置管理
-      description: 管理平台配置。
+      description: 管理平台配置、登录与注册规则和第三方认证服务。
     challenge:
       _: 题目管理
       description: 管理题目和题目附件。
     game:
       _: 比赛管理
       description: 管理比赛、队伍和比赛内容。
-    idp:
-      _: 身份认证管理
-      description: 管理第三方身份认证服务。
     user:
       _: 用户管理
       description: 管理用户账号和权限。

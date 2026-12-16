@@ -2,12 +2,14 @@
 
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, DatabaseTransaction, EntityTrait,
-    FromQueryResult, PaginatorTrait, QueryFilter, Set, SqlErr, TransactionTrait, Unchanged,
+    FromQueryResult, QueryFilter, SelectExt, Set, SqlErr, TransactionTrait, Unchanged,
 };
 
-use super::user;
+use super::{config, user};
 pub(crate) use crate::entity::email::{Column, Entity};
-use crate::{Permission, entity::email::ActiveModel, traits::DbError};
+use crate::{
+    Permission, config::auth::BasicGrantPolicy, entity::email::ActiveModel, traits::DbError,
+};
 pub use crate::{dto::email::EmailView, entity::email::Model};
 
 /// Lists addresses linked to an account.
@@ -58,27 +60,26 @@ async fn has_other_verified(
         .filter(Column::UserId.eq(user_id))
         .filter(Column::Verified.eq(true))
         .filter(Column::Email.ne(email))
-        .count(conn)
-        .await?
-        > 0)
+        .exists(conn)
+        .await?)
 }
 
-async fn grant_basic_after_first_verification(
+async fn grant_basic_on_first_verification(
     conn: &DatabaseTransaction,
-    account: user::Model,
+    account: &user::Model,
     email: &str,
 ) -> Result<(), DbError> {
-    let mut permissions = account.permissions;
-    if permissions.contains(&Permission::Basic)
+    if account.banned
+        || !account.permissions.is_empty()
         || has_other_verified(conn, account.id, email).await?
+        || config::get(conn).await?.auth.basic_grant_policy != BasicGrantPolicy::EmailVerification
     {
         return Ok(());
     }
 
-    permissions.push(Permission::Basic);
     user::ActiveModel {
         id: Unchanged(account.id),
-        permissions: Set(permissions),
+        permissions: Set(vec![Permission::Basic]),
         ..Default::default()
     }
     .update(conn)
@@ -122,7 +123,7 @@ pub async fn create(
     })?;
 
     if verified {
-        grant_basic_after_first_verification(&transaction, account, &email.email).await?;
+        grant_basic_on_first_verification(&transaction, &account, &email.email).await?;
     }
     transaction.commit().await?;
     tracing::info!(user_id, email = %email.email, verified, "linked email");
@@ -146,7 +147,7 @@ pub async fn set_verified(
 
     if email.verified != verified {
         if verified {
-            grant_basic_after_first_verification(&transaction, account, &email.email).await?;
+            grant_basic_on_first_verification(&transaction, &account, &email.email).await?;
         } else {
             preserve_verified_email(&transaction, &email).await?;
         }

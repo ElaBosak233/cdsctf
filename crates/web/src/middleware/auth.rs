@@ -28,7 +28,6 @@ pub const MANAGEMENT_PERMISSIONS: &[Permission] = &[
     Permission::ManagementConfig,
     Permission::ManagementChallenge,
     Permission::ManagementGame,
-    Permission::ManagementIdp,
     Permission::ManagementUser,
 ];
 
@@ -250,7 +249,6 @@ define_permission_middleware!(
     Permission::ManagementChallenge
 );
 define_permission_middleware!(require_management_game, Permission::ManagementGame);
-define_permission_middleware!(require_management_idp, Permission::ManagementIdp);
 define_permission_middleware!(require_management_user, Permission::ManagementUser);
 
 #[cfg(test)]

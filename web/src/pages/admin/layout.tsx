@@ -29,7 +29,6 @@ import {
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
-  MANAGEMENT_IDP_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
 } from "@/models/user";
 import { useAuthStore } from "@/storages/auth";
@@ -81,7 +80,7 @@ export default function Layout() {
       link: "/admin/idps",
       name: t("admin:idp._"),
       icon: <IdCardIcon />,
-      permission: MANAGEMENT_IDP_PERMISSION,
+      permission: MANAGEMENT_CONFIG_PERMISSION,
     },
     {
       link: "/admin/mailbox",

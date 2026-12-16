@@ -7,7 +7,6 @@ import {
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
-  MANAGEMENT_IDP_PERMISSION,
   MANAGEMENT_PERMISSIONS,
   MANAGEMENT_USER_PERMISSION,
 } from "@/models/user";
@@ -303,7 +302,7 @@ const router = createBrowserRouter([
             path: "idps",
             handle: {
               access: {
-                permissions: [MANAGEMENT_IDP_PERMISSION],
+                permissions: [MANAGEMENT_CONFIG_PERMISSION],
               } satisfies AccessPolicy,
             },
             children: [

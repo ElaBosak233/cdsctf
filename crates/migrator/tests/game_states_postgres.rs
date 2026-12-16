@@ -198,7 +198,7 @@ async fn submission_failure_constraint_supports_upgrade_and_rollback() {
         )).await.unwrap().unwrap().try_get::<String>("", "definition").unwrap()
     };
     assert!(definition(database.clone()).await.contains("failed"));
-    Migrator::down(&database, Some(5)).await.unwrap();
+    Migrator::down(&database, Some(6)).await.unwrap();
     assert!(!definition(database.clone()).await.contains("failed"));
     Migrator::up(&database, None).await.unwrap();
     assert!(definition(database.clone()).await.contains("failed"));
@@ -264,7 +264,7 @@ async fn cqrs_scoring_and_queue_migration_upgrades_and_rolls_back() {
     assert_eq!(indexes, 5);
 
     // Rollback restores legacy columns and drops new indexes cleanly.
-    Migrator::down(&database, Some(3)).await.unwrap();
+    Migrator::down(&database, Some(4)).await.unwrap();
     let restored: i64 = database
         .query_one_raw(Statement::from_string(
             DbBackend::Postgres,
@@ -364,7 +364,7 @@ async fn game_notice_refactor_migration_upgrades_cascades_and_rolls_back() {
     assert_eq!(null_authors, 1);
 
     // Rollback drops the new columns and re-upgrade restores them cleanly.
-    Migrator::down(&database, Some(2)).await.unwrap();
+    Migrator::down(&database, Some(3)).await.unwrap();
     let remaining_cols: i64 = database
         .query_one_raw(Statement::from_string(
             DbBackend::Postgres,
@@ -400,7 +400,7 @@ async fn challenge_authors_migration_backfills_first_manager_and_rolls_back() {
     // legacy challenges and verify the backfill picks the lowest-ID non-deleted
     // user with `management:challenge`.
     Migrator::up(&database, None).await.unwrap();
-    Migrator::down(&database, Some(1)).await.unwrap();
+    Migrator::down(&database, Some(2)).await.unwrap();
 
     database
         .execute_unprepared(
@@ -436,7 +436,8 @@ async fn challenge_authors_migration_backfills_first_manager_and_rolls_back() {
         .unwrap();
     assert_eq!(backfilled, 2);
 
-    // Deleting user 3 sets created_by / updated_by to NULL via ON DELETE SET NULL.
+    // Deleting user 3 sets created_by / updated_by to NULL via ON DELETE SET
+    // NULL.
     database
         .execute_unprepared("DELETE FROM users WHERE id = 3")
         .await
@@ -454,7 +455,7 @@ async fn challenge_authors_migration_backfills_first_manager_and_rolls_back() {
     assert_eq!(nulled, 2);
 
     // Rollback drops columns cleanly.
-    Migrator::down(&database, Some(1)).await.unwrap();
+    Migrator::down(&database, Some(2)).await.unwrap();
     let remaining_cols: i64 = database
         .query_one_raw(Statement::from_string(
             DbBackend::Postgres,
@@ -474,6 +475,64 @@ async fn challenge_authors_migration_backfills_first_manager_and_rolls_back() {
     assert_eq!(remaining_cols, 0);
 
     Migrator::up(&database, None).await.unwrap();
+    database
+        .execute_unprepared(&format!(
+            "SET search_path TO public; DROP SCHEMA {schema} CASCADE"
+        ))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+#[ignore = "requires CDS_TEST_DATABASE_URL pointing to disposable PostgreSQL"]
+async fn registration_upgrade_preserves_access_without_promoting_idp_managers() {
+    let (database, schema) = isolated_database("registration").await;
+    Migrator::up(&database, None).await.unwrap();
+    Migrator::down(&database, Some(1)).await.unwrap();
+    database.execute_unprepared(
+        r#"
+        INSERT INTO configs (data) VALUES ('{"auth":{"registration_enabled":false},"email":{"enabled":true}}');
+        INSERT INTO idps (name, registration_enabled, script, created_at, updated_at) VALUES
+            ('open', true, '', now(), now()), ('closed', false, '', now(), now());
+        INSERT INTO users (name, username, permissions, hashed_password, created_at, updated_at) VALUES
+            ('pending', 'pending', ARRAY['management:idp'], '', now(), now()),
+            ('verified', 'verified', ARRAY['management:config','management:idp'], '', now(), now()),
+            ('basic', 'basic', ARRAY['basic'], '', now(), now());
+        "#,
+    ).await.unwrap();
+    Migrator::up(&database, None).await.unwrap();
+    let check = |query: &str| {
+        let statement =
+            Statement::from_string(DbBackend::Postgres, format!("SELECT ({query}) AS ok"));
+        let conn = &database;
+        async move {
+            assert!(
+                conn.query_one_raw(statement)
+                    .await
+                    .unwrap()
+                    .unwrap()
+                    .try_get::<bool>("", "ok")
+                    .unwrap()
+            );
+        }
+    };
+    check(r#"SELECT data->'auth' = '{"local_registration_enabled":false,"basic_grant_policy":"email_verification"}' FROM configs"#).await;
+    check("SELECT array_agg(registration_enabled ORDER BY id) = ARRAY[true,false] FROM idps").await;
+    check("SELECT permissions = ARRAY[]::text[] FROM users WHERE username='pending'").await;
+    check("SELECT permissions = ARRAY['management:config'] FROM users WHERE username='verified'")
+        .await;
+    check("SELECT permissions = ARRAY['basic'] FROM users WHERE username='basic'").await;
+
+    Migrator::down(&database, Some(1)).await.unwrap();
+    check("SELECT data->'auth' = '{\"local_registration_enabled\":false}' FROM configs").await;
+    check("SELECT array_agg(registration_enabled ORDER BY id) = ARRAY[true,false] FROM idps").await;
+    database.execute_unprepared(
+        r#"UPDATE configs SET data = '{"auth":{"local_registration_enabled":true},"email":{"enabled":false}}'"#,
+    ).await.unwrap();
+    Migrator::up(&database, None).await.unwrap();
+    check("SELECT data #>> '{auth,basic_grant_policy}' = 'manual' FROM configs").await;
+    check("SELECT registration_enabled FROM idps WHERE name='open'").await;
+
     database
         .execute_unprepared(&format!(
             "SET search_path TO public; DROP SCHEMA {schema} CASCADE"

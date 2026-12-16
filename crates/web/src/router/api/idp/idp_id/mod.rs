@@ -295,8 +295,8 @@ pub async fn register(
     body.validate()
         .map_err(|_| WebError::UnprocessableEntity(json!("validation_failed")))?;
 
-    let email_config = cds_db::get_config(&s.db.conn).await.email;
-    util::email::validate_new_address(&body.email, &email_config.whitelist)?;
+    let config = cds_db::get_config(&s.db.conn).await;
+    util::email::validate_new_address(&body.email, &config.email.whitelist)?;
 
     let pending_key = format!("idp_pending:{}", body.token);
     let pending: Option<PendingIdentityState> = s.cache.take(&pending_key).await?;
@@ -327,22 +327,22 @@ pub async fn register(
     let hashed_password = util::crypto::hash_password(body.password);
     let transaction = s.db.conn.begin().await.map_err(cds_db::DbError::from)?;
 
-    let user = cds_db::user::create::<UserAccountView>(
+    let user = cds_db::user::create_with_email(
         &transaction,
         cds_db::user::ActiveModel {
             username: Set(body.username),
             name: Set(body.name),
             hashed_password: Set(hashed_password),
-            permissions: Set(Vec::new()),
+            permissions: Set(cds_db::user::registration_permissions(
+                config.auth.basic_grant_policy,
+            )),
             ..Default::default()
         },
+        body.email,
+        false,
     )
     .await
     .map_err(registration_db_error)?;
-
-    cds_db::email::create(&transaction, user.id, body.email, false)
-        .await
-        .map_err(registration_db_error)?;
 
     let _ = create_user_idp(
         &transaction,

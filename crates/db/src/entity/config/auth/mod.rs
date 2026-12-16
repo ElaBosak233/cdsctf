@@ -1,39 +1,29 @@
-//! SeaORM `mod` entity — maps the `mod` table and its relations.
+//! Registration availability is per login method. Basic access is site-wide.
 
 use sea_orm::FromJsonQueryResult;
 use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, Eq, PartialEq, utoipa::ToSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum BasicGrantPolicy {
+    Immediate,
+    EmailVerification,
+    Manual,
+}
 
 #[derive(
     Clone, Debug, Serialize, Deserialize, FromJsonQueryResult, Eq, PartialEq, utoipa::ToSchema,
 )]
 pub struct Config {
-    #[serde(alias = "registration_enabled")]
     pub local_registration_enabled: bool,
+    pub basic_grant_policy: BasicGrantPolicy,
 }
 
 impl Default for Config {
-    /// Returns the default value for this type.
     fn default() -> Self {
         Self {
             local_registration_enabled: true,
+            basic_grant_policy: BasicGrantPolicy::Manual,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::Config;
-
-    #[test]
-    fn legacy_registration_setting_is_read_but_not_written() {
-        let config: Config = serde_json::from_value(serde_json::json!({
-            "registration_enabled": false,
-        }))
-        .unwrap();
-        assert!(!config.local_registration_enabled);
-
-        let value = serde_json::to_value(config).unwrap();
-        assert_eq!(value["local_registration_enabled"], false);
-        assert!(value.get("registration_enabled").is_none());
     }
 }

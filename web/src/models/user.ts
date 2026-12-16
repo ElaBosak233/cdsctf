@@ -16,14 +16,12 @@ export const BASIC_PERMISSION = "basic" as const;
 export const MANAGEMENT_CONFIG_PERMISSION = "management:config" as const;
 export const MANAGEMENT_CHALLENGE_PERMISSION = "management:challenge" as const;
 export const MANAGEMENT_GAME_PERMISSION = "management:game" as const;
-export const MANAGEMENT_IDP_PERMISSION = "management:idp" as const;
 export const MANAGEMENT_USER_PERMISSION = "management:user" as const;
 
 export const MANAGEMENT_PERMISSIONS = [
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
-  MANAGEMENT_IDP_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
 ] as const;
 
@@ -39,7 +37,6 @@ export const PERMISSION_OPTIONS = [
   { value: MANAGEMENT_CONFIG_PERMISSION, key: "config" },
   { value: MANAGEMENT_CHALLENGE_PERMISSION, key: "challenge" },
   { value: MANAGEMENT_GAME_PERMISSION, key: "game" },
-  { value: MANAGEMENT_IDP_PERMISSION, key: "idp" },
   { value: MANAGEMENT_USER_PERMISSION, key: "user" },
 ] as const satisfies ReadonlyArray<{ value: Permission; key: string }>;
 

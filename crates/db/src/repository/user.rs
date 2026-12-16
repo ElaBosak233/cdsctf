@@ -5,7 +5,8 @@ use std::{fmt::Debug, str::FromStr};
 use sea_orm::{
     ActiveEnum, ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseTransaction,
     DbBackend, EntityName, EntityTrait, ExprTrait, FromQueryResult, Order, PaginatorTrait,
-    QueryFilter, QueryOrder, QuerySelect, Set, SqlErr, Statement, TransactionTrait, Unchanged,
+    QueryFilter, QueryOrder, QuerySelect, SelectExt, Set, SqlErr, Statement, TransactionTrait,
+    Unchanged,
     prelude::Expr,
     sea_query::{
         Func, Query,
@@ -15,7 +16,7 @@ use sea_orm::{
 
 pub use super::team_user::find_users as find_by_team_id;
 pub(crate) use crate::entity::user::{Column, Entity};
-use crate::{EmailView, Permission, traits::DbError};
+use crate::{Permission, config::auth::BasicGrantPolicy, traits::DbError};
 pub use crate::{
     dto::user::{UserAccountView, UserProfile, UserSummary},
     entity::user::{ActiveModel, Model},
@@ -149,8 +150,7 @@ where
     Ok((users, total))
 }
 
-/// Looks up by id.
-
+/// Looks up an active account by ID.
 pub async fn find_by_id<T>(
     conn: &impl ConnectionTrait,
     user_id: i64,
@@ -225,7 +225,8 @@ pub async fn count(conn: &impl ConnectionTrait) -> Result<u64, DbError> {
 
 /// Serializes the first local registration so only one account is bootstrapped.
 pub async fn is_first_registration(conn: &DatabaseTransaction) -> Result<bool, DbError> {
-    if count(conn).await? != 0 {
+    let users = Entity::find().filter(Column::DeletedAt.is_null());
+    if users.clone().exists(conn).await? {
         return Ok(false);
     }
     // The two-integer namespace is separate from the single-key owner and score
@@ -235,38 +236,45 @@ pub async fn is_first_registration(conn: &DatabaseTransaction) -> Result<bool, D
         "SELECT pg_advisory_xact_lock(1128551251, 1)".to_owned(),
     ))
     .await?;
-    Ok(count(conn).await? == 0)
+    Ok(!users.exists(conn).await?)
 }
 
-/// Returns whether is username unique.
-
+/// Check whether another account already uses the username.
 pub async fn is_username_unique(
     conn: &impl ConnectionTrait,
     user_id: i64,
     username: &str,
 ) -> Result<bool, DbError> {
-    let user = Entity::find()
+    Ok(!Entity::find()
+        .filter(Column::Id.ne(user_id))
         .filter(Expr::expr(Func::lower(Expr::col(Column::Username))).eq(username.to_lowercase()))
-        .one(conn)
-        .await?;
-
-    Ok(user.map(|u| u.id == user_id).unwrap_or(true))
+        .exists(conn)
+        .await?)
 }
 
-/// Returns whether is email unique.
-
+/// Check whether the address is available for registration.
 pub async fn is_email_unique(conn: &impl ConnectionTrait, email: &str) -> Result<bool, DbError> {
-    Ok(
-        crate::email::find_by_email::<EmailView>(conn, email.to_owned())
-            .await?
-            .is_none(),
-    )
+    Ok(!super::email::Entity::find_by_id(email.to_owned())
+        .exists(conn)
+        .await?)
 }
 
-/// Inserts a new row and returns the persisted model.
-pub async fn create<T>(conn: &impl ConnectionTrait, model: ActiveModel) -> Result<T, DbError>
-where
-    T: FromQueryResult, {
+/// Permissions granted at signup, before linking the initial email.
+pub fn registration_permissions(policy: BasicGrantPolicy) -> Vec<Permission> {
+    match policy {
+        BasicGrantPolicy::Immediate => vec![Permission::Basic],
+        BasicGrantPolicy::EmailVerification | BasicGrantPolicy::Manual => vec![],
+    }
+}
+
+/// Link the initial address before reading the account. A verified IdP address
+/// grants Basic through the same path as any other verified address.
+pub async fn create_with_email(
+    conn: &DatabaseTransaction,
+    model: ActiveModel,
+    email: String,
+    email_verified: bool,
+) -> Result<UserAccountView, DbError> {
     let user = model
         .insert(conn)
         .await
@@ -276,6 +284,10 @@ where
             }
             _ => error.into(),
         })?;
+    super::email::create(conn, user.id, email, email_verified).await?;
+    let user = find_by_id::<UserAccountView>(conn, user.id)
+        .await?
+        .ok_or_else(|| DbError::NotFound(format!("user_{}", user.id)))?;
     tracing::info!(
         resource = "user",
         action = "create",
@@ -286,9 +298,7 @@ where
         "database step completed",
     );
 
-    Ok(find_by_id::<T>(conn, user.id)
-        .await?
-        .ok_or_else(|| DbError::NotFound(format!("user_{}", user.id)))?)
+    Ok(user)
 }
 
 /// Applies an active model update to the database.
@@ -320,13 +330,12 @@ where
         "database step completed",
     );
 
-    Ok(find_by_id::<T>(conn, user.id)
+    find_by_id::<T>(conn, user.id)
         .await?
-        .ok_or_else(|| DbError::NotFound(format!("user_{}", user.id)))?)
+        .ok_or_else(|| DbError::NotFound(format!("user_{}", user.id)))
 }
 
 /// Updates password.
-
 pub async fn update_password(
     conn: &impl ConnectionTrait,
     user_id: i64,
@@ -396,7 +405,7 @@ pub async fn delete(conn: &DatabaseTransaction, user_id: i64) -> Result<(), DbEr
     .update(conn)
     .await?;
 
-    let _ = super::email::delete_by_user_id(conn, user_id).await?;
+    super::email::delete_by_user_id(conn, user_id).await?;
     super::user_idp::delete_user_idps_by_user(conn, user_id).await?;
     super::personal_access_token::delete_by_user_id(conn, user_id).await?;
     tracing::info!(
