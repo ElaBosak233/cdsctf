@@ -1,7 +1,8 @@
 //! Database access for `config` — SeaORM queries, updates, and DTOs.
 
 use sea_orm::{
-    ColumnTrait, ConnectionTrait, EntityTrait, PaginatorTrait, QueryFilter, Set,
+    ColumnTrait, ConnectionTrait, DatabaseTransaction, EntityTrait, PaginatorTrait, QueryFilter,
+    QuerySelect, Set,
     sea_query::{Expr, OnConflict},
 };
 
@@ -16,6 +17,16 @@ pub async fn get(conn: &impl ConnectionTrait) -> Result<Config, DbError> {
         .one(conn)
         .await?
         .ok_or_else(|| DbError::NotFound("config".to_string()))?
+        .data)
+}
+
+/// Serialize edits to individual sections of the shared JSON document.
+pub async fn get_for_update(conn: &DatabaseTransaction) -> Result<Config, DbError> {
+    Ok(Entity::find_by_id(true)
+        .lock_exclusive()
+        .one(conn)
+        .await?
+        .ok_or_else(|| DbError::NotFound("config".to_owned()))?
         .data)
 }
 
@@ -53,6 +64,7 @@ pub async fn save(conn: &impl ConnectionTrait, config: Config) -> Result<Config,
         changed_fields(&serde_json::json!(previous), &serde_json::json!(saved), "");
     let switches = serde_json::json!({
         "local_registration_enabled": saved.auth.local_registration_enabled,
+        "basic_grant_policy": saved.auth.basic_grant_policy,
         "email_enabled": saved.email.enabled,
     });
     tracing::info!(

@@ -32,7 +32,6 @@ use crate::{
 };
 
 /// Builds the Axum router fragment for this module.
-
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
         .routes(routes!(get_users).with_state(state.clone()))
@@ -159,7 +158,7 @@ pub async fn create_user(
 
     let hashed_password = crate::util::crypto::hash_password(body.password);
     let transaction = s.db.conn.begin().await.map_err(cds_db::DbError::from)?;
-    let user = cds_db::user::create::<UserAccountView>(
+    let user = cds_db::user::create_with_email(
         &transaction,
         cds_db::user::ActiveModel {
             name: Set(body.name),
@@ -169,10 +168,10 @@ pub async fn create_user(
             permissions: Set(body.permissions.unwrap_or_default()),
             ..Default::default()
         },
+        body.email.to_lowercase(),
+        false,
     )
     .await?;
-
-    cds_db::email::create(&transaction, user.id, body.email.to_lowercase(), false).await?;
     transaction.commit().await.map_err(cds_db::DbError::from)?;
 
     info!(

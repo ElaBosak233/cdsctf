@@ -2,6 +2,7 @@
 
 use sea_orm::{
     ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityTrait, FromQueryResult, QueryFilter,
+    QueryOrder, SelectExt,
 };
 
 pub(crate) use crate::entity::idp::{Column as IdpColumn, Entity as IdpEntity};
@@ -14,7 +15,11 @@ pub use crate::{
 pub async fn find_idps<T>(conn: &impl ConnectionTrait) -> Result<Vec<T>, DbError>
 where
     T: FromQueryResult, {
-    Ok(IdpEntity::find().into_model::<T>().all(conn).await?)
+    Ok(IdpEntity::find()
+        .order_by_asc(IdpColumn::Id)
+        .into_model::<T>()
+        .all(conn)
+        .await?)
 }
 
 pub async fn find_public_idps<T>(conn: &impl ConnectionTrait) -> Result<Vec<T>, DbError>
@@ -22,8 +27,18 @@ where
     T: FromQueryResult, {
     Ok(IdpEntity::find()
         .filter(IdpColumn::Enabled.eq(true))
+        .order_by_asc(IdpColumn::Id)
         .into_model::<T>()
         .all(conn)
+        .await?)
+}
+
+/// A registering provider can attest to an email even without outbound mail.
+pub async fn has_open_registration(conn: &impl ConnectionTrait) -> Result<bool, DbError> {
+    Ok(IdpEntity::find()
+        .filter(IdpColumn::Enabled.eq(true))
+        .filter(IdpColumn::RegistrationEnabled.eq(true))
+        .exists(conn)
         .await?)
 }
 

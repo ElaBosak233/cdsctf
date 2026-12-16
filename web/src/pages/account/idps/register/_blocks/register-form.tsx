@@ -2,6 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import { HTTPError } from "ky";
 import {
+  BadgeCheckIcon,
   CheckIcon,
   LockIcon,
   MailIcon,
@@ -14,7 +15,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
-import { getIdp, registerWithIdp } from "@/api/idps";
+import { getIdp, type PendingIdentity, registerWithIdp } from "@/api/idps";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Field, FieldIcon } from "@/components/ui/field";
@@ -31,19 +32,13 @@ import { EmailDomainHint } from "@/components/widgets/email-domain-hint";
 import { useEmailValidation } from "@/hooks/use-email-validation";
 import { setAuthenticatedUser } from "@/storages/auth";
 import { cn } from "@/utils";
-import { notifyApiError } from "@/utils/query";
+import { getApiErrorCode, notifyApiError } from "@/utils/query";
 import {
   clearIdpRedirect,
   getIdpRedirect,
   getPostLoginTarget,
   withRedirect,
 } from "@/utils/redirect";
-
-type PendingIdentity = {
-  token: string;
-  idp_id: number;
-  data: Record<string, string>;
-};
 
 function readPendingIdentity(): PendingIdentity | null {
   const raw = sessionStorage.getItem("idp_pending_identity");
@@ -102,7 +97,7 @@ function IdpRegisterForm() {
     },
   });
 
-  if (!pending) {
+  if (!pending || pending.idp_id !== idpId) {
     return (
       <div
         className={cn(["flex", "flex-col", "items-center", "gap-4", "py-8"])}
@@ -128,11 +123,17 @@ function IdpRegisterForm() {
     );
   }
 
+  const { token } = pending;
+  const verifiedEmail =
+    pending.email_verified === true
+      ? pending.data?.email?.toLowerCase()
+      : undefined;
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
     setLoading(true);
     try {
       const res = await registerWithIdp(idpId, {
-        token: pending!.token,
+        token,
         username: values.username,
         name: values.name,
         email: values.email,
@@ -147,21 +148,27 @@ function IdpRegisterForm() {
         id: "idp-register-success",
         description: t("account:idp.register.success_desc"),
       });
-      navigate(getPostLoginTarget(res.user, redirect), {
-        replace: true,
-      });
+      navigate(await getPostLoginTarget(res.user, redirect), { replace: true });
     } catch (error) {
       if (emailValidation.handleServerError(error, form.setError)) return;
       if (error instanceof HTTPError) {
-        const redirect = getIdpRedirect(searchParams.get("redirect"));
-        const code =
-          error.data && typeof error.data === "object"
-            ? (error.data as { code?: unknown }).code
-            : undefined;
+        const code = getApiErrorCode(error.data);
+        if (
+          code === "email_already_exists" ||
+          code === "username_already_exists"
+        ) {
+          form.setError(
+            code === "email_already_exists" ? "email" : "username",
+            { type: "server", message: t(`account:errors.${code}`) },
+            { shouldFocus: true }
+          );
+          return;
+        }
         if (
           code === "invalid_or_expired_token" ||
           code === "idp_pending_mismatch"
         ) {
+          const redirect = getIdpRedirect(searchParams.get("redirect"));
           sessionStorage.removeItem("idp_pending_identity");
           clearIdpRedirect();
           toast.error(t("account:idp.register.failed"), {
@@ -211,12 +218,12 @@ function IdpRegisterForm() {
           </div>
         )}
         <div className={cn("space-y-3", "flex-1")}>
-          <div className={cn(["flex", "gap-3", "items-center"])}>
+          <div className={cn(["flex", "gap-3", "items-start"])}>
             <FormField
               control={form.control}
               name={"username"}
               render={({ field }) => (
-                <FormItem className={cn(["flex-1"])}>
+                <FormItem className="min-w-0 flex-1">
                   <FormLabel>{t("account:register.form.username._")}</FormLabel>
                   <Field>
                     <FieldIcon>
@@ -229,7 +236,7 @@ function IdpRegisterForm() {
                       />
                     </FormControl>
                   </Field>
-                  <FormMessage />
+                  <FormMessage className="static block" />
                 </FormItem>
               )}
             />
@@ -237,7 +244,7 @@ function IdpRegisterForm() {
               control={form.control}
               name={"name"}
               render={({ field }) => (
-                <FormItem className={cn(["flex-1"])}>
+                <FormItem className="min-w-0 flex-1">
                   <FormLabel>{t("account:register.form.name._")}</FormLabel>
                   <Field>
                     <FieldIcon>
@@ -260,7 +267,24 @@ function IdpRegisterForm() {
             name={"email"}
             render={({ field }) => (
               <FormItem>
-                <FormLabel>{t("account:register.form.email._")}</FormLabel>
+                <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <FormLabel>{t("account:register.form.email._")}</FormLabel>
+                  {verifiedEmail && (
+                    <span
+                      role="status"
+                      className="text-muted-foreground text-xs"
+                    >
+                      {field.value.toLowerCase() === verifiedEmail ? (
+                        <span className="inline-flex items-center gap-1">
+                          <BadgeCheckIcon className="size-4 text-success" />
+                          {t("account:idp.register.verified_email")}
+                        </span>
+                      ) : (
+                        t("account:idp.register.changed_email")
+                      )}
+                    </span>
+                  )}
+                </div>
                 <Field>
                   <FieldIcon>
                     <MailIcon />

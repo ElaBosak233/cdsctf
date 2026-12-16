@@ -39,6 +39,7 @@ impl MigratorTrait for Migrator {
             Box::new(migrations::m20261125_000001_cqrs_scoring_and_queue::Migration),
             Box::new(migrations::m20261125_000002_game_notice_refactor::Migration),
             Box::new(migrations::m20261125_000003_challenge_authors::Migration),
+            Box::new(migrations::m20261215_000001_registration_policy::Migration),
         ]
     }
 }

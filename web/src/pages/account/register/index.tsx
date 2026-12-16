@@ -1,5 +1,6 @@
 import { UserRoundPlusIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Navigate, useSearchParams } from "react-router";
 
 import { Card } from "@/components/ui/card";
 import { useConfigStore } from "@/storages/config";
@@ -9,6 +10,15 @@ import { RegisterForm } from "./_blocks/register-form";
 export default function Index() {
   const configStore = useConfigStore();
   const { t } = useTranslation();
+  const [params] = useSearchParams();
+  if (configStore.config?.auth?.local_registration_enabled === false) {
+    return (
+      <Navigate
+        replace
+        to={{ pathname: "/account/login", search: params.toString() }}
+      />
+    );
+  }
 
   return (
     <>

@@ -15,11 +15,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Separator } from "@/components/ui/separator";
+import { useEmailGrant } from "@/hooks/use-email-grant";
 import { useAuthStore } from "@/storages/auth";
 import { useConfigStore } from "@/storages/config";
 import { cn } from "@/utils";
 import {
-  getPostLoginTarget,
+  emailSettingsPath,
   getSafeRedirect,
   rememberIdpRedirect,
   withRedirect,
@@ -32,6 +33,7 @@ export default function Index() {
   const [searchParams] = useSearchParams();
   const { t } = useTranslation();
   const { status, user } = useAuthStore();
+  const { canVerify, isLoading } = useEmailGrant();
   const authenticatedByForm = useRef(false);
   const redirect = getSafeRedirect(searchParams.get("redirect"));
   const registerUrl = withRedirect("/account/register", redirect);
@@ -41,13 +43,16 @@ export default function Index() {
 
   useEffect(() => {
     if (status !== "authenticated" || !user) return;
-    if (authenticatedByForm.current) return;
+    if (isLoading) return;
 
-    navigate(getPostLoginTarget(user, redirect), { replace: true });
+    navigate(canVerify ? emailSettingsPath : redirect, {
+      replace: true,
+    });
+    if (authenticatedByForm.current) return;
     toast.warning(t("account:login.warning.already_logged_in"), {
       id: "login-already",
     });
-  }, [navigate, redirect, status, t, user]);
+  }, [canVerify, isLoading, navigate, redirect, status, t, user]);
 
   const { data: idps = [] } = useQuery({
     queryKey: ["idps"],

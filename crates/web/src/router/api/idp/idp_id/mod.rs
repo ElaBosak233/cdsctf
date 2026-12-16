@@ -158,6 +158,9 @@ pub struct IdpLoginResponse {
 pub struct PendingIdentity {
     pub token: String,
     pub idp_id: i64,
+    /// Display hint for the prefilled address. Registration checks the cached
+    /// identity.
+    pub email_verified: bool,
     #[serde(default)]
     pub data: HashMap<String, String>,
 }
@@ -165,8 +168,8 @@ pub struct PendingIdentity {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct PendingIdentityState {
     idp_id: i64,
-    auth_key: String,
-    data: HashMap<String, String>,
+    #[serde(flatten)]
+    identity: cds_idp::IdentityPayload,
 }
 
 #[derive(Clone, Debug, Deserialize, Validate, utoipa::ToSchema)]
@@ -189,7 +192,7 @@ pub struct IdpRegisterRequest {
     request_body = IdpAuthRequest,
     responses(
         (status = 200, description = "Logged in through IdP", body = IdpLoginResponse),
-        (status = 403, description = "Registration disabled", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Account banned or registration disabled", body = crate::traits::ErrorResponse),
         (status = 404, description = "Not found", body = crate::traits::ErrorResponse)
     )
 )]
@@ -215,11 +218,14 @@ pub async fn login(
     >(&s.db.conn, idp.id, &payload.auth_key)
     .await?
     {
-        cds_db::user_idp::update_user_idp_data(&s.db.conn, &identity, Some(json!(payload.data)))
-            .await?;
         let user = cds_db::user::find_by_id::<UserAccountView>(&s.db.conn, identity.user_id)
             .await?
             .ok_or(WebError::NotFound(json!("user_not_found")))?;
+        if user.banned {
+            return Err(WebError::Forbidden(json!("forbidden")));
+        }
+        cds_db::user_idp::update_user_idp_data(&s.db.conn, &identity, Some(json!(payload.data)))
+            .await?;
         session.insert("user_id", user.id).await?;
         request_span.record("operator_kind", "user");
         request_span.record("operator_id", user.id);
@@ -246,8 +252,7 @@ pub async fn login(
             format!("idp_pending:{}", token),
             PendingIdentityState {
                 idp_id: idp.id,
-                auth_key: payload.auth_key,
-                data: payload.data.clone(),
+                identity: payload.clone(),
             },
             std::time::Duration::from_secs(600),
         )
@@ -260,6 +265,7 @@ pub async fn login(
         pending_identity: Some(PendingIdentity {
             token,
             idp_id: idp.id,
+            email_verified: payload.email_verified,
             data: payload.data,
         }),
     }))
@@ -292,18 +298,18 @@ pub async fn register(
     body.validate()
         .map_err(|_| WebError::UnprocessableEntity(json!("validation_failed")))?;
 
-    let email_config = cds_db::get_config(&s.db.conn).await.email;
-    util::email::validate_new_address(&body.email, &email_config.whitelist)?;
+    let config = cds_db::get_config(&s.db.conn).await;
+    util::email::validate_new_address(&body.email, &config.email.whitelist)?;
 
     let pending_key = format!("idp_pending:{}", body.token);
-    let pending: Option<PendingIdentityState> = s.cache.take(&pending_key).await?;
+    let pending: Option<PendingIdentityState> = s.cache.get(&pending_key).await?;
     let pending = pending.ok_or(WebError::BadRequest(json!("invalid_or_expired_token")))?;
     ensure_pending_matches(idp.id, pending.idp_id)?;
 
     if cds_db::user_idp::find_user_idp_by_auth_key::<cds_db::user_idp::UserIdpModel>(
         &s.db.conn,
         idp.id,
-        &pending.auth_key,
+        &pending.identity.auth_key,
     )
     .await?
     .is_some()
@@ -321,34 +327,37 @@ pub async fn register(
         return Err(WebError::Conflict(json!("username_already_exists")));
     }
 
+    // Keep the original expiry while the user corrects field conflicts. Only
+    // the request that atomically removes this one-time key may register.
+    if !s.cache.delete(&pending_key).await? {
+        return Err(WebError::BadRequest(json!("invalid_or_expired_token")));
+    }
+    let email_verified = pending.identity.verifies_email(&body.email);
     let hashed_password = util::crypto::hash_password(body.password);
     let transaction = s.db.conn.begin().await.map_err(cds_db::DbError::from)?;
 
-    let user = cds_db::user::create::<UserAccountView>(
+    let user = cds_db::user::create_with_email(
         &transaction,
         cds_db::user::ActiveModel {
             username: Set(body.username),
             name: Set(body.name),
             hashed_password: Set(hashed_password),
-            permissions: Set(Vec::new()),
+            permissions: Set(cds_db::user::registration_permissions(
+                config.auth.basic_grant_policy,
+            )),
             ..Default::default()
         },
+        body.email,
+        email_verified,
     )
     .await
     .map_err(registration_db_error)?;
-
-    cds_db::email::create(&transaction, user.id, body.email, false)
-        .await
-        .map_err(registration_db_error)?;
 
     let _ = create_user_idp(
         &transaction,
         &idp,
         user.id,
-        &cds_idp::IdentityPayload {
-            auth_key: pending.auth_key,
-            data: pending.data,
-        },
+        &pending.identity,
         UserIdpSource::Registration,
     )
     .await
@@ -448,7 +457,7 @@ async fn create_user_idp(
     payload: &cds_idp::IdentityPayload,
     source: UserIdpSource,
 ) -> Result<UserIdpView, cds_db::DbError> {
-    Ok(cds_db::user_idp::create_user_idp::<UserIdpView>(
+    cds_db::user_idp::create_user_idp(
         conn,
         cds_db::user_idp::UserIdpActiveModel {
             id: NotSet,
@@ -460,12 +469,12 @@ async fn create_user_idp(
             ..Default::default()
         },
     )
-    .await?)
+    .await
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{ensure_pending_matches, ensure_registration_enabled};
+    use super::{PendingIdentityState, ensure_pending_matches, ensure_registration_enabled};
     use crate::traits::WebError;
 
     #[test]
@@ -484,5 +493,22 @@ mod tests {
             ensure_pending_matches(3, 4),
             Err(WebError::BadRequest(_))
         ));
+    }
+
+    #[test]
+    fn cached_identity_preserves_verification_but_legacy_metadata_cannot_grant_it() {
+        let mut cached = serde_json::json!({
+            "idp_id": 3,
+            "auth_key": "42",
+            "data": {"email": "student@example.test", "email_verified": "true"}
+        });
+        let legacy: PendingIdentityState = serde_json::from_value(cached.clone()).unwrap();
+        assert!(!legacy.identity.verifies_email("student@example.test"));
+
+        cached["email_verified"] = serde_json::json!(true);
+        let state: PendingIdentityState = serde_json::from_value(cached.clone()).unwrap();
+        assert!(state.identity.verifies_email("student@example.test"));
+        assert!(!state.identity.verifies_email("other@example.test"));
+        assert_eq!(serde_json::to_value(state).unwrap(), cached);
     }
 }

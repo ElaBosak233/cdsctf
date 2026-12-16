@@ -1,6 +1,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowLeftIcon,
   LayoutTemplateIcon,
   LinkIcon,
   SaveIcon,
@@ -11,7 +12,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import {
@@ -46,7 +47,6 @@ import {
 import { TextField } from "@/components/ui/text-field";
 import { useDebounce } from "@/hooks/use-debounce";
 import { useConfigStore } from "@/storages/config";
-import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { uploadFile } from "@/utils/file";
 import { notifyApiError, parseRouteNumericId } from "@/utils/query";
@@ -72,22 +72,25 @@ type IdpForm = z.infer<typeof schema>;
 export default function Index() {
   const { t } = useTranslation();
   const { config } = useConfigStore();
-  const sharedStore = useSharedStore();
+  const client = useQueryClient();
   const { idp_id } = useParams<{ idp_id: string }>();
   const idpId = parseRouteNumericId(idp_id);
 
   const [saving, setSaving] = useState(false);
-  const [_deleting, _setDeleting] = useState(false);
   const [hasAvatar, setHasAvatar] = useState(false);
   const avatarInput = useRef<HTMLInputElement>(null);
-  const { data: idp, isLoading } = useQuery({
-    queryKey: ["admin", "idp", idpId, sharedStore.refresh],
+  const queryKey = ["admin", "idp", idpId];
+  const {
+    data: idp,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey,
     queryFn: async () => {
       const res = await getAdminIdp(idpId!);
       return res.idp;
     },
     enabled: idpId != null,
-    placeholderData: keepPreviousData,
   });
 
   const form = useForm<IdpForm>({
@@ -108,14 +111,13 @@ export default function Index() {
       },
       { keepDefaultValues: false }
     );
-    setHasAvatar(false);
-  }, [idp, form]);
+  }, [idp?.name, idp?.portal, idp?.script, form]);
 
   const debouncedScript = useDebounce(form.watch("script"), 500);
   const { data: lint = [] } = useQuery<Array<DiagnosticMarker>>({
     queryKey: ["admin", "idp-lint", debouncedScript],
     queryFn: async () => (await lintIdpScript(debouncedScript)).markers,
-    enabled: !!debouncedScript,
+    enabled: !!idp && !!debouncedScript,
   });
 
   async function submit(values: IdpForm) {
@@ -124,17 +126,25 @@ export default function Index() {
     try {
       const res = await updateAdminIdp(idpId, {
         ...values,
-        enabled: idp?.enabled ?? true,
-        registration_enabled: idp?.registration_enabled ?? false,
         portal: values.portal || null,
       });
       toast.success(
         t("admin:idp.actions.update.success", { name: res.idp?.name })
       );
-      sharedStore.setRefresh();
+      client.setQueryData(queryKey, res.idp);
+      void client.invalidateQueries({ queryKey: ["admin", "idps"] });
+      void client.invalidateQueries({ queryKey: ["idps"] });
+    } catch (error) {
+      await notifyApiError(error);
     } finally {
       setSaving(false);
     }
+  }
+
+  function refreshAvatar() {
+    void client.invalidateQueries({ queryKey });
+    void client.invalidateQueries({ queryKey: ["admin", "idps"] });
+    void client.invalidateQueries({ queryKey: ["idps"] });
   }
 
   async function handleAvatarUpload(
@@ -174,7 +184,7 @@ export default function Index() {
       toast.success(t("admin:idp.avatar_upload.success"), {
         id: "idp-avatar-upload",
       });
-      sharedStore.setRefresh();
+      refreshAvatar();
     } catch (error) {
       await notifyApiError(error, {
         id: "idp-avatar-upload",
@@ -186,10 +196,31 @@ export default function Index() {
 
   async function handleAvatarDelete() {
     if (idpId == null) return;
-    await deleteAdminIdpAvatar(idpId);
-    toast.success(t("admin:idp.avatar_delete.success"));
-    setHasAvatar(false);
-    sharedStore.setRefresh();
+    try {
+      await deleteAdminIdpAvatar(idpId);
+      toast.success(t("admin:idp.avatar_delete.success"));
+      setHasAvatar(false);
+      refreshAvatar();
+    } catch (error) {
+      await notifyApiError(error);
+    }
+  }
+
+  if (idpId == null || isError) {
+    return (
+      <div className="m-auto space-y-4 text-center">
+        <p>
+          {t(
+            idpId == null
+              ? "common:errors.not_found"
+              : "common:errors.default.title"
+          )}
+        </p>
+        <Button icon={<ArrowLeftIcon />} render={<Link to="/admin/auth" />}>
+          {t("admin:auth._")}
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -197,9 +228,8 @@ export default function Index() {
       <title>{`${idp?.name ?? t("admin:idp._")} - ${config?.meta?.title}`}</title>
       <Card
         className={cn([
-          "h-(--app-content-height)",
+          "min-h-(--app-content-height)",
           "flex-1",
-          "min-h-0",
           "min-w-0",
           "p-4",
           "sm:p-6",
@@ -218,6 +248,18 @@ export default function Index() {
             autoComplete="off"
             className={cn(["flex", "flex-col", "flex-1", "gap-8"])}
           >
+            <div className="flex items-center gap-3">
+              <Button
+                icon={<ArrowLeftIcon />}
+                square
+                size="sm"
+                aria-label={t("admin:auth._")}
+                render={<Link to={`/admin/auth?idp=${idpId}`} />}
+              />
+              <h1 className="font-semibold text-lg">
+                {t("admin:auth.configure")}
+              </h1>
+            </div>
             <div
               className={cn([
                 "flex",
@@ -368,9 +410,13 @@ export default function Index() {
                           form.setValue("script", scriptTemplates[key]);
                         }}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger
+                          aria-label={t("admin:idp.form.script.templates._")}
+                        >
                           <SelectValue
-                            placeholder={t("admin:idp.form.script.templates._")}
+                            placeholder={t(
+                              "admin:idp.form.script.templates.placeholder"
+                            )}
                           />
                         </SelectTrigger>
                         <SelectContent>
@@ -402,19 +448,17 @@ export default function Index() {
               )}
             />
 
-            <div className={cn(["flex"])}>
-              <Button
-                type="submit"
-                variant="solid"
-                level="primary"
-                size="lg"
-                className={cn(["flex-1"])}
-                icon={<SaveIcon />}
-                loading={saving}
-              >
-                {t("common:actions.save")}
-              </Button>
-            </div>
+            <Button
+              type="submit"
+              variant="solid"
+              level="primary"
+              size="lg"
+              icon={<SaveIcon />}
+              disabled={!idp}
+              loading={saving}
+            >
+              {t("common:actions.save")}
+            </Button>
           </form>
         </Form>
       </Card>

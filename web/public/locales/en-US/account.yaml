@@ -85,6 +85,8 @@ idp:
   register:
     _: Complete Registration
     description: Please fill in the details to complete your account registration via third-party login.
+    verified_email: Verified by your identity provider
+    changed_email: The new email address needs verification
     no_pending: No pending identity found. Please log in with a third-party provider first.
     go_login: Go to Login
     submit: Complete Registration

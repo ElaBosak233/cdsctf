@@ -49,8 +49,8 @@ platform:
 mailbox:
   _: 郵件服務
   enabled:
-    "true": 要求郵件驗證碼
-    "false": 略過電子郵件驗證
+    "true": 啟用
+    "false": 停用
   tls:
     _: TLS
     none: 無
@@ -58,7 +58,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: 電子郵件驗證
+      _: 郵件服務
       description:
         enabled: 使用者透過郵件驗證碼驗證新增的電子郵件地址，也可透過郵件重設密碼。
         disabled: 電子郵件驗證和郵件密碼重設暫停使用。管理員可以直接授予基礎權限。
@@ -109,24 +109,46 @@ captcha:
     update:
       _: 更新人機驗證設定
       success: 人機驗證設定更新成功。
+auth:
+  _: 登入與註冊
+  method: 登入方式
+  builtin: 內建登入
+  external: 第三方登入
+  local: 本機帳號
+  always_on: 登入始終開啟
+  configure: 服務設定
+  enable_service: 啟用此驗證服務
+  inactive: 服務已停用
+  service_help: 停用後，此服務將無法用於登入、註冊或綁定帳號。
+  inactive_help: 服務已停用。重新啟用後，原有註冊設定會繼續生效。
+  allow: 允許新使用者註冊
+  local_help: 關閉後，現有帳號仍可使用密碼登入。
+  idp_help: 關閉後，現有帳號仍可綁定或透過此服務登入。
+  basic_grant: 全站基礎權限
+  edit_grant: 修改全站基礎權限
+  when: 何時授予基礎權限
+  summary:
+    enabled: 允許註冊
+    disabled: 僅限現有帳號
+  grant:
+    immediate:
+      _: 註冊時授予
+      help: 完成註冊即可練習和參賽，無需等待信箱驗證。
+    email_verification:
+      _: 驗證信箱後授予
+      help: 僅在帳號沒有任何權限時，首次驗證信箱才會自動授予基礎權限。認證服務已驗證的信箱無需重複驗證。
+    manual:
+      _: 由管理員授予
+      help: 使用者可以登入，管理員授權後才能練習和參賽。
+  mail_unavailable: 郵件服務已停用，使用者暫時只能聯絡管理員取得基礎權限。
+  idp_mail_unavailable: 郵件服務已停用。僅使用認證服務已驗證的信箱才能自動取得基礎權限，其他使用者需聯絡管理員。
+  grant_scope: 所有登入方式共用此規則。註冊或首次驗證信箱時套用當時的規則，儲存規則不會直接變更現有權限。
+  method_only: 僅修改此登入方式
+  unsaved: 有尚未儲存的變更
+  grant_saved: 已儲存全站基礎權限規則。
+  saved: 已儲存「{{name}}」的登入設定。
 idp:
   _: 第三方身分驗證
-  empty: 尚未設定第三方身分驗證服務
-  result_count: "{{count}} 個第三方身分驗證"
-  local_registration:
-    _: 本機帳號註冊
-    updated: 本機帳號註冊設定已更新。
-  status:
-    service: 驗證服務
-    registration: 新使用者註冊
-  list:
-    columns:
-      idp: 身分驗證
-      status: 狀態
-      updated_at: 更新時間
-  enabled:
-    "true": 已啟用
-    "false": 已停用
   avatar_upload:
     progress: "上傳進度 {{percent}}%"
     success: 頭像上傳成功。
@@ -148,7 +170,8 @@ idp:
     script:
       _: 指令碼
       templates:
-        _: 範本
+        _: 指令碼範本
+        placeholder: 選擇指令碼範本
         default: 預設
         oauth: OAuth 2.0
         cas: CAS
@@ -160,14 +183,6 @@ idp:
     update:
       _: 編輯第三方身分驗證
       success: "{{name}} 更新成功。"
-    enable:
-      success: "{{name}} 已啟用。"
-    disable:
-      success: "{{name}} 已停用。"
-    registration_enable:
-      success: "{{name}} 已允許新使用者註冊。"
-    registration_disable:
-      success: "{{name}} 已停止新使用者註冊。"
     delete:
       _: 刪除第三方身分驗證服務
       message: "確定要刪除 <muted>{{name}}</muted> 嗎？"

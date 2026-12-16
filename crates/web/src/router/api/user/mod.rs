@@ -13,8 +13,9 @@ use std::sync::Arc;
 
 use axum::{Json, Router, extract::State, http::StatusCode};
 use cds_db::{
-    UserAccountView, UserProfile,
+    Permission, UserAccountView, UserProfile,
     sea_orm::{ActiveValue::Set, TransactionTrait},
+    user,
 };
 use garde::Validate;
 use serde::{Deserialize, Serialize};
@@ -34,7 +35,6 @@ use crate::{
 };
 
 /// Builds the Axum router fragment for this module.
-
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
         .routes(routes!(user_login).with_state(state.clone()))
@@ -96,7 +96,7 @@ pub async fn user_login(
     body.account = body.account.to_lowercase();
     tracing::info!(action = "login", account = %body.account, "login attempted");
 
-    let user: UserAccountView = cds_db::user::find_by_account(&s.db.conn, body.account)
+    let user: UserAccountView = user::find_by_account(&s.db.conn, body.account)
         .await?
         .ok_or(WebError::BadRequest(json!("invalid")))?;
 
@@ -175,34 +175,35 @@ pub async fn user_register(
     }
 
     body.email = body.email.to_lowercase();
-    if !cds_db::user::is_email_unique(&s.db.conn, &body.email).await? {
+    if !user::is_email_unique(&s.db.conn, &body.email).await? {
         return Err(WebError::Conflict(json!("email_already_exists")));
     }
 
     body.username = body.username.to_lowercase();
-    if !cds_db::user::is_username_unique(&s.db.conn, 0, &body.username).await? {
+    if !user::is_username_unique(&s.db.conn, 0, &body.username).await? {
         return Err(WebError::Conflict(json!("username_already_exists")));
     }
 
     let hashed_password = util::crypto::hash_password(body.password);
     let transaction = s.db.conn.begin().await.map_err(cds_db::DbError::from)?;
-    let permissions = if cds_db::user::is_first_registration(&transaction).await? {
-        MANAGEMENT_PERMISSIONS.to_vec()
+    let permissions = if user::is_first_registration(&transaction).await? {
+        [&[Permission::Basic], MANAGEMENT_PERMISSIONS].concat()
     } else {
-        Vec::new()
+        user::registration_permissions(config.auth.basic_grant_policy)
     };
-    let user = cds_db::user::create::<UserAccountView>(
+    let user = user::create_with_email(
         &transaction,
-        cds_db::user::ActiveModel {
+        user::ActiveModel {
             username: Set(body.username),
             name: Set(body.name),
             hashed_password: Set(hashed_password),
             permissions: Set(permissions),
             ..Default::default()
         },
+        body.email,
+        false,
     )
     .await?;
-    cds_db::email::create(&transaction, user.id, body.email, false).await?;
     transaction.commit().await.map_err(cds_db::DbError::from)?;
 
     info!(

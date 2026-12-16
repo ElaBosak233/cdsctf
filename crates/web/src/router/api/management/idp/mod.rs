@@ -12,7 +12,10 @@ use axum::{
 };
 use cds_db::{
     IdpView,
-    sea_orm::ActiveValue::{NotSet, Set, Unchanged},
+    sea_orm::{
+        ActiveModelTrait,
+        ActiveValue::{NotSet, Set, Unchanged},
+    },
 };
 use cds_engine::traits::EngineError;
 use garde::Validate;
@@ -25,7 +28,7 @@ use utoipa_axum::{
 };
 
 use crate::{
-    extract::Json as ReqJson,
+    extract::{Json as ReqJson, VJson},
     traits::{AppState, EmptyJson, WebError},
 };
 
@@ -57,15 +60,29 @@ pub struct AdminIdpResponse {
 
 #[derive(Clone, Debug, Deserialize, Validate, utoipa::ToSchema)]
 #[garde(allow_unvalidated)]
-pub struct AdminIdpRequest {
+pub struct CreateIdpRequest {
     #[garde(length(min = 1, max = 127))]
     pub name: String,
-    #[serde(default = "default_true")]
-    pub enabled: bool,
+    pub enabled: Option<bool>,
     #[serde(default)]
     pub registration_enabled: bool,
     pub portal: Option<String>,
     pub script: String,
+}
+
+#[derive(Debug, Deserialize, Validate, utoipa::ToSchema)]
+#[garde(allow_unvalidated)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateIdpRequest {
+    #[garde(inner(length(min = 1, max = 127)))]
+    pub name: Option<String>,
+    pub enabled: Option<bool>,
+    pub registration_enabled: Option<bool>,
+    /// Omit to keep the current URL, or send null to clear it.
+    #[serde(default, with = "serde_with::rust::double_option")]
+    #[schema(value_type = Option<String>)]
+    pub portal: Option<Option<String>>,
+    pub script: Option<String>,
 }
 
 #[derive(Clone, Debug, Deserialize, utoipa::ToSchema)]
@@ -73,8 +90,16 @@ pub struct LintIdpScriptRequest {
     pub script: String,
 }
 
-fn default_true() -> bool {
-    true
+async fn validate_script(script: &str) -> Result<(), WebError> {
+    cds_idp::Idp::lint(script).await.map_err(|err| match err {
+        EngineError::DiagnosticsError(markers) => {
+            WebError::BadRequest(json!({ "code": "idp_script_invalid", "markers": markers }))
+        }
+        _ => {
+            tracing::warn!(error = ?err, "identity provider script lint failed");
+            WebError::BadRequest(json!("idp_script_invalid"))
+        }
+    })
 }
 
 #[utoipa::path(
@@ -95,7 +120,7 @@ pub async fn list_idps(
     post,
     path = "/",
     tag = "management-idp",
-    request_body = AdminIdpRequest,
+    request_body = CreateIdpRequest,
     responses(
         (status = 201, description = "Created IdP", body = AdminIdpResponse),
         (status = 400, description = "Bad request", body = crate::traits::ErrorResponse)
@@ -104,29 +129,15 @@ pub async fn list_idps(
 #[tracing::instrument(skip_all, fields(handler = "admin_create_idp"))]
 pub async fn create_idp(
     State(s): State<Arc<AppState>>,
-    ReqJson(body): ReqJson<AdminIdpRequest>,
+    VJson(body): VJson<CreateIdpRequest>,
 ) -> Result<(StatusCode, Json<AdminIdpResponse>), WebError> {
-    body.validate()
-        .map_err(|_| WebError::UnprocessableEntity(json!("validation_failed")))?;
-    cds_idp::Idp::lint(&body.script)
-        .await
-        .map_err(|err| match err {
-            EngineError::DiagnosticsError(markers) => {
-                WebError::BadRequest(json!({ "code": "idp_script_invalid", "markers": markers }))
-            }
-            _ => {
-                tracing::warn!(error = ?err, "identity provider script lint failed");
-                WebError::BadRequest(json!("idp_script_invalid"))
-            }
-        })?;
-
+    validate_script(&body.script).await?;
     let idp = cds_db::idp::create_idp::<IdpView>(
         &s.db.conn,
         cds_db::idp::IdpActiveModel {
-            id: NotSet,
-            name: Set(body.name),
-            enabled: Set(body.enabled),
             registration_enabled: Set(body.registration_enabled),
+            name: Set(body.name),
+            enabled: body.enabled.map_or(NotSet, Set),
             portal: Set(body.portal),
             script: Set(body.script),
             ..Default::default()
@@ -159,45 +170,39 @@ pub async fn get_idp(
     path = "/{idp_id}",
     tag = "management-idp",
     params(("idp_id" = i64, Path, description = "IdP id")),
-    request_body = AdminIdpRequest,
-    responses((status = 200, description = "Updated IdP", body = AdminIdpResponse))
+    request_body = UpdateIdpRequest,
+    responses(
+        (status = 200, description = "Updated IdP", body = AdminIdpResponse),
+        (status = 404, description = "Unknown IdP", body = crate::traits::ErrorResponse)
+    )
 )]
 #[tracing::instrument(skip_all, fields(handler = "admin_update_idp"))]
 pub async fn update_idp(
     State(s): State<Arc<AppState>>,
     Path(idp_id): Path<i64>,
-    ReqJson(body): ReqJson<AdminIdpRequest>,
+    VJson(body): VJson<UpdateIdpRequest>,
 ) -> Result<Json<AdminIdpResponse>, WebError> {
-    body.validate()
-        .map_err(|_| WebError::UnprocessableEntity(json!("validation_failed")))?;
-    let _ = cds_db::idp::find_idp_by_id::<IdpView>(&s.db.conn, idp_id)
+    let previous = cds_db::idp::find_idp_by_id::<IdpView>(&s.db.conn, idp_id)
         .await?
         .ok_or(WebError::NotFound(json!("idp_not_found")))?;
-    cds_idp::Idp::lint(&body.script)
-        .await
-        .map_err(|err| match err {
-            EngineError::DiagnosticsError(markers) => {
-                WebError::BadRequest(json!({ "code": "idp_script_invalid", "markers": markers }))
-            }
-            _ => {
-                tracing::warn!(error = ?err, "identity provider script lint failed");
-                WebError::BadRequest(json!("idp_script_invalid"))
-            }
-        })?;
+    if let Some(script) = &body.script {
+        validate_script(script).await?;
+    }
 
-    let idp = cds_db::idp::update_idp::<IdpView>(
-        &s.db.conn,
-        cds_db::idp::IdpActiveModel {
-            id: Unchanged(idp_id),
-            name: Set(body.name),
-            enabled: Set(body.enabled),
-            registration_enabled: Set(body.registration_enabled),
-            portal: Set(body.portal),
-            script: Set(body.script),
-            ..Default::default()
-        },
-    )
-    .await?;
+    let update = cds_db::idp::IdpActiveModel {
+        id: Unchanged(idp_id),
+        name: body.name.map_or(NotSet, Set),
+        enabled: body.enabled.map_or(NotSet, Set),
+        registration_enabled: body.registration_enabled.map_or(NotSet, Set),
+        portal: body.portal.map_or(NotSet, Set),
+        script: body.script.map_or(NotSet, Set),
+        ..Default::default()
+    };
+    let idp = if update.is_changed() {
+        cds_db::idp::update_idp::<IdpView>(&s.db.conn, update).await?
+    } else {
+        previous
+    };
     Ok(Json(AdminIdpResponse { idp }))
 }
 
@@ -247,4 +252,35 @@ pub async fn lint_idp_script(
     Ok(Json(IdpLintResponse {
         markers: diagnostics.unwrap_or_default(),
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use garde::Validate;
+
+    use super::UpdateIdpRequest;
+
+    #[test]
+    fn provider_switches_are_independent_and_cannot_override_the_site_policy() {
+        let request: UpdateIdpRequest =
+            serde_json::from_str(r#"{"registration_enabled":true}"#).unwrap();
+        assert_eq!(request.registration_enabled, Some(true));
+        assert!(request.validate().is_ok());
+        assert_eq!(request.enabled, None);
+        assert_eq!(request.portal, None);
+        assert_eq!(request.script, None);
+        let cleared: UpdateIdpRequest = serde_json::from_str(r#"{"portal":null}"#).unwrap();
+        assert_eq!(cleared.portal, Some(None));
+        assert_eq!(cleared.registration_enabled, None);
+        let paused: UpdateIdpRequest = serde_json::from_str(r#"{"enabled":false}"#).unwrap();
+        assert_eq!(paused.registration_enabled, None);
+        for key in ["basic_grant_policy", "registration_policy"] {
+            assert!(
+                serde_json::from_value::<UpdateIdpRequest>(
+                    serde_json::json!({ (key): "immediate" })
+                )
+                .is_err()
+            );
+        }
+    }
 }

@@ -54,11 +54,12 @@ impl From<&Config> for PublicConfig {
 #[cfg(test)]
 mod tests {
     use super::PublicConfig;
-    use crate::entity::config::Config;
+    use crate::entity::config::{Config, auth::BasicGrantPolicy};
 
     #[test]
     fn public_config_json_excludes_service_credentials() {
         let mut config = Config::default();
+        config.auth.basic_grant_policy = BasicGrantPolicy::EmailVerification;
         config.email.host = "smtp.internal".to_owned();
         config.email.username = "mailer".to_owned();
         config.email.password = "secret".to_owned();
@@ -66,6 +67,13 @@ mod tests {
         config.captcha.turnstile.secret_key = "turnstile-secret".to_owned();
 
         let value = serde_json::to_value(PublicConfig::from(&config)).unwrap();
+        assert_eq!(
+            value["auth"],
+            serde_json::json!({
+                "local_registration_enabled": true,
+                "basic_grant_policy": "email_verification"
+            }),
+        );
         assert_eq!(
             value["email"],
             serde_json::json!({"enabled": false, "whitelist": ["internal.example"]}),

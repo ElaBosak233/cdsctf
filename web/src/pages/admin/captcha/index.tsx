@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   BotIcon,
   ClockIcon,
@@ -43,6 +43,7 @@ import { notifyApiError } from "@/utils/query";
 
 export default function Index() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
 
   const { config: globalConfig } = useConfigStore();
   const { data: config } = useQuery({
@@ -76,8 +77,11 @@ export default function Index() {
   }, [config?.captcha, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!config) return;
     try {
-      await updateConfig({ ...config, captcha: { ...values } });
+      const response = await updateConfig({ captcha: values });
+      queryClient.setQueryData(["admin", "config"], response);
+      void queryClient.invalidateQueries({ queryKey: ["configs"] });
       toast.success(t("admin:captcha.actions.update.success"));
     } catch (error) {
       await notifyApiError(error);

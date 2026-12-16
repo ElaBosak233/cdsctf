@@ -10,7 +10,7 @@ import {
 import { useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { login } from "@/api/users";
@@ -30,12 +30,9 @@ import { setAuthenticatedUser } from "@/storages/auth";
 import { useConfigStore } from "@/storages/config";
 import { cn } from "@/utils";
 import { notifyApiError } from "@/utils/query";
-import { getPostLoginTarget, getSafeRedirect } from "@/utils/redirect";
 
 function LoginForm({ onAuthenticated }: { onAuthenticated?: () => void }) {
   const configStore = useConfigStore();
-  const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { t } = useTranslation();
 
   const captchaRef = useRef<CaptchaRef>(null);
@@ -71,17 +68,12 @@ function LoginForm({ onAuthenticated }: { onAuthenticated?: () => void }) {
       onAuthenticated?.();
       setAuthenticatedUser(res.user);
 
-      const target = getPostLoginTarget(
-        res.user,
-        getSafeRedirect(searchParams.get("redirect"))
-      );
       toast.success(t("account:login.success._"), {
         id: "login",
         description: t("account:login.success.welcome", {
           name: res.user.name,
         }),
       });
-      navigate(target, { replace: true });
     } catch (error) {
       if (!(error instanceof HTTPError)) {
         await notifyApiError(error);

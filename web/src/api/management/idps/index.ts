@@ -1,13 +1,8 @@
 import type { IdpView } from "@/models/idp";
 import { api } from "@/utils/query";
 
-export type IdpRequest = {
-  name: string;
-  enabled: boolean;
-  registration_enabled: boolean;
-  portal: string | null;
-  script: string;
-};
+export type IdpRequest = Pick<IdpView, "name" | "portal" | "script"> &
+  Partial<Pick<IdpView, "enabled" | "registration_enabled">>;
 
 export type DiagnosticMarker = {
   start_line: number;
@@ -32,7 +27,10 @@ export async function getAdminIdp(idpId: number) {
   return api.get(`management/idps/${idpId}`).json<{ idp: IdpView }>();
 }
 
-export async function updateAdminIdp(idpId: number, request: IdpRequest) {
+export async function updateAdminIdp(
+  idpId: number,
+  request: Partial<IdpRequest>
+) {
   return api
     .patch(`management/idps/${idpId}`, { json: request })
     .json<{ idp: IdpView }>();

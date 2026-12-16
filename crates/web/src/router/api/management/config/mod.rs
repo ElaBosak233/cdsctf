@@ -7,7 +7,10 @@ mod logo;
 use std::sync::Arc;
 
 use axum::{Json, Router, extract::State, middleware::from_fn};
-use cds_db::config::{Config, auth, captcha, email, meta};
+use cds_db::{
+    config::{Config, auth, captcha, email, meta},
+    sea_orm::TransactionTrait,
+};
 use serde::{Deserialize, Serialize};
 use utoipa_axum::{
     router::{OpenApiRouter, UtoipaMethodRouterExt},
@@ -22,7 +25,6 @@ use crate::{
 };
 
 /// Builds the Axum router fragment for this module.
-
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     let protected = OpenApiRouter::from(Router::new().with_state(state.clone()))
         .routes(routes!(get_config).with_state(state.clone()))
@@ -97,12 +99,55 @@ pub async fn get_config(
     }))
 }
 
+/// Each settings page submits only its own section. The logo has its own
+/// endpoint.
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+pub struct UpdateConfigRequest {
+    meta: Option<meta::Config>,
+    auth: Option<UpdateAuthRequest>,
+    email: Option<email::Config>,
+    captcha: Option<captcha::Config>,
+}
+
+/// The global grant dialog and the local registration switch save
+/// independently.
+#[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct UpdateAuthRequest {
+    local_registration_enabled: Option<bool>,
+    basic_grant_policy: Option<auth::BasicGrantPolicy>,
+}
+
+impl UpdateConfigRequest {
+    fn apply(self, mut config: Config) -> Result<Config, WebError> {
+        if let Some(meta) = self.meta {
+            config.meta = meta;
+        }
+        if let Some(captcha) = self.captcha {
+            config.captcha = captcha;
+        }
+        if let Some(mut email) = self.email {
+            normalize_whitelist(&mut email.whitelist)?;
+            config.email = email;
+        }
+        if let Some(auth) = self.auth {
+            if let Some(enabled) = auth.local_registration_enabled {
+                config.auth.local_registration_enabled = enabled;
+            }
+            if let Some(policy) = auth.basic_grant_policy {
+                config.auth.basic_grant_policy = policy;
+            }
+        }
+        Ok(config)
+    }
+}
+
 /// Updates config.
 #[utoipa::path(
     patch,
     path = "/",
     tag = "management-config",
-    request_body = Config,
+    request_body = UpdateConfigRequest,
     responses(
         (status = 200, description = "Saved config", body = AdminConfigResponse),
         (status = 400, description = "Invalid configuration", body = crate::traits::ErrorResponse),
@@ -112,10 +157,23 @@ pub async fn get_config(
 #[tracing::instrument(skip_all, fields(handler = "update_config"))]
 pub async fn update_config(
     State(s): State<Arc<AppState>>,
-    ReqJson(mut body): ReqJson<Config>,
+    ReqJson(body): ReqJson<UpdateConfigRequest>,
 ) -> Result<Json<AdminConfigResponse>, WebError> {
-    normalize_whitelist(&mut body.email.whitelist)?;
-    let config = cds_db::config::save(&s.db.conn, body).await?;
+    let transaction = s.db.conn.begin().await.map_err(cds_db::DbError::from)?;
+    let current = cds_db::config::get_for_update(&transaction).await?;
+    let previous_policy = current.auth.basic_grant_policy;
+    let updated = body.apply(current)?;
+    // Only check new selections. Losing a verification source later must not
+    // silently change the saved policy or block unrelated settings.
+    if updated.auth.basic_grant_policy != previous_policy
+        && updated.auth.basic_grant_policy == auth::BasicGrantPolicy::EmailVerification
+        && !updated.email.enabled
+        && !cds_db::idp::has_open_registration(&transaction).await?
+    {
+        return Err(WebError::BadRequest(serde_json::json!("email_disabled")));
+    }
+    let config = cds_db::config::save(&transaction, updated).await?;
+    transaction.commit().await.map_err(cds_db::DbError::from)?;
     Ok(Json(AdminConfigResponse {
         config: config.into(),
     }))
@@ -162,8 +220,7 @@ pub async fn get_statistics(
     State(s): State<Arc<AppState>>,
 ) -> Result<Json<StatisticsResponse>, WebError> {
     let challenges_total = cds_db::challenge::count(&s.db.conn).await?;
-    let challenges_in_game =
-        cds_db::game_challenge::count_distinct_challenges(&s.db.conn).await?;
+    let challenges_in_game = cds_db::game_challenge::count_distinct_challenges(&s.db.conn).await?;
 
     Ok(Json(StatisticsResponse {
         statistics: Statistics {
@@ -187,6 +244,52 @@ mod tests {
     use super::*;
 
     #[test]
+    fn local_registration_and_global_grants_can_be_saved_independently() {
+        let request = |auth: serde_json::Value| {
+            serde_json::from_value::<UpdateConfigRequest>(serde_json::json!({
+                "auth": auth
+            }))
+            .unwrap()
+        };
+        let mut config = Config::default();
+        config.email.password = "preserve".to_owned();
+        config.logo_hash = Some("logo".to_owned());
+        config.auth.local_registration_enabled = false;
+        config.email.enabled = true;
+        let saved = request(serde_json::json!({"basic_grant_policy":"email_verification"}))
+            .apply(config.clone())
+            .unwrap();
+        assert!(!saved.auth.local_registration_enabled);
+        assert_eq!(saved.email, config.email);
+        assert_eq!(saved.logo_hash, config.logo_hash);
+
+        let saved = request(serde_json::json!({"local_registration_enabled":true}))
+            .apply(saved)
+            .unwrap();
+        assert!(saved.auth.local_registration_enabled);
+        let disable_mail = serde_json::from_value::<UpdateConfigRequest>(serde_json::json!({
+            "email": email::Config::default()
+        }))
+        .unwrap();
+        let saved = disable_mail.apply(saved).unwrap();
+        assert!(!saved.email.enabled);
+        assert_eq!(
+            saved.auth.basic_grant_policy,
+            auth::BasicGrantPolicy::EmailVerification
+        );
+    }
+
+    #[test]
+    fn a_grant_policy_cannot_close_registration() {
+        assert!(
+            serde_json::from_value::<UpdateAuthRequest>(serde_json::json!({
+                "basic_grant_policy": "disabled"
+            }))
+            .is_err()
+        );
+    }
+
+    #[test]
     fn admin_config_omits_smtp_password_and_can_be_saved_without_it() {
         let mut config = Config::default();
         config.email.host = "smtp.example.org".to_owned();
@@ -198,7 +301,8 @@ mod tests {
         let json = serde_json::to_value(response).unwrap();
         assert!(json["config"]["email"].get("password").is_none());
 
-        let update: Config = serde_json::from_value(json["config"].clone()).unwrap();
+        let request: UpdateConfigRequest = serde_json::from_value(json["config"].clone()).unwrap();
+        let update = request.apply(Config::default()).unwrap();
         assert_eq!(update.email.host, "smtp.example.org");
         assert!(update.email.password.is_empty());
     }

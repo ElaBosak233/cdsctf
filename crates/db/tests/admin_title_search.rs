@@ -32,7 +32,8 @@ async fn title_search_matches_literal_text_before_filters_and_pagination() {
             SELECT id::bigint, title, category, public, deleted_at, ''::text AS description,
                    ARRAY[]::text[] AS tags, false AS has_instance, false AS has_attachment,
                    false AS has_writeup, NULL::jsonb AS instance, NULL::text AS checker,
-                   NULL::text AS writeup, now() AS created_at, now() AS updated_at
+                   NULL::text AS writeup, NULL::bigint AS created_by, NULL::bigint AS updated_by,
+                   now() AS created_at, now() AS updated_at
             FROM (VALUES (1, 'WEB %_ Warmup', 2, false, NULL::timestamptz),
                          (2, 'Web %_ Public', 2, true, NULL::timestamptz),
                          (3, 'Web %_ Crypto', 3, false, NULL::timestamptz),

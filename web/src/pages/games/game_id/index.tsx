@@ -18,6 +18,7 @@ import { Image } from "@/components/ui/image";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import { MarkdownRender } from "@/components/ui/markdown-render";
 import { Typography } from "@/components/ui/typography";
+import { useEmailGrant } from "@/hooks/use-email-grant";
 import { useTickerTime } from "@/hooks/use-ticker-time";
 import { State } from "@/models/team";
 import { BASIC_PERMISSION, hasPermission } from "@/models/user";
@@ -230,6 +231,7 @@ export function GameActionButton({ status }: GameActionProps) {
   const { t } = useTranslation();
 
   const { status: authStatus, user } = useAuthStore();
+  const { canVerify, isLoading } = useEmailGrant();
   const { selfTeam } = useGameStore();
   const navigate = useNavigate();
   const { game_id } = useParams<{ game_id: string }>();
@@ -280,6 +282,14 @@ export function GameActionButton({ status }: GameActionProps) {
   }
 
   if (!hasPermission(user.permissions, BASIC_PERMISSION)) {
+    if (isLoading) return null;
+    if (!canVerify) {
+      return (
+        <p className="text-center text-sm text-muted-foreground">
+          {t("user:emails.basic_contact_admin")}
+        </p>
+      );
+    }
     return (
       <Button
         className="w-full"

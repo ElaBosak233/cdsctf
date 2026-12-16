@@ -1,4 +1,4 @@
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, redirect } from "react-router";
 import { ErrorBoundary } from "@/components/utils/error-boundary";
 import { HydrateFallback } from "@/components/utils/hydrate-fallback";
 import type { AccessPolicy } from "@/components/utils/route-access-boundary";
@@ -7,7 +7,6 @@ import {
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
-  MANAGEMENT_IDP_PERMISSION,
   MANAGEMENT_PERMISSIONS,
   MANAGEMENT_USER_PERMISSION,
 } from "@/models/user";
@@ -300,23 +299,29 @@ const router = createBrowserRouter([
             }),
           },
           {
-            path: "idps",
+            path: "idps/:idp_id?",
+            loader: ({ params }) =>
+              redirect(
+                params.idp_id
+                  ? `/admin/auth/${encodeURIComponent(params.idp_id)}`
+                  : "/admin/auth"
+              ),
+          },
+          {
+            path: "auth",
             handle: {
               access: {
-                permissions: [MANAGEMENT_IDP_PERMISSION],
+                permissions: [MANAGEMENT_CONFIG_PERMISSION],
               } satisfies AccessPolicy,
             },
+            lazy: async () => ({
+              Component: (await import("@/pages/admin/auth")).default,
+            }),
             children: [
-              {
-                index: true,
-                lazy: async () => ({
-                  Component: (await import("@/pages/admin/idps")).default,
-                }),
-              },
               {
                 path: ":idp_id",
                 lazy: async () => ({
-                  Component: (await import("@/pages/admin/idps/idp_id"))
+                  Component: (await import("@/pages/admin/auth/idp_id"))
                     .default,
                 }),
               },

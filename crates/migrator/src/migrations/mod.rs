@@ -64,3 +64,5 @@ pub mod m20261125_000001_cqrs_scoring_and_queue;
 pub mod m20261125_000002_game_notice_refactor;
 
 pub mod m20261125_000003_challenge_authors;
+
+pub mod m20261215_000001_registration_policy;

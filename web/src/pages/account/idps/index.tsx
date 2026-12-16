@@ -91,7 +91,9 @@ export default function Index() {
         setAuthenticatedUser(res.user!);
         clearIdpRedirect();
         toast.success(t("account:idp.login.success"));
-        navigate(getPostLoginTarget(res.user!, redirect), { replace: true });
+        navigate(await getPostLoginTarget(res.user!, redirect), {
+          replace: true,
+        });
       } catch (error) {
         if (error instanceof HTTPError) {
           const body = await parseErrorResponse(error);

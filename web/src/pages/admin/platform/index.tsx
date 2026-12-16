@@ -1,5 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   InfoIcon,
   ListEndIcon,
@@ -47,6 +47,7 @@ import { notifyApiError } from "@/utils/query";
 
 export default function Index() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
 
   const configStore = useConfigStore();
   const { bump, tick } = useRefresh();
@@ -80,9 +81,11 @@ export default function Index() {
   }, [config, form]);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
+    if (!config) return;
     try {
-      const response = await updateConfig({ ...config, ...values });
-      configStore.setConfig(response.config);
+      const response = await updateConfig({ meta: values.meta });
+      queryClient.setQueryData(["admin", "config"], response);
+      void queryClient.invalidateQueries({ queryKey: ["configs"] });
       toast.success(t("admin:platform.actions.update.success"));
     } catch (error) {
       await notifyApiError(error);
@@ -371,6 +374,8 @@ export default function Index() {
             variant={"solid"}
             size={"lg"}
             icon={<SaveIcon />}
+            loading={form.formState.isSubmitting}
+            disabled={!config}
             className={cn(["mt-2"])}
           >
             {t("common:actions.save")}

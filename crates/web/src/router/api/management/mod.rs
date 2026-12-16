@@ -29,7 +29,7 @@ use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
     middleware::auth::{
-        require_management_challenge, require_management_game, require_management_idp,
+        require_management_challenge, require_management_config, require_management_game,
         require_management_user,
     },
     traits::AppState,
@@ -61,7 +61,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
         )
         .nest(
             "/idps",
-            idp::router(state.clone()).route_layer(from_fn(require_management_idp)),
+            idp::router(state.clone()).route_layer(from_fn(require_management_config)),
         )
         .nest("/configs", config::router(state.clone()))
 }

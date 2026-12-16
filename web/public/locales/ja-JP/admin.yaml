@@ -49,8 +49,8 @@ platform:
 mailbox:
   _: メールサービス
   enabled:
-    "true": 確認コードを必須にする
-    "false": 確認を省略する
+    "true": 有効
+    "false": 無効
   tls:
     _: TLS
     none: なし
@@ -58,7 +58,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: メールアドレスの確認
+      _: メール機能
       description:
         enabled: ユーザーは確認コードで新しいメールアドレスを確認し、メールでパスワードを再設定できます。
         disabled: メール認証とメールによるパスワード再設定は利用できません。管理者は基本権限を直接付与できます。
@@ -109,24 +109,46 @@ captcha:
     update:
       _: CAPTCHA 設定を更新
       success: CAPTCHA 設定を更新しました
+auth:
+  _: ログインと新規登録
+  method: ログイン方法
+  builtin: 標準ログイン
+  external: 外部ログイン
+  local: ローカルアカウント
+  always_on: ログインは常に有効
+  configure: プロバイダー設定
+  enable_service: このプロバイダーを有効にする
+  inactive: プロバイダーは無効です
+  service_help: 無効にすると、このサービスでのログイン、新規登録、アカウント連携ができなくなります。
+  inactive_help: サービスは無効です。再度有効にすると、保存済みの登録設定が適用されます。
+  allow: 新規登録を許可
+  local_help: オフにしても、既存のユーザーはパスワードでログインできます。
+  idp_help: オフにしても、既存のユーザーはこのサービスと連携してログインできます。
+  basic_grant: サイト全体の基本権限
+  edit_grant: サイト全体の基本権限を変更
+  when: 基本権限を付与するタイミング
+  summary:
+    enabled: 新規登録を許可
+    disabled: 既存アカウントのみ
+  grant:
+    immediate:
+      _: 登録時に付与
+      help: メール認証を待たずに、登録直後から練習や大会への参加ができます。
+    email_verification:
+      _: メール認証後に付与
+      help: 権限がないアカウントに限り、初回のメール認証で基本権限を付与します。認証サービスで確認済みのアドレスは再認証不要です。
+    manual:
+      _: 管理者が付与
+      help: ログインは可能です。練習や大会への参加には管理者の許可が必要です。
+  mail_unavailable: メール機能が無効なため、基本権限の取得には管理者への依頼が必要です。
+  idp_mail_unavailable: メール機能が無効です。認証サービスで確認済みのアドレスを使う場合のみ、基本権限を自動的に付与します。それ以外の場合は管理者への依頼が必要です。
+  grant_scope: すべてのログイン方法で、登録時または初回のメール認証時のルールを適用します。保存しても既存の権限は変わりません。
+  method_only: このログイン方法のみ変更
+  unsaved: 未保存の変更があります
+  grant_saved: サイト全体の基本権限の付与ルールを保存しました。
+  saved: 「{{name}}」のログイン設定を保存しました。
 idp:
   _: ID プロバイダー
-  empty: ID プロバイダーが設定されていません。
-  result_count: "{{count}} 件の ID プロバイダー"
-  local_registration:
-    _: ローカルアカウント登録
-    updated: ローカルアカウント登録設定を更新しました。
-  status:
-    service: サービス
-    registration: 新規登録
-  list:
-    columns:
-      idp: ID プロバイダー
-      status: 状態
-      updated_at: 更新日時
-  enabled:
-    "true": 有効
-    "false": 無効
   avatar_upload:
     progress: "アップロードの進行状況: {{percent}}%"
     success: アバターをアップロードしました。
@@ -148,7 +170,8 @@ idp:
     script:
       _: スクリプト
       templates:
-        _: テンプレート
+        _: スクリプトテンプレート
+        placeholder: スクリプトテンプレートを選択
         default: デフォルト
         oauth: OAuth 2.0
         cas: CAS
@@ -160,14 +183,6 @@ idp:
     update:
       _: ID プロバイダーを編集
       success: "{{name}} を更新しました。"
-    enable:
-      success: "{{name}} を有効にしました。"
-    disable:
-      success: "{{name}} を無効にしました。"
-    registration_enable:
-      success: "{{name}} からの新規登録を許可しました。"
-    registration_disable:
-      success: "{{name}} からの新規登録を停止しました。"
     delete:
       _: ID プロバイダーを削除
       message: 本当に <muted>{{name}}</muted> を削除しますか？

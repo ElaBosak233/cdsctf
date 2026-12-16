@@ -31,9 +31,6 @@ pub enum Permission {
     #[sea_orm(string_value = "management:game")]
     #[serde(rename = "management:game")]
     ManagementGame,
-    #[sea_orm(string_value = "management:idp")]
-    #[serde(rename = "management:idp")]
-    ManagementIdp,
     #[sea_orm(string_value = "management:user")]
     #[serde(rename = "management:user")]
     ManagementUser,

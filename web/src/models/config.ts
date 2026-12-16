@@ -1,3 +1,5 @@
+export type BasicGrantPolicy = "immediate" | "email_verification" | "manual";
+
 export type PublicConfig = {
   meta?: {
     title?: string;
@@ -6,8 +8,9 @@ export type PublicConfig = {
     highlight_banner?: string;
     footer?: string;
   };
-  auth?: {
-    local_registration_enabled?: boolean;
+  auth: {
+    local_registration_enabled: boolean;
+    basic_grant_policy: BasicGrantPolicy;
   };
   captcha?: {
     provider?: "none" | "pow" | "image" | "turnstile";
@@ -43,7 +46,10 @@ export type AdminConfig = Omit<PublicConfig, "captcha" | "email"> & {
   };
 };
 
-export type UpdateConfigRequest = Omit<AdminConfig, "email"> & {
+export type UpdateConfigRequest = Partial<
+  Omit<AdminConfig, "auth" | "email" | "logo_hash">
+> & {
+  auth?: Partial<AdminConfig["auth"]>;
   email?: NonNullable<AdminConfig["email"]> & { password?: string };
 };
 
