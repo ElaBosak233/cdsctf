@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { getEmails } from "@/api/users/me/emails";
+import { accountEmailsQuery } from "@/api/users/me/emails";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import {
@@ -21,9 +21,11 @@ import {
   ItemTitle,
 } from "@/components/ui/item";
 import { Separator } from "@/components/ui/separator";
-import { useRefresh } from "@/hooks/use-refresh";
-import type { EmailView } from "@/models/email";
-import { BASIC_PERMISSION, hasPermission } from "@/models/user";
+import {
+  BASIC_PERMISSION,
+  emailGrantEnabled,
+  hasPermission,
+} from "@/models/user";
 import { useAuthStore } from "@/storages/auth";
 import { useConfigStore } from "@/storages/config";
 import { cn } from "@/utils";
@@ -37,10 +39,8 @@ export default function Index() {
 
   const configStore = useConfigStore();
   const emailEnabled = configStore.config?.email?.enabled === true;
-  const hasBasic = useAuthStore((state) =>
-    hasPermission(state.user?.permissions, BASIC_PERMISSION)
-  );
-  const { tick, bump } = useRefresh();
+  const user = useAuthStore((state) => state.user);
+  const hasBasic = hasPermission(user?.permissions, BASIC_PERMISSION);
 
   const [createDialogOpen, setCreateDialogOpen] = useState<boolean>(false);
 
@@ -50,10 +50,11 @@ export default function Index() {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
   const [deleteEmail, setDeleteEmail] = useState<string>("");
 
-  const { data: emails = [] } = useQuery<Array<EmailView>>({
-    queryKey: ["account", "emails", tick],
-    queryFn: async () => (await getEmails()).emails ?? [],
-  });
+  const {
+    data: emails = [],
+    isSuccess,
+    refetch: bump,
+  } = useQuery(accountEmailsQuery(user?.id));
 
   const verifiedCount = emails.filter((email) => email.verified).length;
 
@@ -99,10 +100,10 @@ export default function Index() {
           </Button>
         </div>
         <Separator />
-        {!hasBasic && (
+        {!hasBasic && isSuccess && (
           <p className="text-sm text-muted-foreground">
             {t(
-              emailEnabled && verifiedCount === 0
+              emailGrantEnabled(user, configStore.config) && verifiedCount === 0
                 ? "user:emails.basic_verification"
                 : "user:emails.basic_contact_admin"
             )}

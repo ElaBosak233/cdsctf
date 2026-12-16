@@ -1,3 +1,4 @@
+import type { PublicConfig } from "@/models/config";
 import type { Timestamp } from "@/types";
 
 export type UserAccountView = {
@@ -11,6 +12,18 @@ export type UserAccountView = {
   created_at: Timestamp;
   updated_at: Timestamp;
 };
+
+export function emailGrantEnabled(
+  user: UserAccountView | undefined,
+  config: PublicConfig | undefined
+) {
+  return (
+    user?.permissions.length === 0 &&
+    !user.banned &&
+    config?.email?.enabled === true &&
+    config.auth.basic_grant_policy === "email_verification"
+  );
+}
 
 export const BASIC_PERMISSION = "basic" as const;
 export const MANAGEMENT_CONFIG_PERMISSION = "management:config" as const;

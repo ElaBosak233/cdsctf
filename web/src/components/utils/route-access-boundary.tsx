@@ -7,6 +7,7 @@ import type { PropsWithChildren } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, Navigate, useLocation, useMatches } from "react-router";
 import { Button } from "@/components/ui/button";
+import { useEmailGrant } from "@/hooks/use-email-grant";
 import { useSession } from "@/hooks/use-session";
 import {
   BASIC_PERMISSION,
@@ -58,8 +59,12 @@ function RouteAccessBoundary({ children }: PropsWithChildren) {
     policy.authenticated ||
     (policy.permissions?.length ?? 0) > 0 ||
     (policy.anyPermissions?.length ?? 0) > 0;
+  const needsBasic =
+    policy.permissions?.includes(BASIC_PERMISSION) === true &&
+    !hasPermission(user?.permissions, BASIC_PERMISSION);
+  const { canVerify, isLoading } = useEmailGrant(needsBasic);
 
-  if (protectedRoute && status === "checking") {
+  if (protectedRoute && (status === "checking" || isLoading)) {
     return (
       <div className={cn(["flex", "flex-1", "items-center", "justify-center"])}>
         <LoaderCircleIcon className={cn(["size-8", "animate-spin"])} />
@@ -104,9 +109,6 @@ function RouteAccessBoundary({ children }: PropsWithChildren) {
     );
 
   if (permissionForbidden || anyPermissionForbidden) {
-    const needsBasic =
-      policy.permissions?.includes(BASIC_PERMISSION) &&
-      !hasPermission(user?.permissions, BASIC_PERMISSION);
     return (
       <div
         className={cn([
@@ -129,7 +131,7 @@ function RouteAccessBoundary({ children }: PropsWithChildren) {
               : "account:guard.forbidden"
           )}
         </p>
-        {needsBasic && (
+        {needsBasic && canVerify && (
           <Button
             size="sm"
             variant="outline"
@@ -137,6 +139,9 @@ function RouteAccessBoundary({ children }: PropsWithChildren) {
           >
             {t("user:settings.email")}
           </Button>
+        )}
+        {needsBasic && !canVerify && (
+          <p className="text-sm">{t("user:emails.basic_contact_admin")}</p>
         )}
       </div>
     );

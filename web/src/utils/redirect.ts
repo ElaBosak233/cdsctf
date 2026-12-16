@@ -1,11 +1,8 @@
 import type { Location } from "react-router";
-import {
-  BASIC_PERMISSION,
-  hasAnyPermission,
-  hasPermission,
-  MANAGEMENT_PERMISSIONS,
-  type UserAccountView,
-} from "@/models/user";
+import { accountEmailsQuery } from "@/api/users/me/emails";
+import { emailGrantEnabled, type UserAccountView } from "@/models/user";
+import { useConfigStore } from "@/storages/config";
+import { queryClient } from "@/utils/query-client";
 
 export const emailSettingsPath = "/account/settings/emails";
 
@@ -38,12 +35,18 @@ export function getLoginUrl(target: string) {
   return `/account/login?redirect=${encodeURIComponent(target)}`;
 }
 
-export function getPostLoginTarget(user: UserAccountView, target: string) {
-  const { permissions } = user;
-  return hasPermission(permissions, BASIC_PERMISSION) ||
-    hasAnyPermission(permissions, MANAGEMENT_PERMISSIONS)
-    ? getSafeRedirect(target)
-    : emailSettingsPath;
+export async function getPostLoginTarget(
+  user: UserAccountView,
+  target: string
+) {
+  if (emailGrantEnabled(user, useConfigStore.getState().config)) {
+    // A failed email lookup must not turn a successful login into an error.
+    const emails = await queryClient
+      .fetchQuery(accountEmailsQuery(user.id))
+      .catch(() => undefined);
+    if (emails?.every((email) => !email.verified)) return emailSettingsPath;
+  }
+  return getSafeRedirect(target);
 }
 
 export function withRedirect(path: string, target: string) {

@@ -1,3 +1,4 @@
+import { queryOptions } from "@tanstack/react-query";
 import type { EmailView } from "@/models/email";
 import i18n from "@/utils/i18n";
 import { api, toSearchParams } from "@/utils/query";
@@ -6,6 +7,15 @@ export async function getEmails() {
   return api
     .get(`users/me/emails`)
     .json<{ emails: EmailView[]; total: number }>();
+}
+
+export function accountEmailsQuery(userId?: number) {
+  return queryOptions({
+    queryKey: ["account", "emails", userId],
+    queryFn: async () => (await getEmails()).emails,
+    staleTime: 30_000,
+    retry: false,
+  });
 }
 
 export type AddEmailRequest = {

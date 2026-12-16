@@ -147,9 +147,7 @@ function IdpRegisterForm() {
         id: "idp-register-success",
         description: t("account:idp.register.success_desc"),
       });
-      navigate(getPostLoginTarget(res.user, redirect), {
-        replace: true,
-      });
+      navigate(await getPostLoginTarget(res.user, redirect), { replace: true });
     } catch (error) {
       if (emailValidation.handleServerError(error, form.setError)) return;
       if (error instanceof HTTPError) {
