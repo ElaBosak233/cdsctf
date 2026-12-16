@@ -31,7 +31,7 @@ import { EmailDomainHint } from "@/components/widgets/email-domain-hint";
 import { useEmailValidation } from "@/hooks/use-email-validation";
 import { setAuthenticatedUser } from "@/storages/auth";
 import { cn } from "@/utils";
-import { notifyApiError } from "@/utils/query";
+import { getApiErrorCode, notifyApiError } from "@/utils/query";
 import {
   clearIdpRedirect,
   getIdpRedirect,
@@ -102,7 +102,7 @@ function IdpRegisterForm() {
     },
   });
 
-  if (!pending) {
+  if (!pending || pending.idp_id !== idpId) {
     return (
       <div
         className={cn(["flex", "flex-col", "items-center", "gap-4", "py-8"])}
@@ -151,15 +151,23 @@ function IdpRegisterForm() {
     } catch (error) {
       if (emailValidation.handleServerError(error, form.setError)) return;
       if (error instanceof HTTPError) {
-        const redirect = getIdpRedirect(searchParams.get("redirect"));
-        const code =
-          error.data && typeof error.data === "object"
-            ? (error.data as { code?: unknown }).code
-            : undefined;
+        const code = getApiErrorCode(error.data);
+        if (
+          code === "email_already_exists" ||
+          code === "username_already_exists"
+        ) {
+          form.setError(
+            code === "email_already_exists" ? "email" : "username",
+            { type: "server", message: t(`account:errors.${code}`) },
+            { shouldFocus: true }
+          );
+          return;
+        }
         if (
           code === "invalid_or_expired_token" ||
           code === "idp_pending_mismatch"
         ) {
+          const redirect = getIdpRedirect(searchParams.get("redirect"));
           sessionStorage.removeItem("idp_pending_identity");
           clearIdpRedirect();
           toast.error(t("account:idp.register.failed"), {
@@ -209,12 +217,12 @@ function IdpRegisterForm() {
           </div>
         )}
         <div className={cn("space-y-3", "flex-1")}>
-          <div className={cn(["flex", "gap-3", "items-center"])}>
+          <div className={cn(["flex", "gap-3", "items-start"])}>
             <FormField
               control={form.control}
               name={"username"}
               render={({ field }) => (
-                <FormItem className={cn(["flex-1"])}>
+                <FormItem className="min-w-0 flex-1">
                   <FormLabel>{t("account:register.form.username._")}</FormLabel>
                   <Field>
                     <FieldIcon>
@@ -227,7 +235,7 @@ function IdpRegisterForm() {
                       />
                     </FormControl>
                   </Field>
-                  <FormMessage />
+                  <FormMessage className="static block" />
                 </FormItem>
               )}
             />
@@ -235,7 +243,7 @@ function IdpRegisterForm() {
               control={form.control}
               name={"name"}
               render={({ field }) => (
-                <FormItem className={cn(["flex-1"])}>
+                <FormItem className="min-w-0 flex-1">
                   <FormLabel>{t("account:register.form.name._")}</FormLabel>
                   <Field>
                     <FieldIcon>

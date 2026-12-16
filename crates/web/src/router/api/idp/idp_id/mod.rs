@@ -299,7 +299,7 @@ pub async fn register(
     util::email::validate_new_address(&body.email, &config.email.whitelist)?;
 
     let pending_key = format!("idp_pending:{}", body.token);
-    let pending: Option<PendingIdentityState> = s.cache.take(&pending_key).await?;
+    let pending: Option<PendingIdentityState> = s.cache.get(&pending_key).await?;
     let pending = pending.ok_or(WebError::BadRequest(json!("invalid_or_expired_token")))?;
     ensure_pending_matches(idp.id, pending.idp_id)?;
 
@@ -324,6 +324,11 @@ pub async fn register(
         return Err(WebError::Conflict(json!("username_already_exists")));
     }
 
+    // Keep the original expiry while the user corrects field conflicts. Only
+    // the request that atomically removes this one-time key may register.
+    if !s.cache.delete(&pending_key).await? {
+        return Err(WebError::BadRequest(json!("invalid_or_expired_token")));
+    }
     let hashed_password = util::crypto::hash_password(body.password);
     let transaction = s.db.conn.begin().await.map_err(cds_db::DbError::from)?;
 

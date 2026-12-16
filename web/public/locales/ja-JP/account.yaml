@@ -106,4 +106,6 @@ captcha:
   please_refresh: CAPTCHA を更新してください
   expired: CAPTCHA の有効期限が切れています
 errors:
+  email_already_exists: このメールアドレスはすでに使用されています。
   email_not_verified: 認証済みのメールアドレスでパスワードを再設定してください。
+  username_already_exists: このユーザー名はすでに使用されています。

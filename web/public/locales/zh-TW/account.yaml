@@ -106,4 +106,6 @@ captcha:
   please_refresh: 請重新整理驗證碼
   expired: 驗證碼已失效
 errors:
+  email_already_exists: 此電子郵件地址已被使用。
   email_not_verified: 請使用已驗證的電子郵件地址重設密碼。
+  username_already_exists: 此使用者名稱已被使用。
