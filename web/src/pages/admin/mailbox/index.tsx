@@ -93,7 +93,6 @@ export default function Index() {
     const { password, ...email } = values;
     try {
       const response = await updateConfig({
-        ...config,
         email: {
           ...email,
           password: password || undefined,

@@ -49,8 +49,8 @@ platform:
 mailbox:
   _: メールサービス
   enabled:
-    "true": 確認コードを必須にする
-    "false": 確認を省略する
+    "true": 有効
+    "false": 無効
   tls:
     _: TLS
     none: なし
@@ -58,7 +58,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: メールアドレスの確認
+      _: メール機能
       description:
         enabled: ユーザーは確認コードで新しいメールアドレスを確認し、メールでパスワードを再設定できます。
         disabled: メール認証とメールによるパスワード再設定は利用できません。管理者は基本権限を直接付与できます。

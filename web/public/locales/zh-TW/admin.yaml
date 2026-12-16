@@ -49,8 +49,8 @@ platform:
 mailbox:
   _: 郵件服務
   enabled:
-    "true": 要求郵件驗證碼
-    "false": 略過電子郵件驗證
+    "true": 啟用
+    "false": 停用
   tls:
     _: TLS
     none: 無
@@ -58,7 +58,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: 電子郵件驗證
+      _: 郵件服務
       description:
         enabled: 使用者透過郵件驗證碼驗證新增的電子郵件地址，也可透過郵件重設密碼。
         disabled: 電子郵件驗證和郵件密碼重設暫停使用。管理員可以直接授予基礎權限。

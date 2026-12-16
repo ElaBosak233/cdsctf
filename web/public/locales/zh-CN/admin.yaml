@@ -49,8 +49,8 @@ platform:
 mailbox:
   _: 邮箱
   enabled:
-    "true": 要求邮件验证码
-    "false": 跳过邮箱验证
+    "true": 启用
+    "false": 停用
   tls:
     _: TLS
     none: 无
@@ -58,7 +58,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: 邮箱验证
+      _: 邮件服务
       description:
         enabled: 用户通过邮件验证码验证新增邮箱，并可通过邮件找回密码。
         disabled: 邮箱验证和邮件找回密码暂停使用。管理员可以直接授予基础权限。

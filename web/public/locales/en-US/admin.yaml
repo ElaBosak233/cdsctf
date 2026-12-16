@@ -49,8 +49,8 @@ platform:
 mailbox:
   _: Mailbox
   enabled:
-    "true": Require email verification
-    "false": Skip email verification
+    "true": Enabled
+    "false": Disabled
   tls:
     _: TLS
     none: None
@@ -58,7 +58,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: Email verification
+      _: Email service
       description:
         enabled: Users verify new email addresses with a code and can reset their password by email.
         disabled: Email verification and password reset by email are unavailable. Administrators can grant basic access directly.
