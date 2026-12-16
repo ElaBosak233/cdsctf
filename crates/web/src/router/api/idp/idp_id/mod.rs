@@ -189,7 +189,7 @@ pub struct IdpRegisterRequest {
     request_body = IdpAuthRequest,
     responses(
         (status = 200, description = "Logged in through IdP", body = IdpLoginResponse),
-        (status = 403, description = "Registration disabled", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Account banned or registration disabled", body = crate::traits::ErrorResponse),
         (status = 404, description = "Not found", body = crate::traits::ErrorResponse)
     )
 )]
@@ -215,11 +215,14 @@ pub async fn login(
     >(&s.db.conn, idp.id, &payload.auth_key)
     .await?
     {
-        cds_db::user_idp::update_user_idp_data(&s.db.conn, &identity, Some(json!(payload.data)))
-            .await?;
         let user = cds_db::user::find_by_id::<UserAccountView>(&s.db.conn, identity.user_id)
             .await?
             .ok_or(WebError::NotFound(json!("user_not_found")))?;
+        if user.banned {
+            return Err(WebError::Forbidden(json!("forbidden")));
+        }
+        cds_db::user_idp::update_user_idp_data(&s.db.conn, &identity, Some(json!(payload.data)))
+            .await?;
         session.insert("user_id", user.id).await?;
         request_span.record("operator_kind", "user");
         request_span.record("operator_id", user.id);
