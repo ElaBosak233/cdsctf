@@ -109,24 +109,46 @@ captcha:
     update:
       _: 更新人机验证设置
       success: 人机验证设置更新成功。
+auth:
+  _: 登录与注册
+  method: 登录方式
+  builtin: 内置登录
+  external: 第三方登录
+  local: 本地账号
+  always_on: 登录始终开启
+  configure: 服务配置
+  enable_service: 启用此认证服务
+  inactive: 服务已停用
+  service_help: 停用后，此服务将无法用于登录、注册或绑定账号。
+  inactive_help: 服务已停用。重新启用后，原有注册设置继续生效。
+  allow: 允许新用户注册
+  local_help: 关闭后，已有账号仍可使用密码登录。
+  idp_help: 关闭后，已有账号仍可绑定或通过此服务登录。
+  basic_grant: 全站基础权限
+  edit_grant: 修改全站基础权限
+  when: 何时授予基础权限
+  summary:
+    enabled: 允许注册
+    disabled: 仅限已有账号
+  grant:
+    immediate:
+      _: 注册时授予
+      help: 完成注册即可练习和参赛，无需等待邮箱验证。
+    email_verification:
+      _: 邮箱验证后授予
+      help: 仅在账号没有任何权限时，首次验证邮箱才会自动授予基础权限。认证服务已验证的邮箱无需重复验证。
+    manual:
+      _: 由管理员授予
+      help: 用户可以登录，管理员授权后才能练习和参赛。
+  mail_unavailable: 邮件服务已停用，用户暂时只能联系管理员获取基础权限。
+  idp_mail_unavailable: 邮件服务已停用。仅使用认证服务已验证的邮箱才能自动获得基础权限，其他用户需联系管理员。
+  grant_scope: 所有登录方式共用此规则。注册或首次验证邮箱时按当时的规则处理，保存规则不会直接更改已有权限。
+  method_only: 仅修改此登录方式
+  unsaved: 有未保存的更改
+  grant_saved: 已保存全站基础权限规则。
+  saved: 已保存「{{name}}」的登录设置。
 idp:
   _: 第三方认证服务
-  empty: 暂无第三方认证服务配置
-  result_count: "{{count}} 个第三方认证服务"
-  local_registration:
-    _: 本地账号注册
-    updated: 本地账号注册设置已更新。
-  status:
-    service: 认证服务
-    registration: 新用户注册
-  list:
-    columns:
-      idp: 认证服务
-      status: 状态
-      updated_at: 更新时间
-  enabled:
-    "true": 已启用
-    "false": 已禁用
   avatar_upload:
     progress: "上传进度 {{percent}}%"
     success: 头像上传成功。
@@ -150,7 +172,8 @@ idp:
     script:
       _: 脚本
       templates:
-        _: 模板
+        _: 脚本模板
+        placeholder: 选择脚本模板
         default: 默认
         oauth: OAuth 2.0
         cas: CAS
@@ -162,14 +185,6 @@ idp:
     update:
       _: 编辑第三方认证服务
       success: "{{name}} 更新成功。"
-    enable:
-      success: "{{name}} 已启用。"
-    disable:
-      success: "{{name}} 已禁用。"
-    registration_enable:
-      success: "{{name}} 已允许新用户注册。"
-    registration_disable:
-      success: "{{name}} 已停止新用户注册。"
     delete:
       _: 删除第三方认证服务
       message: "确定要删除 <muted>{{name}}</muted> 吗？"

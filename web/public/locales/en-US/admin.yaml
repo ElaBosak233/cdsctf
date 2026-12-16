@@ -109,24 +109,46 @@ captcha:
     update:
       _: Update Captcha Settings
       success: Captcha settings updated successfully.
+auth:
+  _: Sign-in and registration
+  method: Sign-in method
+  builtin: Built-in sign-in
+  external: Identity providers
+  local: Local account
+  always_on: Sign-in always available
+  configure: Provider settings
+  enable_service: Enable this provider
+  inactive: Provider disabled
+  service_help: Disabling this provider stops sign-in, registration and account linking.
+  inactive_help: This provider is disabled. Its saved registration setting will apply when you enable it again.
+  allow: Allow new registrations
+  local_help: Existing users can still sign in with their password when registration is off.
+  idp_help: Existing users can still link this provider and sign in through it when registration is off.
+  basic_grant: Site-wide basic access
+  edit_grant: Edit site-wide basic access
+  when: When to grant basic access
+  summary:
+    enabled: Registration open
+    disabled: Existing accounts only
+  grant:
+    immediate:
+      _: On registration
+      help: New users can practice and compete immediately, even if their email is unverified.
+    email_verification:
+      _: After email verification
+      help: First email verification grants basic access only to accounts with no permissions. An address verified by the provider already counts.
+    manual:
+      _: Manually by an admin
+      help: Users can sign in. An admin must grant access before they can practice or compete.
+  mail_unavailable: Email is disabled. Users need to contact an admin for basic access.
+  idp_mail_unavailable: Email is disabled. Only users with an address verified by the provider get basic access automatically. Others need to contact an admin.
+  grant_scope: All sign-in methods use the policy in effect at registration or first email verification. Saving the policy leaves existing permissions unchanged.
+  method_only: Changes apply only to this method
+  unsaved: Unsaved changes
+  grant_saved: Basic access policy saved for all sign-in methods.
+  saved: Sign-in settings saved for {{name}}.
 idp:
   _: IdP
-  empty: No IdP configured
-  result_count: "{{count}} IdPs"
-  local_registration:
-    _: Local account registration
-    updated: Local account registration setting updated.
-  status:
-    service: Service
-    registration: Registration
-  list:
-    columns:
-      idp: Identity Provider
-      status: Status
-      updated_at: Updated
-  enabled:
-    "true": Enabled
-    "false": Disabled
   avatar_upload:
     progress: "Upload progress {{percent}}%"
     success: Avatar uploaded successfully.
@@ -150,7 +172,8 @@ idp:
     script:
       _: Script
       templates:
-        _: Templates
+        _: Script template
+        placeholder: Select a script template
         default: Default
         oauth: OAuth 2.0
         cas: CAS
@@ -162,14 +185,6 @@ idp:
     update:
       _: Edit IdP
       success: "{{name}} updated successfully."
-    enable:
-      success: "{{name}} enabled."
-    disable:
-      success: "{{name}} disabled."
-    registration_enable:
-      success: "{{name}} now allows new user registration."
-    registration_disable:
-      success: "{{name}} no longer allows new user registration."
     delete:
       _: Delete IdP
       message: "Are you sure you want to delete <muted>{{name}}</muted>?"

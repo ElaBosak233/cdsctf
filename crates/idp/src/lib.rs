@@ -109,11 +109,11 @@ mod tests {
     use super::Idp;
 
     const DEFAULT: &str =
-        include_str!("../../../web/src/pages/admin/idps/idp_id/_blocks/examples/default.lua");
+        include_str!("../../../web/src/pages/admin/auth/idp_id/_blocks/examples/default.lua");
     const GITHUB: &str =
-        include_str!("../../../web/src/pages/admin/idps/idp_id/_blocks/examples/github.lua");
+        include_str!("../../../web/src/pages/admin/auth/idp_id/_blocks/examples/github.lua");
     const CAS: &str =
-        include_str!("../../../web/src/pages/admin/idps/idp_id/_blocks/examples/cas.lua");
+        include_str!("../../../web/src/pages/admin/auth/idp_id/_blocks/examples/cas.lua");
 
     #[test]
     fn decodes_identity_payload() {

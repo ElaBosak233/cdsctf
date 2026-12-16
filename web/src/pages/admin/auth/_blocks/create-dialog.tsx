@@ -19,20 +19,19 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { TextField } from "@/components/ui/text-field";
-import { useSharedStore } from "@/storages/shared";
+import type { IdpView } from "@/models/idp";
 import { cn } from "@/utils";
 import { notifyApiError } from "@/utils/query";
 
 import defaultScript from "../idp_id/_blocks/examples/default.lua?raw";
 
 interface CreateDialogProps {
-  onClose: () => void;
+  onCreated: (idp: IdpView) => void;
 }
 
 function CreateDialog(props: CreateDialogProps) {
-  const { onClose } = props;
+  const { onCreated } = props;
   const { t } = useTranslation();
-  const sharedStore = useSharedStore();
   const [loading, setLoading] = useState(false);
 
   const formSchema = z.object({
@@ -54,18 +53,16 @@ function CreateDialog(props: CreateDialogProps) {
       const res = await createAdminIdp({
         name: values.name,
         enabled: false,
-        registration_enabled: false,
         portal: null,
         script: defaultScript,
       });
       toast.success(
         t("admin:idp.actions.create.success", { name: res.idp?.name })
       );
-      onClose();
+      onCreated(res.idp);
     } catch (error) {
       await notifyApiError(error);
     } finally {
-      sharedStore.setRefresh();
       setLoading(false);
     }
   }

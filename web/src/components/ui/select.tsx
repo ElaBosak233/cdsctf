@@ -73,6 +73,7 @@ const selectTriggerVariants = cva(
     "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-0",
     "data-[popup-open]:ring-2 data-[popup-open]:ring-ring data-[popup-open]:ring-offset-2",
     "disabled:cursor-not-allowed disabled:opacity-50",
+    "*:data-placeholder:text-secondary-foreground/80",
     "md:text-sm cursor-pointer *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 *:data-[slot=select-value]:truncate [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&>span]:line-clamp-1"
   ),
   {

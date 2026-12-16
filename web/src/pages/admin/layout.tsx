@@ -1,8 +1,8 @@
 import {
   BotIcon,
+  FingerprintPatternIcon,
   FlagIcon,
   GaugeIcon,
-  IdCardIcon,
   LibraryIcon,
   MailCheckIcon,
   PencilLineIcon,
@@ -77,9 +77,9 @@ export default function Layout() {
       permission: MANAGEMENT_USER_PERMISSION,
     },
     {
-      link: "/admin/idps",
-      name: t("admin:idp._"),
-      icon: <IdCardIcon />,
+      link: "/admin/auth",
+      name: t("admin:auth._"),
+      icon: <FingerprintPatternIcon />,
       permission: MANAGEMENT_CONFIG_PERMISSION,
     },
     {
