@@ -23,7 +23,7 @@ use super::instance_operator;
 use crate::{
     extract::{Extension, Path, Query},
     traits::{AppState, AuthPrincipal, WebError},
-    util::cluster::{Instance, StopInstanceResponse},
+    util::cluster::{Instance, StopInstanceResponse, instance_host},
 };
 
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
@@ -103,11 +103,12 @@ pub async fn renew_instance(
         .cluster
         .get_services_by_label(&format!("cds/instance_id={instance_id}"))
         .await?;
+    let entry = instance_host(&s, &services).await?;
     let pod = s.cluster.renew_challenge_instance(&pod).await?;
     Ok(Json(Instance::from_pod(
         &pod,
         services.first(),
-        &s.env,
+        entry.as_deref(),
         cds_cluster::lifecycle::now(),
     )?))
 }

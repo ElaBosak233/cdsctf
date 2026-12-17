@@ -407,14 +407,48 @@ const router = createBrowserRouter([
           },
           {
             path: "instances",
-            handle: {
-              access: {
-                permissions: [MANAGEMENT_CHALLENGE_PERMISSION],
-              } satisfies AccessPolicy,
-            },
+            Component: HydrateFallback,
+            loader: ({ request }) =>
+              redirect(
+                `/admin/cluster/instances${new URL(request.url).search}`
+              ),
+          },
+          {
+            path: "cluster",
+            lazy: async () => ({
+              Component: (await import("@/pages/admin/cluster/layout")).default,
+            }),
             children: [
               {
                 index: true,
+                handle: {
+                  access: {
+                    permissions: [MANAGEMENT_CONFIG_PERMISSION],
+                  } satisfies AccessPolicy,
+                },
+                lazy: async () => ({
+                  Component: (await import("@/pages/admin/cluster")).default,
+                }),
+              },
+              {
+                path: "access",
+                handle: {
+                  access: {
+                    permissions: [MANAGEMENT_CONFIG_PERMISSION],
+                  } satisfies AccessPolicy,
+                },
+                lazy: async () => ({
+                  Component: (await import("@/pages/admin/cluster/access"))
+                    .default,
+                }),
+              },
+              {
+                path: "instances",
+                handle: {
+                  access: {
+                    permissions: [MANAGEMENT_CHALLENGE_PERMISSION],
+                  } satisfies AccessPolicy,
+                },
                 lazy: async () => ({
                   Component: (await import("@/pages/admin/instances")).default,
                 }),

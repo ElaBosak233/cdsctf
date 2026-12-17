@@ -4,6 +4,8 @@
 use k8s_openapi::api::core::v1::{ContainerStatus, Pod};
 use serde::{Deserialize, Serialize};
 
+use crate::{metadata::InstanceMetadata, traits::ClusterError};
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, utoipa::ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum InstanceState {
@@ -93,6 +95,23 @@ fn container_problem(status: &ContainerStatus) -> Option<InstanceReason> {
         .as_ref()
         .filter(|s| s.exit_code != 0)
         .map(|_| InstanceReason::ContainerFailed)
+}
+
+/// The overview and the instance details must agree even for legacy pods
+/// whose expiration or renewal data can no longer be parsed.
+pub fn observe_instance(
+    pod: &Pod,
+) -> (InstanceObservation, Result<InstanceMetadata, ClusterError>) {
+    let mut observation = observe(pod);
+    let lifecycle = InstanceMetadata::parse(pod);
+    if lifecycle.is_err() {
+        if observation.state != InstanceState::Stopping {
+            observation.state = InstanceState::Unknown;
+            observation.reason = InstanceReason::InvalidMetadata;
+        }
+        observation.ready = false;
+    }
+    (observation, lifecycle)
 }
 
 pub fn observe(pod: &Pod) -> InstanceObservation {

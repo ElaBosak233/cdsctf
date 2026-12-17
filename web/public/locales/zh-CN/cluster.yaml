@@ -1,0 +1,58 @@
+overview:
+  title: 集群概览
+  connected: API 已连接
+  disconnected: 无法连接 API
+  namespace: 命名空间
+  traffic: 默认访问方式
+  nodes: 集群节点
+  readiness: "{{ready}} / {{total}} 就绪"
+  unscheduled: "{{count}} 个实例等待调度"
+  topology: 拓扑
+  list: 列表
+  node: 节点
+  status: 状态
+  instances: 活跃实例
+  control_plane: 控制平面
+  worker: 工作节点
+  unlabeled: 角色未标注
+  unknown: 状态未知
+  ready: 就绪
+  not_ready: 未就绪
+  active: "{{count}} 个实例"
+  abnormal: "{{count}} 个异常"
+  view_instances: 查看实例
+  os: 操作系统
+  architecture: 处理器架构
+  runtime: 容器运行时
+  cpu: 可分配 CPU（核）
+  memory: 可分配内存
+  forbidden: 无权列出集群节点，仅显示活跃实例所在的节点。
+  nodes_unavailable: 无法获取节点清单，仅显示活跃实例所在的节点。
+  instances_unavailable: 无法获取题目实例，实例数量暂不可用。
+  empty: 集群中暂无节点。
+  no_data: 暂无可显示的节点信息。
+  error: 无法加载集群概览，请刷新重试。
+  stale: 刷新失败，仍在显示上次加载的数据。
+_: 集群
+nav:
+  overview: 概览
+  instances: 实例
+  nodes: "{{total}} 个节点"
+  active: "{{total}} 活跃 · {{abnormal}} 异常"
+traffic:
+  proxy: WebSocket 隧道
+  expose: NodePort 直连
+access:
+  title: 访问方式
+  current: 当前使用 {{mode}}
+  method: 新实例的访问方式
+  expose: 选手通过节点的域名或 IP 和分配的端口直接连接，支持 TCP 和 UDP。
+  proxy: 选手通过 <project/> 连接实例。隧道仅支持 TCP，含 UDP 端口的题目请使用 NodePort 直连。
+  address: 公网地址
+  address_help: 填写选手能访问的域名或 IP。端口由 Kubernetes 分配。
+  preview: 选手端地址示例
+  invalid: 请输入有效域名或 IP 地址，不含协议、端口或路径。
+  change_method: 切换访问方式只影响新建的实例。
+  change_address: 现有 NodePort 实例也会显示新地址，请先确认该地址可以访问。
+  saved: 已保存集群访问设置。
+  udp_unavailable: WebSocket 隧道不支持 UDP，请联系管理员。

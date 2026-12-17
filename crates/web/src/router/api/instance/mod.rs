@@ -20,7 +20,7 @@ use crate::{
     extract::{Extension, Json as ReqJson, Query},
     middleware::auth::{basic_operator, require_permissions},
     traits::{AppState, AuthPrincipal, WebError},
-    util::cluster::{Instance, project_instances},
+    util::cluster::{Instance, instance_host, project_instances},
 };
 
 /// Nests under [`OpenApiRouter::nest("/instances", ...)`]; paths are relative
@@ -130,7 +130,8 @@ pub async fn list_instances(
 
     let pods = s.cluster.get_pods_by_label(&labels).await?;
     let services = s.cluster.get_services_by_label(&labels).await?;
-    let mut instances = project_instances(&pods, &services, &s.env);
+    let entry = instance_host(&s, &services).await?;
+    let mut instances = project_instances(&pods, &services, entry.as_deref());
     instances.retain(|instance| (instance.mode == InstanceMode::Debug) == debug);
 
     Ok(Json(ListInstancesResponse { instances }))
@@ -263,9 +264,10 @@ pub async fn create_instance(
     } else {
         cds_cluster::metadata::InstanceMode::Practice
     };
+    let traffic = cds_db::config::get(&s.db.conn).await?.cluster.traffic;
     let instance_id = s
         .cluster
-        .create_challenge_instance(operator.id, team, game, challenge, mode)
+        .create_challenge_instance(operator.id, team, game, challenge, mode, traffic)
         .await?;
 
     Ok((

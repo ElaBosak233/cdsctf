@@ -35,7 +35,7 @@ export type Instance = {
   challenge_id: number;
   nats?: Array<Nat>;
   ports?: Array<Port>;
-  public_entry?: string;
+  public_entry?: string | null;
 
   mode: "practice" | "game" | "debug";
   state: InstanceState;

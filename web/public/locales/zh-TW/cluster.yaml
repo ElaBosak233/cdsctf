@@ -1,0 +1,58 @@
+overview:
+  title: 叢集概覽
+  connected: API 已連線
+  disconnected: 無法連線至 API
+  namespace: 命名空間
+  traffic: 預設存取方式
+  nodes: 叢集節點
+  readiness: "{{ready}} / {{total}} 已就緒"
+  unscheduled: "{{count}} 個實例等待排程"
+  topology: 拓撲
+  list: 清單
+  node: 節點
+  status: 狀態
+  instances: 活躍實例
+  control_plane: 控制平面
+  worker: 工作節點
+  unlabeled: 未標示角色
+  unknown: 狀態未知
+  ready: 已就緒
+  not_ready: 尚未就緒
+  active: "{{count}} 個實例"
+  abnormal: "{{count}} 個異常"
+  view_instances: 檢視實例
+  os: 作業系統
+  architecture: 處理器架構
+  runtime: 容器執行環境
+  cpu: 可分配 CPU（核心）
+  memory: 可分配記憶體
+  forbidden: 沒有列出叢集節點的權限，僅顯示活躍實例所在的節點。
+  nodes_unavailable: 無法取得節點清單，僅顯示活躍實例所在的節點。
+  instances_unavailable: 無法取得題目實例，暫時無法顯示實例數量。
+  empty: 叢集中尚無節點。
+  no_data: 暫無可顯示的節點資訊。
+  error: 無法載入叢集概覽，請重新整理。
+  stale: 重新整理失敗，仍顯示上次載入的資料。
+_: 叢集
+nav:
+  overview: 概覽
+  instances: 實例
+  nodes: "{{total}} 個節點"
+  active: "{{total}} 活躍 · {{abnormal}} 異常"
+traffic:
+  proxy: WebSocket 通道
+  expose: NodePort 直連
+access:
+  title: 存取方式
+  current: 目前使用 {{mode}}
+  method: 新實例的存取方式
+  expose: 參賽者透過節點的網域或 IP 和分配的連接埠直接連線，支援 TCP 和 UDP。
+  proxy: 參賽者透過 <project/> 連線至實例。通道僅支援 TCP，含 UDP 連接埠的題目請使用 NodePort 直連。
+  address: 公網位址
+  address_help: 填寫參賽者可存取的網域或 IP。連接埠由 Kubernetes 分配。
+  preview: 參賽者位址範例
+  invalid: 請輸入有效的網域或 IP 位址，不含通訊協定、連接埠或路徑。
+  change_method: 切換存取方式只影響新建立的實例。
+  change_address: 現有 NodePort 實例也會顯示新位址，請先確認該位址可以存取。
+  saved: 已儲存叢集存取設定。
+  udp_unavailable: WebSocket 通道不支援 UDP，請聯絡管理員。

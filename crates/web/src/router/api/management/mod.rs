@@ -4,6 +4,8 @@
 /// Defines the `challenge` submodule (see sibling `*.rs` files).
 mod challenge;
 
+mod cluster;
+
 /// Defines the `config` submodule (see sibling `*.rs` files).
 mod config;
 
@@ -62,6 +64,10 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
         .nest(
             "/idps",
             idp::router(state.clone()).route_layer(from_fn(require_management_config)),
+        )
+        .nest(
+            "/cluster",
+            cluster::router(state.clone()).route_layer(from_fn(require_management_config)),
         )
         .nest("/configs", config::router(state.clone()))
 }

@@ -61,3 +61,34 @@ reasons:
   stopping: "正在等待实例资源回收。"
   invalid_metadata: "实例元数据异常，请联系管理员。"
   unknown: "暂时无法确定实例状态。"
+management:
+  _: 实例管理
+  search: 搜索题目、团队、用户或实例 ID
+  all_nodes: 全部节点
+  all_states: 全部状态
+  owner: 所属团队或用户
+  node: 节点
+  state: 状态
+  remaining: 剩余时间
+  actions: 操作
+  mode: 用途
+  modes:
+    practice: 练习
+    game: 比赛
+    debug: 调试
+  details: 实例详情
+  creator: 创建者
+  ready: 就绪容器
+  created: 创建时间
+  expires: 到期时间
+  renewals: 续期次数
+  access: 访问方式
+  not_ready: 实例当前不可访问。
+  no_entry: 未配置公网入口
+  no_ports: 暂无可用的访问端口。
+  confirm_stop: 确认停止实例？
+  stop_warning: 停止后，选手的连接将断开，实例中的临时数据将丢失。
+  load_error: 无法加载实例列表，请刷新重试。
+  no_matches: 没有符合筛选条件的实例。
+  empty: 暂无实例。
+  result_count: "共 {{count}} 个实例"

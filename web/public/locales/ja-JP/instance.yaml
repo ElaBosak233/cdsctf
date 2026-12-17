@@ -52,3 +52,34 @@ reasons:
   stopping: "インスタンスのリソースが削除されるのを待っています。"
   invalid_metadata: "インスタンスのメタデータに問題があります。管理者に連絡してください。"
   unknown: "現在、状態を確認できません。"
+management:
+  _: インスタンス管理
+  search: 課題、チーム、ユーザー、インスタンス ID で検索
+  all_nodes: すべてのノード
+  all_states: すべての状態
+  owner: チームまたはユーザー
+  node: ノード
+  state: 状態
+  remaining: 残り時間
+  actions: 操作
+  mode: 用途
+  modes:
+    practice: 練習
+    game: 大会
+    debug: デバッグ
+  details: インスタンスの詳細
+  creator: 作成者
+  ready: 準備完了のコンテナ
+  created: 作成日時
+  expires: 有効期限
+  renewals: 延長回数
+  access: 接続方法
+  not_ready: 現在このインスタンスには接続できません。
+  no_entry: 公開アドレス未設定
+  no_ports: 使用できるポートはありません。
+  confirm_stop: インスタンスを停止しますか？
+  stop_warning: 停止すると参加者の接続が切断され、インスタンス内の一時データが失われます。
+  load_error: インスタンス一覧を読み込めません。更新して再試行してください。
+  no_matches: 条件に一致するインスタンスはありません。
+  empty: インスタンスはありません。
+  result_count: "全 {{count}} 件"

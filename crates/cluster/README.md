@@ -2,6 +2,16 @@
 
 运行中的实例以 Kubernetes Pod / Service 为事实来源，不增加 SQL 实例表。题目、用户、队伍和比赛信息仍由原有数据库管理。
 
+## 管理后台
+
+「集群」管理当前部署连接的 Kubernetes 集群。拥有 `management:config` 权限的管理员可以查看概览、设置访问方式。拥有 `management:challenge` 权限的管理员可以查看和停止实例。
+
+- **概览**（`/admin/cluster`）按 Kubernetes 节点角色标签展示拓扑。完整节点清单需要服务账号在集群范围内拥有 `list nodes` 权限。缺少该权限时，页面从当前命名空间的活跃题目 Pod 汇总节点分布。CPU 和内存取自 `status.allocatable`，表示节点可分配给 Pod 的总量。
+- **实例**（`/admin/cluster/instances`）支持按节点和状态筛选，也可搜索题目、团队、用户和实例 ID。概览按活跃实例计数，实例列表还会显示尚未清理的终态 Pod。
+- **访问方式**（`/admin/cluster/access`）可选择 WebSocket 隧道（`proxy`，仅支持 TCP）或 NodePort 直连（`expose`，支持 TCP 和 UDP）。选手通过 [WebSocketReflectorX](https://github.com/XDSEC/WebSocketReflectorX) 使用隧道。NodePort 的公网地址填写选手可达的域名或 IP，端口由 Kubernetes 分配。保存访问方式只影响新实例。修改公网地址会更新所有 NodePort 实例展示的地址，现有 Service 和端口保持不变。
+
+访问方式和公网地址只从数据库的 `configs` 记录读取。尚未设置时使用 WebSocket 隧道，公网地址为空。启用 NodePort 前请在后台填写公网地址，即使旧部署曾通过环境变量或配置文件指定该地址。切回 WebSocket 隧道时，后台保留已保存的公网地址供现有 NodePort 实例使用。命名空间、Kubernetes 连接凭据和出站网络策略仍由部署配置管理。
+
 ## Metadata v1
 
 - 所有查询限定 `cds/app=challenges`。

@@ -1,7 +1,7 @@
 //! Database access for `challenge` — SeaORM queries, updates, and DTOs.
 
 use std::{
-    collections::{BTreeSet, HashMap},
+    collections::{BTreeSet, HashMap, HashSet},
     str::FromStr,
 };
 
@@ -260,6 +260,27 @@ pub async fn find_details(
     let (models, total) = find::<Model>(conn, options).await?;
     let details = hydrate_details(conn, models).await?;
     Ok((details, total))
+}
+
+/// Batch-loads challenge titles and categories keyed by ID.
+pub async fn find_display_by_ids(
+    conn: &impl ConnectionTrait,
+    ids: impl IntoIterator<Item = i64>,
+) -> Result<HashMap<i64, (String, i32)>, DbError> {
+    let ids: HashSet<_> = ids.into_iter().collect();
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    Ok(Entity::find()
+        .select_only()
+        .columns([Column::Id, Column::Title, Column::Category])
+        .filter(Column::Id.is_in(ids))
+        .into_tuple::<(i64, String, i32)>()
+        .all(conn)
+        .await?
+        .into_iter()
+        .map(|(id, name, detail)| (id, (name, detail)))
+        .collect())
 }
 
 /// Looks up a single-table projection by id.

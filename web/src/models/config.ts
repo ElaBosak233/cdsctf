@@ -26,7 +26,13 @@ export type PublicConfig = {
   logo_hash?: string | null;
 };
 
+export type ClusterAccess = {
+  traffic: "proxy" | "expose";
+  public_entry: string | null;
+};
+
 export type AdminConfig = Omit<PublicConfig, "captcha" | "email"> & {
+  cluster: ClusterAccess;
   captcha?: {
     provider?: "none" | "pow" | "image" | "turnstile";
     difficulty?: number;
@@ -47,8 +53,9 @@ export type AdminConfig = Omit<PublicConfig, "captcha" | "email"> & {
 };
 
 export type UpdateConfigRequest = Partial<
-  Omit<AdminConfig, "auth" | "email" | "logo_hash">
+  Omit<AdminConfig, "auth" | "email" | "logo_hash" | "cluster">
 > & {
+  cluster?: Partial<ClusterAccess>;
   auth?: Partial<AdminConfig["auth"]>;
   email?: NonNullable<AdminConfig["email"]> & { password?: string };
 };

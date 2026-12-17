@@ -1,6 +1,8 @@
 //! HTTP routing for `config` — Axum router wiring and OpenAPI route
 //! registration.
 
+mod cluster;
+
 /// Defines the `logo` submodule (see sibling `*.rs` files).
 mod logo;
 
@@ -8,9 +10,10 @@ use std::sync::Arc;
 
 use axum::{Json, Router, extract::State, middleware::from_fn};
 use cds_db::{
-    config::{Config, auth, captcha, email, meta},
+    config::{Config, auth, captcha, cluster::Config as ClusterConfig, email, meta},
     sea_orm::TransactionTrait,
 };
+use cluster::UpdateClusterRequest;
 use serde::{Deserialize, Serialize};
 use utoipa_axum::{
     router::{OpenApiRouter, UtoipaMethodRouterExt},
@@ -48,6 +51,7 @@ pub struct AdminConfig {
     auth: auth::Config,
     email: AdminEmailConfig,
     captcha: captcha::Config,
+    cluster: ClusterConfig,
     logo_hash: Option<String>,
 }
 
@@ -75,6 +79,7 @@ impl From<Config> for AdminConfig {
                 whitelist: config.email.whitelist,
             },
             captcha: config.captcha,
+            cluster: config.cluster,
             logo_hash: config.logo_hash,
         }
     }
@@ -95,7 +100,7 @@ pub async fn get_config(
     State(s): State<Arc<AppState>>,
 ) -> Result<Json<AdminConfigResponse>, WebError> {
     Ok(Json(AdminConfigResponse {
-        config: cds_db::get_config(&s.db.conn).await.into(),
+        config: cds_db::config::get(&s.db.conn).await?.into(),
     }))
 }
 
@@ -107,6 +112,7 @@ pub struct UpdateConfigRequest {
     auth: Option<UpdateAuthRequest>,
     email: Option<email::Config>,
     captcha: Option<captcha::Config>,
+    cluster: Option<UpdateClusterRequest>,
 }
 
 /// The global grant dialog and the local registration switch save
@@ -137,6 +143,9 @@ impl UpdateConfigRequest {
             if let Some(policy) = auth.basic_grant_policy {
                 config.auth.basic_grant_policy = policy;
             }
+        }
+        if let Some(cluster) = self.cluster {
+            config.cluster = cluster.apply(config.cluster)?;
         }
         Ok(config)
     }
@@ -286,6 +295,26 @@ mod tests {
                 "basic_grant_policy": "disabled"
             }))
             .is_err()
+        );
+    }
+
+    #[test]
+    fn saved_cluster_access_is_returned_directly_and_survives_other_edits() {
+        let patch = |json| serde_json::from_value::<UpdateConfigRequest>(json).unwrap();
+        let config = patch(serde_json::json!({
+            "cluster":{"traffic":"expose","public_entry":" Play.Example "}
+        }))
+        .apply(Config::default())
+        .unwrap();
+        let saved = patch(serde_json::json!({"auth":{"local_registration_enabled":false}}))
+            .apply(config)
+            .unwrap();
+        let response = serde_json::to_value(AdminConfig::from(saved)).unwrap();
+        assert_eq!(
+            response["cluster"],
+            serde_json::json!({
+                "traffic":"expose","public_entry":"play.example"
+            })
         );
     }
 

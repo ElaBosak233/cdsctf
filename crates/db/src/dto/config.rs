@@ -65,8 +65,10 @@ mod tests {
         config.email.password = "secret".to_owned();
         config.email.whitelist = vec!["internal.example".to_owned()];
         config.captcha.turnstile.secret_key = "turnstile-secret".to_owned();
+        config.cluster.public_entry = Some("internal.example".to_owned());
 
         let value = serde_json::to_value(PublicConfig::from(&config)).unwrap();
+        assert!(value.get("cluster").is_none());
         assert_eq!(
             value["auth"],
             serde_json::json!({

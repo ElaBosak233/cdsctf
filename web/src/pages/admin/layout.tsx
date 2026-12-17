@@ -5,6 +5,7 @@ import {
   GaugeIcon,
   LibraryIcon,
   MailCheckIcon,
+  NetworkIcon,
   PencilLineIcon,
   UserRoundIcon,
 } from "lucide-react";
@@ -41,6 +42,10 @@ export default function Layout() {
 
   const location = useLocation();
   const pathname = location.pathname;
+  const canConfigure = hasPermission(
+    user?.permissions,
+    MANAGEMENT_CONFIG_PERMISSION
+  );
   const attachmentPage = useMatch(
     "/admin/challenges/:challenge_id/attachments"
   );
@@ -57,6 +62,14 @@ export default function Layout() {
       name: t("admin:platform._"),
       icon: <PencilLineIcon />,
       permission: MANAGEMENT_CONFIG_PERMISSION,
+    },
+    {
+      link: canConfigure ? "/admin/cluster" : "/admin/cluster/instances",
+      name: t("cluster:_"),
+      icon: <NetworkIcon />,
+      permission: canConfigure
+        ? MANAGEMENT_CONFIG_PERMISSION
+        : MANAGEMENT_CHALLENGE_PERMISSION,
     },
     {
       link: "/admin/challenges",

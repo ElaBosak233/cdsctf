@@ -1,0 +1,58 @@
+overview:
+  title: クラスターの概要
+  connected: API 接続済み
+  disconnected: API に接続できません
+  namespace: 名前空間
+  traffic: 既定のアクセス方法
+  nodes: クラスターのノード
+  readiness: "{{ready}} / {{total}} 準備完了"
+  unscheduled: "{{count}} 件のインスタンスが割り当て待ち"
+  topology: トポロジー
+  list: 一覧
+  node: ノード
+  status: 状態
+  instances: アクティブなインスタンス
+  control_plane: コントロールプレーン
+  worker: ワーカーノード
+  unlabeled: ロール未設定
+  unknown: 状態不明
+  ready: 準備完了
+  not_ready: 準備未完了
+  active: "{{count}} インスタンス"
+  abnormal: "異常 {{count}} 件"
+  view_instances: インスタンスを表示
+  os: OS
+  architecture: CPU アーキテクチャ
+  runtime: コンテナランタイム
+  cpu: 割り当て可能な CPU（コア）
+  memory: 割り当て可能なメモリ
+  forbidden: ノード一覧の読み取り権限がありません。アクティブなインスタンスがあるノードのみ表示します。
+  nodes_unavailable: ノード一覧を取得できません。アクティブなインスタンスがあるノードのみ表示します。
+  instances_unavailable: 問題のインスタンスを取得できないため、件数を表示できません。
+  empty: クラスターにノードがありません。
+  no_data: 表示できるノード情報がありません。
+  error: クラスターの概要を読み込めません。再度更新してください。
+  stale: 更新できなかったため、前回取得したデータを表示しています。
+_: クラスター
+nav:
+  overview: 概要
+  instances: インスタンス
+  nodes: "{{total}} ノード"
+  active: "稼働中 {{total}} 件 · 異常 {{abnormal}} 件"
+traffic:
+  proxy: WebSocket トンネル
+  expose: NodePort 直接接続
+access:
+  title: 接続方法
+  current: 現在は {{mode}} を使用中
+  method: 新しいインスタンスの接続方法
+  expose: 参加者はノードのアドレスと割り当てられたポートに TCP または UDP で直接接続します。
+  proxy: 参加者は <project/> 経由で接続します。トンネルは TCP のみに対応するため、UDP が必要な問題には NodePort を使用してください。
+  address: 公開アドレス
+  address_help: 参加者が接続できるドメイン名または IP アドレスを入力してください。ポートは Kubernetes が割り当てます。
+  preview: 参加者に表示されるアドレスの例
+  invalid: プロトコル、ポート、パスを含まない有効なドメイン名または IP アドレスを入力してください。
+  change_method: 接続方法の変更は新しいインスタンスにのみ適用されます。
+  change_address: 既存の NodePort インスタンスにも新しいアドレスが表示されます。保存前に接続できることを確認してください。
+  saved: クラスターの接続設定を保存しました。
+  udp_unavailable: WebSocket トンネルは UDP に対応していません。管理者にお問い合わせください。

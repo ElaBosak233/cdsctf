@@ -9,6 +9,7 @@
 
 pub mod lifecycle;
 pub mod metadata;
+pub mod overview;
 pub mod status;
 /// Defines the `traits` submodule (see sibling `*.rs` files).
 pub mod traits;
@@ -19,11 +20,15 @@ mod util;
 /// Defines the `worker` submodule (see sibling `*.rs` files).
 pub mod worker;
 
-use std::{collections::BTreeMap, path::Path, process};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    process,
+};
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket};
 use cds_checker::Checker;
-use cds_db::challenge::Port;
+use cds_db::{challenge::Port, config::cluster::Traffic};
 use cds_env::Env;
 use futures_util::{SinkExt, StreamExt as _, stream::SplitStream};
 pub use k8s_openapi;
@@ -60,14 +65,11 @@ use tracing::{error, info};
 
 use crate::traits::ClusterError;
 
-/// Connected API client, target namespace, ingress mode (`Expose` vs `Proxy`),
-/// and checker for env generation.
+/// Connected API client, target namespace and checker for env generation.
 #[derive(Clone)]
 pub struct Cluster {
     client: K8sClient,
     namespace: String,
-    traffic: cds_env::cluster::Traffic,
-
     checker: Checker,
 }
 
@@ -239,14 +241,47 @@ pub async fn init(env: &Env, checker: &Checker) -> Result<Cluster, ClusterError>
     let cluster = Cluster {
         client,
         namespace: env.cluster.namespace.clone(),
-        traffic: env.cluster.traffic.clone(),
-
         checker: checker.clone(),
     };
 
     worker::cleaner(cluster.clone()).await;
 
     Ok(cluster)
+}
+
+/// Only expose ports declared by the challenge, once per protocol and number.
+fn challenge_service_spec<'a>(
+    id: &str,
+    traffic: Traffic,
+    ports: impl Iterator<Item = &'a Port>,
+) -> ServiceSpec {
+    let service_type = match traffic {
+        Traffic::Expose => "NodePort",
+        Traffic::Proxy => "ClusterIP",
+    };
+    let mut seen = BTreeSet::new();
+    let ports = ports
+        .filter(|port| seen.insert((port.protocol.as_str(), port.port)))
+        .map(|port| ServicePort {
+            name: Some(format!(
+                "{}-{}",
+                port.protocol.to_ascii_lowercase(),
+                port.port
+            )),
+            port: port.port,
+            protocol: Some(port.protocol.clone()),
+            ..Default::default()
+        })
+        .collect();
+    ServiceSpec {
+        selector: Some(BTreeMap::from([(
+            metadata::INSTANCE_ID.to_owned(),
+            id.to_owned(),
+        )])),
+        ports: Some(ports),
+        type_: Some(service_type.to_owned()),
+        ..Default::default()
+    }
 }
 
 impl Cluster {
@@ -413,6 +448,7 @@ impl Cluster {
         game: Option<cds_db::GameDetail>,
         challenge: cds_db::ChallengeDetail,
         mode: InstanceMode,
+        traffic: Traffic,
     ) -> Result<String, ClusterError> {
         let id = util::gen_safe_nanoid();
         let challenge_id = challenge.id;
@@ -425,11 +461,14 @@ impl Cluster {
             .instance
             .ok_or_else(|| ClusterError::MissingEnvConfiguration)?;
 
-        let all_ports = instance
-            .containers
-            .iter()
-            .flat_map(|container| container.ports.clone())
-            .collect::<Vec<Port>>();
+        let service_spec = challenge_service_spec(
+            &id,
+            traffic,
+            instance
+                .containers
+                .iter()
+                .flat_map(|container| &container.ports),
+        );
 
         let identity = InstanceIdentity {
             id: id.clone(),
@@ -532,11 +571,6 @@ impl Cluster {
 
         let pod = self.create_pod(pod).await?;
 
-        let service_type = match self.traffic {
-            cds_env::cluster::Traffic::Expose => "NodePort",
-            cds_env::cluster::Traffic::Proxy => "ClusterIP",
-        };
-
         let service = Service {
             metadata: ObjectMeta {
                 name: Some(name.clone()),
@@ -555,26 +589,7 @@ impl Cluster {
                 }]),
                 ..Default::default()
             },
-            spec: Some(ServiceSpec {
-                selector: Some(BTreeMap::from([(
-                    "cds/instance_id".to_owned(),
-                    id.to_string(),
-                )])),
-                ports: Some(
-                    all_ports
-                        .into_iter()
-                        .map(|port| ServicePort {
-                            name: Some(port.port.to_string()),
-                            port: port.port,
-                            target_port: None,
-                            protocol: Some(port.protocol),
-                            ..Default::default()
-                        })
-                        .collect::<Vec<ServicePort>>(),
-                ),
-                type_: Some(service_type.to_owned()),
-                ..Default::default()
-            }),
+            spec: Some(service_spec),
             ..Default::default()
         };
 
@@ -741,5 +756,38 @@ impl Cluster {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn service_uses_selected_traffic_and_distinct_protocol_port_pairs() {
+        let ports =
+            [("TCP", 53), ("UDP", 53), ("TCP", 80), ("TCP", 53)].map(|(protocol, port)| Port {
+                protocol: protocol.into(),
+                port,
+            });
+
+        for (traffic, expected) in [(Traffic::Proxy, "ClusterIP"), (Traffic::Expose, "NodePort")] {
+            let spec = challenge_service_spec("test", traffic, ports.iter());
+            assert_eq!(spec.type_.as_deref(), Some(expected));
+            assert_eq!(spec.selector.unwrap()[metadata::INSTANCE_ID], "test");
+            let ports = spec.ports.unwrap();
+            let bindings: Vec<_> = ports
+                .iter()
+                .map(|p| (p.name.as_deref(), p.protocol.as_deref(), p.port))
+                .collect();
+            assert_eq!(
+                bindings,
+                [
+                    (Some("tcp-53"), Some("TCP"), 53),
+                    (Some("udp-53"), Some("UDP"), 53),
+                    (Some("tcp-80"), Some("TCP"), 80),
+                ]
+            );
+        }
     }
 }
