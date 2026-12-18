@@ -1,8 +1,6 @@
 //! HTTP routing for `config` — Axum router wiring and OpenAPI route
 //! registration.
 
-mod cluster;
-
 /// Defines the `logo` submodule (see sibling `*.rs` files).
 mod logo;
 
@@ -10,10 +8,9 @@ use std::sync::Arc;
 
 use axum::{Json, Router, extract::State, middleware::from_fn};
 use cds_db::{
-    config::{Config, auth, captcha, cluster::Config as ClusterConfig, email, meta},
+    config::{Config, auth, captcha, email, meta},
     sea_orm::TransactionTrait,
 };
-use cluster::UpdateClusterRequest;
 use serde::{Deserialize, Serialize};
 use utoipa_axum::{
     router::{OpenApiRouter, UtoipaMethodRouterExt},
@@ -51,7 +48,6 @@ pub struct AdminConfig {
     auth: auth::Config,
     email: AdminEmailConfig,
     captcha: captcha::Config,
-    cluster: ClusterConfig,
     logo_hash: Option<String>,
 }
 
@@ -79,7 +75,6 @@ impl From<Config> for AdminConfig {
                 whitelist: config.email.whitelist,
             },
             captcha: config.captcha,
-            cluster: config.cluster,
             logo_hash: config.logo_hash,
         }
     }
@@ -104,15 +99,19 @@ pub async fn get_config(
     }))
 }
 
-/// Each settings page submits only its own section. The logo has its own
-/// endpoint.
+/// Each settings page submits only its own section. Cluster settings have a
+/// separate endpoint and permission.
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateConfigRequest {
     meta: Option<meta::Config>,
     auth: Option<UpdateAuthRequest>,
     email: Option<email::Config>,
     captcha: Option<captcha::Config>,
-    cluster: Option<UpdateClusterRequest>,
+    // Clients may send back the full AdminConfig. Only /logo can change it.
+    #[serde(rename = "logo_hash")]
+    #[schema(ignore)]
+    _logo_hash: Option<String>,
 }
 
 /// The global grant dialog and the local registration switch save
@@ -143,9 +142,6 @@ impl UpdateConfigRequest {
             if let Some(policy) = auth.basic_grant_policy {
                 config.auth.basic_grant_policy = policy;
             }
-        }
-        if let Some(cluster) = self.cluster {
-            config.cluster = cluster.apply(config.cluster)?;
         }
         Ok(config)
     }
@@ -299,23 +295,31 @@ mod tests {
     }
 
     #[test]
-    fn saved_cluster_access_is_returned_directly_and_survives_other_edits() {
-        let patch = |json| serde_json::from_value::<UpdateConfigRequest>(json).unwrap();
-        let config = patch(serde_json::json!({
-            "cluster":{"traffic":"expose","public_entry":" Play.Example "}
+    fn site_config_neither_exposes_nor_updates_cluster_settings() {
+        let mut config = Config::default();
+        config.cluster.public_entry = Some("play.example".into());
+        config.cluster.network.builtin_exceptions = vec!["10.0.0.5/32".into()];
+        let cluster = config.cluster.clone();
+        let request: UpdateConfigRequest = serde_json::from_value(serde_json::json!({
+            "auth":{"local_registration_enabled":false}
         }))
-        .apply(Config::default())
         .unwrap();
-        let saved = patch(serde_json::json!({"auth":{"local_registration_enabled":false}}))
-            .apply(config)
-            .unwrap();
+        let saved = request.apply(config).unwrap();
+        assert_eq!(saved.cluster, cluster);
         let response = serde_json::to_value(AdminConfig::from(saved)).unwrap();
-        assert_eq!(
-            response["cluster"],
-            serde_json::json!({
-                "traffic":"expose","public_entry":"play.example"
-            })
-        );
+        assert!(response.get("cluster").is_none());
+        for value in [
+            serde_json::json!({"traffic":"expose"}),
+            serde_json::Value::Null,
+        ] {
+            assert!(
+                serde_json::from_value::<UpdateConfigRequest>(serde_json::json!({
+                    "auth":{"local_registration_enabled":true},
+                    "cluster":value
+                }))
+                .is_err()
+            );
+        }
     }
 
     #[test]

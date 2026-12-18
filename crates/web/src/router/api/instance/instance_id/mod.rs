@@ -132,7 +132,10 @@ pub async fn stop_instance(
     Extension(principal): Extension<AuthPrincipal>,
     Path(instance_id): Path<String>,
 ) -> Result<Json<StopInstanceResponse>, WebError> {
-    let (pod, _) = load_authorized(&s, &principal, &instance_id).await?;
+    let (pod, identity) = load_authorized(&s, &principal, &instance_id).await?;
+    if identity.mode == InstanceMode::Debug {
+        instance_operator(&principal, true)?;
+    }
     s.cluster.stop_challenge_instance(&pod).await?;
     Ok(Json(StopInstanceResponse::default()))
 }

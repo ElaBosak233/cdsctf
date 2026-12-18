@@ -27,12 +27,14 @@ export function emailGrantEnabled(
 
 export const BASIC_PERMISSION = "basic" as const;
 export const MANAGEMENT_CONFIG_PERMISSION = "management:config" as const;
+export const MANAGEMENT_CLUSTER_PERMISSION = "management:cluster" as const;
 export const MANAGEMENT_CHALLENGE_PERMISSION = "management:challenge" as const;
 export const MANAGEMENT_GAME_PERMISSION = "management:game" as const;
 export const MANAGEMENT_USER_PERMISSION = "management:user" as const;
 
 export const MANAGEMENT_PERMISSIONS = [
   MANAGEMENT_CONFIG_PERMISSION,
+  MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
@@ -48,6 +50,7 @@ export type Permission = (typeof PERMISSIONS)[number];
 export const PERMISSION_OPTIONS = [
   { value: BASIC_PERMISSION, key: "basic" },
   { value: MANAGEMENT_CONFIG_PERMISSION, key: "config" },
+  { value: MANAGEMENT_CLUSTER_PERMISSION, key: "cluster" },
   { value: MANAGEMENT_CHALLENGE_PERMISSION, key: "challenge" },
   { value: MANAGEMENT_GAME_PERMISSION, key: "game" },
   { value: MANAGEMENT_USER_PERMISSION, key: "user" },

@@ -28,6 +28,7 @@ import {
 import {
   hasPermission,
   MANAGEMENT_CHALLENGE_PERMISSION,
+  MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
@@ -42,10 +43,6 @@ export default function Layout() {
 
   const location = useLocation();
   const pathname = location.pathname;
-  const canConfigure = hasPermission(
-    user?.permissions,
-    MANAGEMENT_CONFIG_PERMISSION
-  );
   const attachmentPage = useMatch(
     "/admin/challenges/:challenge_id/attachments"
   );
@@ -64,12 +61,10 @@ export default function Layout() {
       permission: MANAGEMENT_CONFIG_PERMISSION,
     },
     {
-      link: canConfigure ? "/admin/cluster" : "/admin/cluster/instances",
+      link: "/admin/cluster",
       name: t("cluster:_"),
       icon: <NetworkIcon />,
-      permission: canConfigure
-        ? MANAGEMENT_CONFIG_PERMISSION
-        : MANAGEMENT_CHALLENGE_PERMISSION,
+      permission: MANAGEMENT_CLUSTER_PERMISSION,
     },
     {
       link: "/admin/challenges",

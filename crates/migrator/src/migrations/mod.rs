@@ -66,3 +66,5 @@ pub mod m20261125_000002_game_notice_refactor;
 pub mod m20261125_000003_challenge_authors;
 
 pub mod m20261215_000001_registration_policy;
+
+pub mod m20261218_000001_cluster_permission;

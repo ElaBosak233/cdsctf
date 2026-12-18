@@ -14,8 +14,6 @@ import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { ClusterNode } from "@/models/cluster";
-import { hasPermission, MANAGEMENT_CHALLENGE_PERMISSION } from "@/models/user";
-import { useAuthStore } from "@/storages/auth";
 import { cn } from "@/utils";
 import { DetailItem } from "./detail-item";
 
@@ -79,9 +77,6 @@ function formatMemory(value: string | null) {
 
 export function NodeDetails({ node }: { node: ClusterNode }) {
   const { t } = useTranslation("cluster", { keyPrefix: "overview" });
-  const canInspect = useAuthStore((state) =>
-    hasPermission(state.user?.permissions, MANAGEMENT_CHALLENGE_PERMISSION)
-  );
   const cpu = node.allocatable_cpu;
   const details = [
     [MonitorIcon, t("os"), node.os_image],
@@ -108,7 +103,7 @@ export function NodeDetails({ node }: { node: ClusterNode }) {
             <NodeRoles node={node} />
           </span>
         </div>
-        {canInspect && node.active !== 0 && (
+        {node.active !== 0 && (
           <Button
             variant="outline"
             size="sm"

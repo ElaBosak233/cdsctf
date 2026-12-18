@@ -65,6 +65,7 @@ wsrx           = { version = "0.6", features = ["server"] }
 aes    = { version = "0.9" }
 argon2 = { version = "0.6" }
 hex    = { version = "0.4" }
+ipnet  = { version = "2" }
 ring   = { version = "0.17" }
 rustls = { version = "0.23", features = ["ring"] }
 

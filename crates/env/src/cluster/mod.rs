@@ -8,7 +8,6 @@ pub struct Config {
     pub namespace: String,
     pub auto_infer: bool,
     pub config_path: String,
-    pub egress_excluded_cidrs: Vec<String>,
 }
 
 impl Default for Config {
@@ -18,7 +17,6 @@ impl Default for Config {
             namespace: "cdsctf-challenges".to_owned(),
             auto_infer: true,
             config_path: "".to_owned(),
-            egress_excluded_cidrs: vec![],
         }
     }
 }

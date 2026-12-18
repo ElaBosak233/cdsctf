@@ -5,6 +5,7 @@ import type { AccessPolicy } from "@/components/utils/route-access-boundary";
 import {
   BASIC_PERMISSION,
   MANAGEMENT_CHALLENGE_PERMISSION,
+  MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
   MANAGEMENT_PERMISSIONS,
@@ -415,40 +416,37 @@ const router = createBrowserRouter([
           },
           {
             path: "cluster",
+            handle: {
+              access: {
+                permissions: [MANAGEMENT_CLUSTER_PERMISSION],
+              } satisfies AccessPolicy,
+            },
             lazy: async () => ({
               Component: (await import("@/pages/admin/cluster/layout")).default,
             }),
             children: [
               {
                 index: true,
-                handle: {
-                  access: {
-                    permissions: [MANAGEMENT_CONFIG_PERMISSION],
-                  } satisfies AccessPolicy,
-                },
                 lazy: async () => ({
                   Component: (await import("@/pages/admin/cluster")).default,
                 }),
               },
               {
                 path: "access",
-                handle: {
-                  access: {
-                    permissions: [MANAGEMENT_CONFIG_PERMISSION],
-                  } satisfies AccessPolicy,
-                },
                 lazy: async () => ({
                   Component: (await import("@/pages/admin/cluster/access"))
                     .default,
                 }),
               },
               {
+                path: "network",
+                lazy: async () => ({
+                  Component: (await import("@/pages/admin/cluster/network"))
+                    .default,
+                }),
+              },
+              {
                 path: "instances",
-                handle: {
-                  access: {
-                    permissions: [MANAGEMENT_CHALLENGE_PERMISSION],
-                  } satisfies AccessPolicy,
-                },
                 lazy: async () => ({
                   Component: (await import("@/pages/admin/instances")).default,
                 }),

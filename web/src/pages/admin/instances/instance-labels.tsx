@@ -9,6 +9,8 @@ import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import type { AdminInstance } from "@/api/management/instances";
 import { Avatar } from "@/components/ui/avatar";
+import { hasPermission, MANAGEMENT_CHALLENGE_PERMISSION } from "@/models/user";
+import { useAuthStore } from "@/storages/auth";
 import { cn } from "@/utils";
 import { getCategory } from "@/utils/category";
 
@@ -34,10 +36,17 @@ export function InstanceChallenge({
   detail?: boolean;
 }) {
   const { challenge_id, challenge_title, challenge_category } = instance;
+  const canManageChallenge = useAuthStore((state) =>
+    hasPermission(state.user?.permissions, MANAGEMENT_CHALLENGE_PERMISSION)
+  );
   const category =
     challenge_category == null ? null : getCategory(challenge_category);
   const Icon = category?.icon ?? LibraryIcon;
   const title = challenge_title || `#${challenge_id}`;
+  const titleClassName = cn(
+    "font-semibold",
+    detail ? "wrap-anywhere" : "block truncate"
+  );
   return (
     <div
       className={cn(
@@ -63,16 +72,19 @@ export function InstanceChallenge({
         />
       </span>
       <div className="min-w-0">
-        <Link
-          to={`/admin/challenges/${challenge_id}`}
-          title={title}
-          className={cn(
-            "font-semibold underline-offset-4 hover:underline",
-            detail ? "wrap-anywhere" : "block truncate"
-          )}
-        >
-          {title}
-        </Link>
+        {canManageChallenge ? (
+          <Link
+            to={`/admin/challenges/${challenge_id}`}
+            title={title}
+            className={cn(titleClassName, "underline-offset-4 hover:underline")}
+          >
+            {title}
+          </Link>
+        ) : (
+          <span className={titleClassName} title={title}>
+            {title}
+          </span>
+        )}
         {detail ? (
           challenge_title && (
             <span className="ml-1 font-mono text-muted-foreground text-xs">

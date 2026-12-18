@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useTranslation } from "react-i18next";
-import { useClusterConfig, useClusterOverview } from "@/api/management/cluster";
+import { useClusterAccess, useClusterOverview } from "@/api/management/cluster";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -136,7 +136,7 @@ export default function Index() {
   const title = useConfigStore((state) => state.config?.meta?.title);
   const query = useClusterOverview();
   const cluster = query.data;
-  const config = useClusterConfig();
+  const access = useClusterAccess();
 
   return (
     <div className="min-w-0 px-5 py-6 sm:px-8 lg:flex lg:min-h-(--app-content-height) lg:flex-col lg:px-12 lg:py-9">
@@ -183,9 +183,9 @@ export default function Index() {
                       aria-label={t("common:actions.refresh")}
                       onClick={() => {
                         void query.refetch();
-                        void config.refetch();
+                        void access.refetch();
                       }}
-                      loading={query.isFetching || config.isFetching}
+                      loading={query.isFetching || access.isFetching}
                     />
                   }
                 />
@@ -204,8 +204,8 @@ export default function Index() {
               <span>
                 {t("cluster:overview.traffic")}{" "}
                 <span className="font-mono text-foreground">
-                  {config.data
-                    ? t(`cluster:traffic.${config.data.traffic}`)
+                  {access.data
+                    ? t(`cluster:traffic.${access.data.traffic}`)
                     : "—"}
                 </span>
               </span>

@@ -282,9 +282,11 @@ mod tests {
 
     #[test]
     fn player_and_debug_instances_enforce_their_own_permissions() {
-        for (permission, debug) in [
-            (Permission::Basic, false),
-            (Permission::ManagementChallenge, true),
+        for (permission, player, debug) in [
+            (Permission::Basic, true, false),
+            (Permission::ManagementChallenge, false, true),
+            (Permission::ManagementCluster, false, false),
+            (Permission::ManagementConfig, false, false),
         ] {
             let principal = AuthPrincipal {
                 operator: Some(UserAccountView {
@@ -301,11 +303,8 @@ mod tests {
                 }),
                 ..Default::default()
             };
-            assert!(instance_operator(&principal, debug).is_ok());
-            assert!(matches!(
-                instance_operator(&principal, !debug),
-                Err(WebError::Forbidden(_))
-            ));
+            assert_eq!(instance_operator(&principal, false).is_ok(), player);
+            assert_eq!(instance_operator(&principal, true).is_ok(), debug);
         }
     }
 }

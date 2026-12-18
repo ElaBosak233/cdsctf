@@ -4,33 +4,25 @@ import {
   LayoutDashboardIcon,
   NetworkIcon,
   RouteIcon,
+  ShieldCheckIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, Outlet, useLocation } from "react-router";
-import { useClusterConfig, useClusterOverview } from "@/api/management/cluster";
+import { useClusterAccess, useClusterOverview } from "@/api/management/cluster";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import { Sidebar } from "@/components/ui/sidebar";
-import {
-  hasPermission,
-  MANAGEMENT_CHALLENGE_PERMISSION,
-  MANAGEMENT_CONFIG_PERMISSION,
-} from "@/models/user";
-import { useAuthStore } from "@/storages/auth";
 import { cn } from "@/utils";
 
 export default function Layout() {
   const { t } = useTranslation("cluster");
   const { pathname } = useLocation();
-  const permissions = useAuthStore((s) => s.user?.permissions);
-  const configure = hasPermission(permissions, MANAGEMENT_CONFIG_PERMISSION);
-  const instances = hasPermission(permissions, MANAGEMENT_CHALLENGE_PERMISSION);
   const path = pathname.replace(/\/$/, "");
   // The overview page already polls this query while it is mounted.
-  const { data } = useClusterOverview(configure && path !== "/admin/cluster");
-  const { data: config } = useClusterConfig(configure);
-  const traffic = config?.traffic;
+  const { data } = useClusterOverview(path !== "/admin/cluster");
+  const { data: access } = useClusterAccess();
+  const traffic = access?.traffic;
   const counts = data?.instances;
   const options = [
     {
@@ -42,35 +34,29 @@ export default function Layout() {
           ? t("nav.nodes", { total: data.nodes.length })
           : null,
     },
-    ...(instances
-      ? [
-          {
-            link: "/admin/cluster/instances",
-            name: t("nav.instances"),
-            icon: <BoxesIcon />,
-            summary: counts
-              ? t("nav.active", {
-                  total: counts.active,
-                  abnormal: counts.unhealthy + counts.unknown,
-                })
-              : null,
-          },
-        ]
-      : []),
+    {
+      link: "/admin/cluster/instances",
+      name: t("nav.instances"),
+      icon: <BoxesIcon />,
+      summary: counts
+        ? t("nav.active", {
+            total: counts.active,
+            abnormal: counts.unhealthy + counts.unknown,
+          })
+        : null,
+    },
     {
       link: "/admin/cluster/access",
       name: t("access.title"),
       icon: <RouteIcon />,
       summary: traffic ? t(`traffic.${traffic}`) : null,
     },
+    {
+      link: "/admin/cluster/network",
+      name: t("network.title"),
+      icon: <ShieldCheckIcon />,
+    },
   ];
-  const content = (
-    <Card className="flex min-h-0 min-w-0 flex-1 flex-col rounded-none border-0 shadow-none">
-      <Outlet />
-    </Card>
-  );
-  // Challenge managers without config access have one permitted page.
-  if (!configure) return content;
 
   function navigation(compact: boolean) {
     return options.map(({ link, icon, name, summary }) => {
@@ -83,7 +69,9 @@ export default function Layout() {
           variant={active ? "tonal" : "ghost"}
           className={cn(
             "shrink-0",
-            !compact && "h-auto w-full justify-start gap-3 p-3 text-left"
+            compact
+              ? "max-sm:gap-1 max-sm:px-2 max-[360px]:[&_svg]:hidden"
+              : "h-auto w-full justify-start gap-3 p-3 text-left"
           )}
         >
           {compact ? (
@@ -108,7 +96,12 @@ export default function Layout() {
   }
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col lg:flex-row">
-      <ScrollableNav className="lg:hidden">{navigation(true)}</ScrollableNav>
+      <ScrollableNav
+        className="lg:hidden"
+        contentClassName="max-sm:gap-1 max-sm:px-2"
+      >
+        {navigation(true)}
+      </ScrollableNav>
       <Sidebar
         collapsible="none"
         className="sticky top-16 hidden h-(--app-content-height) w-64 shrink-0 flex-col gap-1 border-r bg-card/30 px-4 py-5 lg:flex"
@@ -121,7 +114,9 @@ export default function Layout() {
           {navigation(false)}
         </nav>
       </Sidebar>
-      {content}
+      <Card className="flex min-h-0 min-w-0 flex-1 flex-col rounded-none border-0 shadow-none">
+        <Outlet />
+      </Card>
     </div>
   );
 }

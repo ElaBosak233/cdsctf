@@ -12,8 +12,11 @@ import { useForm } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
-import { useClusterConfig } from "@/api/management/cluster";
-import { updateConfig } from "@/api/management/configs";
+import {
+  clusterAccessQueryKey,
+  updateClusterAccess,
+  useClusterAccess,
+} from "@/api/management/cluster";
 import { Button } from "@/components/ui/button";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
@@ -34,7 +37,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TextField } from "@/components/ui/text-field";
-import type { ClusterAccess } from "@/models/config";
+import type { ClusterAccess } from "@/models/cluster";
 import { useConfigStore } from "@/storages/config";
 import { notifyApiError } from "@/utils/query";
 import { ClusterPageTitle } from "./_blocks/page-title";
@@ -65,14 +68,17 @@ function AccessForm({ config }: { config: ClusterAccess }) {
   async function save(values: ClusterAccess) {
     if (!isDirty || (expose && !host)) return;
     try {
-      const response = await updateConfig({
-        cluster: {
-          traffic: dirtyFields.traffic ? values.traffic : undefined,
-          public_entry: entryChanged ? values.public_entry?.trim() : undefined,
-        },
+      const response = await updateClusterAccess({
+        traffic: values.traffic,
+        public_entry: entryChanged ? values.public_entry?.trim() : undefined,
       });
-      client.setQueryData(["admin", "config"], response);
-      form.reset(response.config.cluster);
+      client.setQueryData(clusterAccessQueryKey, response);
+      form.reset(response);
+      if (config.public_entry !== response.public_entry) {
+        void client.invalidateQueries({
+          queryKey: ["admin", "cluster", "network"],
+        });
+      }
       void client.invalidateQueries({ queryKey: ["admin", "instances"] });
       void client.invalidateQueries({ queryKey: ["challenge-instances"] });
       toast.success(t("cluster:access.saved"));
@@ -234,7 +240,7 @@ function AccessForm({ config }: { config: ClusterAccess }) {
 export default function Access() {
   const { t } = useTranslation();
   const title = useConfigStore((state) => state.config?.meta?.title);
-  const query = useClusterConfig();
+  const query = useClusterAccess();
   return (
     <div className="relative flex min-w-0 flex-1 flex-col px-5 py-6 sm:px-8 lg:px-12 lg:py-9">
       <title>{`${t("cluster:access.title")} - ${title}`}</title>

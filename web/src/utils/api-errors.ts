@@ -140,6 +140,9 @@ export const API_ERROR_I18N_KEYS: Readonly<Record<string, ApiErrorI18nKeys>> = {
   invalid_email: message("common:errors.invalid_email"),
   invalid_email_domain_rule: message("admin:mailbox.form.whitelist.invalid"),
   invalid_public_entry: message("cluster:access.invalid"),
+  invalid_builtin_exceptions: message("cluster:network.invalid_exception"),
+  invalid_network_cidrs: message("cluster:network.invalid"),
+  network_revision_conflict: message("cluster:network.revision_conflict"),
   email_already_verified: message("account:errors.email_already_verified"),
   email_code_expired: message(
     "account:errors.email_code_expired.title",

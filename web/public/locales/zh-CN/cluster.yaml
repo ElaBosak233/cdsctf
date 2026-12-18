@@ -53,6 +53,62 @@ access:
   preview: 选手端地址示例
   invalid: 请输入有效域名或 IP 地址，不含协议、端口或路径。
   change_method: 切换访问方式只影响新建的实例。
-  change_address: 现有 NodePort 实例也会显示新地址，请先确认该地址可以访问。
+  change_address: 现有 NodePort 实例也会显示新地址。修改地址会更新出站保护范围。
   saved: 已保存集群访问设置。
   udp_unavailable: WebSocket 隧道不支持 UDP，请联系管理员。
+network:
+  title: 网络策略
+  revision: "版本 {{revision}}"
+  sync: 策略同步
+  baseline_synced: 基础隔离已同步
+  baseline_pending: 基础隔离未同步
+  allowed_synced: 公网访问已同步
+  allowed_pending: 公网访问未同步
+  resync: 重新同步
+  synced: 两条策略均已同步。
+  sync_requested: 已请求同步，请稍后查看状态。
+  sync_help: 同步状态仅表示集群中的策略是否与配置一致。请自行确认实际的网络隔离效果。
+  conflicts: 以下策略与平台策略同名或可能额外放行出站流量。请在集群中处理冲突后重新同步。
+  discovery_help: 无法确认以下信息，相关公网访问可能受限。请检查集群配置和读取权限。
+  discovery:
+    nodes: 节点和 Pod 网段
+    service_cidrs: Service 网段
+    api_server: API 服务器地址
+    public_entry: 公网地址解析
+    network_policies: 网络策略清单
+    excluded_cidrs: 排除网段
+    ipv4: IPv4 网段
+    ipv6: IPv6 网段
+    unavailable: 集群状态
+  egress_limited: 当前策略未放行任何公网网段，联网题目也可能无法访问公网。
+  dirty: 请先保存或放弃更改，再重新同步。
+  egress: 出站访问
+  ready: "{{family}} 网段就绪"
+  unavailable: "{{family}} 网段未就绪"
+  egress_help: 仅开启联网的题目可主动连接外部服务。出站规则同时考虑内置、集群识别和自定义的排除范围。
+  ipv6: 允许通过 IPv6 访问公网
+  ipv6_warning: 可以保存此设置。IPv6 网段就绪后才会放行对应的公网流量。
+  fixed: 内置排除网段
+  fixed_help: 勾选的网段默认禁止访问。取消勾选会解除整段限制。若只需访问部分地址，请保留勾选并在下方添加例外。
+  exceptions: 内置网段例外
+  exceptions_help: 允许联网题目访问内置网段中的指定 IP 或子网。多个地址用逗号分隔。集群识别和自定义排除仍然优先。
+  invalid_exception: 请输入内置网段中的 IP 或有效的网络前缀，例如 10.0.0.8 或 10.0.0.0/24。
+  exception_count: "{{count}} 个局部例外"
+  reset_builtin: 恢复默认排除
+  discovered: 集群识别的排除网段
+  discovered_help: 平台自动收集节点 IP、Pod 和 Service 网段、Kubernetes API 服务及后端地址，以及集群连接地址和 NodePort 公网入口解析出的 IP。这些地址会随集群更新，不能通过内置网段例外放行。
+  no_ranges: 暂无网段。
+  custom: 自定义排除网段
+  custom_help: 禁止联网题目访问指定网段，即使已添加放行例外。多个 IPv4 或 IPv6 CIDR 用逗号分隔。
+  invalid: 请输入有效的 IPv4 或 IPv6 CIDR。
+  block_family: 前缀长度为 /0 会阻止对应地址族的所有公网访问。
+  impact: "出站规则同步后将影响现有的 {{count}} 个联网实例及新建的联网实例。"
+  impact_unknown: 出站规则同步后将影响现有和新建的联网实例，当前无法获取实例数量。
+  added: 新增排除网段
+  removed: 移除排除网段
+  exceptions_added: 新增内置网段例外
+  exceptions_removed: 撤销内置网段例外
+  widen: 这些更改可能扩大现有联网实例的访问范围。请确认未放行管理网络或云元数据服务。
+  discard: 放弃更改
+  saved: 已保存网络策略。
+  revision_conflict: 策略已被其他管理员修改。请放弃本地更改，核对最新版本后再编辑。

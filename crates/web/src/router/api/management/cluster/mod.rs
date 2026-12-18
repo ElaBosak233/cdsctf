@@ -1,4 +1,7 @@
-//! Read-only overview of the configured challenge cluster.
+//! Overview, instance access and network policies for the challenge cluster.
+
+mod access;
+mod network;
 
 use std::sync::Arc;
 
@@ -12,7 +15,11 @@ use utoipa_axum::{
 use crate::traits::AppState;
 
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
-    OpenApiRouter::new().routes(routes!(get_cluster).with_state(state))
+    OpenApiRouter::new()
+        .routes(routes!(get_cluster).with_state(state.clone()))
+        .routes(routes!(access::get_access, access::update_access).with_state(state.clone()))
+        .routes(routes!(network::get_network, network::update_network).with_state(state.clone()))
+        .routes(routes!(network::sync_network).with_state(state))
 }
 
 #[utoipa::path(

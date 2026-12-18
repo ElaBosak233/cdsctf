@@ -9,7 +9,7 @@ use std::{
     sync::Arc,
 };
 
-use axum::{Json, Router, extract::State, http::StatusCode};
+use axum::{Json, extract::State, http::StatusCode, middleware::from_fn};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use utoipa_axum::{
@@ -19,16 +19,23 @@ use utoipa_axum::{
 
 use crate::{
     extract::{Extension, Json as ReqJson, Query},
+    middleware::auth::{require_management_challenge, require_management_cluster},
     traits::{AppState, AuthPrincipal, WebError},
     util::cluster::{Instance, instance_host, project_instances},
 };
 
 /// Paths are relative to `/management/instances`.
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
-    OpenApiRouter::from(Router::new().with_state(state.clone()))
+    // GET lists everyone's instances. POST creates a debug instance for the
+    // requesting challenge manager only.
+    let operations = OpenApiRouter::new()
         .routes(routes!(list_instances).with_state(state.clone()))
-        .routes(routes!(create_debug_instance).with_state(state.clone()))
         .nest("/{instance_id}", instance_id::router(state.clone()))
+        .route_layer(from_fn(require_management_cluster));
+    let debug = OpenApiRouter::new()
+        .routes(routes!(create_debug_instance).with_state(state))
+        .route_layer(from_fn(require_management_challenge));
+    operations.merge(debug)
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
@@ -95,6 +102,8 @@ impl AdminInstance {
     params(GetInstanceRequest),
     responses(
         (status = 200, description = "Matching instances", body = ListInstancesResponse),
+        (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Cluster management permission required", body = crate::traits::ErrorResponse),
         (status = 404, description = "Not found", body = crate::traits::ErrorResponse),
         (status = 500, description = "Server error", body = crate::traits::ErrorResponse),
     )
@@ -195,6 +204,7 @@ pub struct CreateDebugInstanceResponse {
         (status = 201, description = "Debug instance created", body = CreateDebugInstanceResponse),
         (status = 400, description = "Bad request", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Challenge management permission required", body = crate::traits::ErrorResponse),
         (status = 429, description = "Too many instances", body = crate::traits::ErrorResponse),
         (status = 500, description = "Server error", body = crate::traits::ErrorResponse),
     )
