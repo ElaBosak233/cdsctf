@@ -1,0 +1,114 @@
+overview:
+  title: 叢集概覽
+  connected: API 已連線
+  disconnected: 無法連線至 API
+  namespace: 命名空間
+  traffic: 預設存取方式
+  nodes: 叢集節點
+  readiness: "{{ready}} / {{total}} 已就緒"
+  unscheduled: "{{count}} 個實例等待排程"
+  topology: 拓撲
+  list: 清單
+  node: 節點
+  status: 狀態
+  instances: 活躍實例
+  control_plane: 控制平面
+  worker: 工作節點
+  unlabeled: 未標示角色
+  unknown: 狀態未知
+  ready: 已就緒
+  not_ready: 尚未就緒
+  active: "{{count}} 個實例"
+  abnormal: "{{count}} 個異常"
+  view_instances: 檢視實例
+  os: 作業系統
+  architecture: 處理器架構
+  runtime: 容器執行環境
+  cpu: 可分配 CPU（核心）
+  memory: 可分配記憶體
+  forbidden: 沒有列出叢集節點的權限，僅顯示活躍實例所在的節點。
+  nodes_unavailable: 無法取得節點清單，僅顯示活躍實例所在的節點。
+  instances_unavailable: 無法取得題目實例，暫時無法顯示實例數量。
+  empty: 叢集中尚無節點。
+  no_data: 暫無可顯示的節點資訊。
+  error: 無法載入叢集概覽，請重新整理。
+  stale: 重新整理失敗，仍顯示上次載入的資料。
+_: 叢集
+nav:
+  overview: 概覽
+  instances: 實例
+  nodes: "{{total}} 個節點"
+  active: "{{total}} 活躍 · {{abnormal}} 異常"
+traffic:
+  proxy: WebSocket 通道
+  expose: NodePort 直連
+access:
+  title: 存取方式
+  current: 目前使用 {{mode}}
+  method: 新實例的存取方式
+  expose: 參賽者透過節點的網域或 IP 和分配的連接埠直接連線，支援 TCP 和 UDP。
+  proxy: 參賽者透過 <project/> 連線至實例。通道僅支援 TCP，含 UDP 連接埠的題目請使用 NodePort 直連。
+  address: 公網位址
+  address_help: 填寫參賽者可存取的網域或 IP。連接埠由 Kubernetes 分配。
+  preview: 參賽者位址範例
+  invalid: 請輸入有效的網域或 IP 位址，不含通訊協定、連接埠或路徑。
+  change_method: 切換存取方式只影響新建立的實例。
+  change_address: 現有 NodePort 實例也會顯示新位址。變更位址會更新對外存取的保護範圍。
+  saved: 已儲存叢集存取設定。
+  udp_unavailable: WebSocket 通道不支援 UDP，請聯絡管理員。
+network:
+  title: 網路原則
+  revision: "版本 {{revision}}"
+  sync: 原則同步
+  baseline_synced: 基本隔離已同步
+  baseline_pending: 基本隔離未同步
+  allowed_synced: 公網存取已同步
+  allowed_pending: 公網存取未同步
+  resync: 重新同步
+  synced: 兩項原則均已同步。
+  sync_requested: 已要求同步，請稍後查看狀態。
+  sync_help: 同步狀態僅表示叢集中的原則是否與設定一致。請自行確認實際的網路隔離效果。
+  conflicts: 下列原則與平台原則同名，或可能額外放行對外流量。請在叢集中處理衝突後重新同步。
+  discovery_help: 無法確認下列資訊，相關公網存取可能受限。請檢查叢集設定與讀取權限。
+  discovery:
+    nodes: 節點與 Pod 網段
+    service_cidrs: Service 網段
+    api_server: API 伺服器位址
+    public_entry: 公網位址解析
+    network_policies: 網路原則清單
+    excluded_cidrs: 排除網段
+    ipv4: IPv4 網段
+    ipv6: IPv6 網段
+    unavailable: 叢集狀態
+  egress_limited: 目前的原則未放行任何公網網段，允許連網的題目也可能無法存取公網。
+  dirty: 請先儲存或捨棄變更，再重新同步。
+  egress: 對外存取
+  ready: "{{family}} 網段就緒"
+  unavailable: "{{family}} 網段未就緒"
+  egress_help: 僅允許連網的題目可主動連線至外部服務。對外存取原則會套用內建、叢集識別和自訂的排除範圍。
+  ipv6: 允許透過 IPv6 存取公網
+  ipv6_warning: 可以儲存此設定。IPv6 網段就緒後才會放行對應的公網流量。
+  fixed: 內建排除網段
+  fixed_help: 勾選的網段預設禁止存取。取消勾選會解除整個網段的限制。若只需存取部分位址，請保留勾選並在下方新增例外。
+  exceptions: 內建網段例外
+  exceptions_help: 允許連網的題目存取內建網段中的指定 IP 或子網路。多個位址以逗號分隔。叢集識別及自訂排除仍優先套用。
+  invalid_exception: 請輸入內建網段中的 IP 或有效的網路前綴，例如 10.0.0.8 或 10.0.0.0/24。
+  exception_count: "{{count}} 個局部例外"
+  reset_builtin: 還原預設排除
+  discovered: 叢集識別的排除網段
+  discovered_help: 平台自動收集節點 IP、Pod 和 Service 網段、Kubernetes API 服務與後端位址，以及叢集連線位址和 NodePort 公網入口解析出的 IP。這些位址會隨叢集更新，無法透過內建網段例外放行。
+  no_ranges: 目前沒有網段。
+  custom: 自訂排除網段
+  custom_help: 禁止連網的題目存取指定網段，即使已新增例外。多個 IPv4 或 IPv6 CIDR 以逗號分隔。
+  invalid: 請輸入有效的 IPv4 或 IPv6 CIDR。
+  block_family: 前綴長度為 /0 會阻止對應位址系列的所有公網存取。
+  impact: "對外存取規則同步後將影響現有的 {{count}} 個可連網實例及新建的可連網實例。"
+  impact_unknown: 對外存取規則同步後將影響現有和新建的可連網實例，目前無法取得實例數量。
+  added: 新增排除網段
+  removed: 移除排除網段
+  exceptions_added: 新增內建網段例外
+  exceptions_removed: 撤銷內建網段例外
+  widen: 這些變更可能擴大現有連網實例的存取範圍。請確認未放行管理網路或雲端中繼資料服務。
+  discard: 捨棄變更
+  saved: 已儲存網路原則。
+  revision_conflict: 其他管理員已修改原則。請捨棄本機變更，確認最新版本後再編輯。

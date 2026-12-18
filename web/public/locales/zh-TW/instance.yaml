@@ -52,3 +52,34 @@ reasons:
   stopping: "正在等待回收實例資源。"
   invalid_metadata: "實例中繼資料異常，請聯絡管理員。"
   unknown: "目前無法確定實例狀態。"
+management:
+  _: 實例管理
+  search: 搜尋題目、團隊、使用者或實例 ID
+  all_nodes: 所有節點
+  all_states: 所有狀態
+  owner: 所屬團隊或使用者
+  node: 節點
+  state: 狀態
+  remaining: 剩餘時間
+  actions: 操作
+  mode: 用途
+  modes:
+    practice: 練習
+    game: 比賽
+    debug: 偵錯
+  details: 實例詳情
+  creator: 建立者
+  ready: 就緒容器
+  created: 建立時間
+  expires: 到期時間
+  renewals: 續期次數
+  access: 存取方式
+  not_ready: 目前無法存取此實例。
+  no_entry: 未設定公網入口
+  no_ports: 目前沒有可用的連接埠。
+  confirm_stop: 確定要停止實例嗎？
+  stop_warning: 停止後，參賽者的連線將中斷，實例中的暫存資料將遺失。
+  load_error: 無法載入實例清單，請重新整理後再試。
+  no_matches: 沒有符合篩選條件的實例。
+  empty: 目前沒有實例。
+  result_count: "共 {{count}} 個實例"

@@ -34,6 +34,9 @@ pub enum Permission {
     #[sea_orm(string_value = "management:user")]
     #[serde(rename = "management:user")]
     ManagementUser,
+    #[sea_orm(string_value = "management:cluster")]
+    #[serde(rename = "management:cluster")]
+    ManagementCluster,
 }
 
 #[derive(
@@ -94,7 +97,23 @@ impl From<&UserAccountView> for UserProfile {
 
 #[cfg(test)]
 mod tests {
-    use super::UserProfile;
+    use sea_orm::ActiveEnum;
+
+    use super::{Permission, UserProfile};
+
+    #[test]
+    fn cluster_permission_round_trips_through_json_and_sea_orm() {
+        let permission = Permission::ManagementCluster;
+        let value = "management:cluster".to_owned();
+        assert_eq!(permission.to_value(), value);
+        assert_eq!(Permission::try_from_value(&value).unwrap(), permission);
+        let json = serde_json::to_value(permission).unwrap();
+        assert_eq!(json, value);
+        assert_eq!(
+            serde_json::from_value::<Permission>(json).unwrap(),
+            permission
+        );
+    }
 
     #[test]
     fn profile_serialization_excludes_account_and_moderation_state() {

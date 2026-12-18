@@ -81,6 +81,9 @@ permissions:
     config:
       _: 配置管理
       description: 管理平台配置、登录与注册规则和第三方认证服务。
+    cluster:
+      _: 集群管理
+      description: 查看集群节点，管理题目实例、访问方式和网络策略。
     challenge:
       _: 题目管理
       description: 管理题目和题目附件。

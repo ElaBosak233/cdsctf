@@ -4,6 +4,8 @@
 /// Defines the `challenge` submodule (see sibling `*.rs` files).
 mod challenge;
 
+mod cluster;
+
 /// Defines the `config` submodule (see sibling `*.rs` files).
 mod config;
 
@@ -29,8 +31,8 @@ use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
     middleware::auth::{
-        require_management_challenge, require_management_config, require_management_game,
-        require_management_user,
+        require_management_challenge, require_management_cluster, require_management_config,
+        require_management_game, require_management_user,
     },
     traits::AppState,
 };
@@ -39,10 +41,7 @@ use crate::{
 
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
-        .nest(
-            "/instances",
-            instance::router(state.clone()).route_layer(from_fn(require_management_challenge)),
-        )
+        .nest("/instances", instance::router(state.clone()))
         .nest(
             "/submissions",
             submission::router(state.clone()).route_layer(from_fn(require_management_game)),
@@ -62,6 +61,10 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
         .nest(
             "/idps",
             idp::router(state.clone()).route_layer(from_fn(require_management_config)),
+        )
+        .nest(
+            "/cluster",
+            cluster::router(state.clone()).route_layer(from_fn(require_management_cluster)),
         )
         .nest("/configs", config::router(state.clone()))
 }

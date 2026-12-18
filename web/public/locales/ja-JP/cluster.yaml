@@ -1,0 +1,114 @@
+overview:
+  title: クラスターの概要
+  connected: API 接続済み
+  disconnected: API に接続できません
+  namespace: 名前空間
+  traffic: 既定のアクセス方法
+  nodes: クラスターのノード
+  readiness: "{{ready}} / {{total}} 準備完了"
+  unscheduled: "{{count}} 件のインスタンスが割り当て待ち"
+  topology: トポロジー
+  list: 一覧
+  node: ノード
+  status: 状態
+  instances: アクティブなインスタンス
+  control_plane: コントロールプレーン
+  worker: ワーカーノード
+  unlabeled: ロール未設定
+  unknown: 状態不明
+  ready: 準備完了
+  not_ready: 準備未完了
+  active: "{{count}} インスタンス"
+  abnormal: "異常 {{count}} 件"
+  view_instances: インスタンスを表示
+  os: OS
+  architecture: CPU アーキテクチャ
+  runtime: コンテナランタイム
+  cpu: 割り当て可能な CPU（コア）
+  memory: 割り当て可能なメモリ
+  forbidden: ノード一覧の読み取り権限がありません。アクティブなインスタンスがあるノードのみ表示します。
+  nodes_unavailable: ノード一覧を取得できません。アクティブなインスタンスがあるノードのみ表示します。
+  instances_unavailable: 問題のインスタンスを取得できないため、件数を表示できません。
+  empty: クラスターにノードがありません。
+  no_data: 表示できるノード情報がありません。
+  error: クラスターの概要を読み込めません。再度更新してください。
+  stale: 更新できなかったため、前回取得したデータを表示しています。
+_: クラスター
+nav:
+  overview: 概要
+  instances: インスタンス
+  nodes: "{{total}} ノード"
+  active: "稼働中 {{total}} 件 · 異常 {{abnormal}} 件"
+traffic:
+  proxy: WebSocket トンネル
+  expose: NodePort 直接接続
+access:
+  title: 接続方法
+  current: 現在は {{mode}} を使用中
+  method: 新しいインスタンスの接続方法
+  expose: 参加者はノードのアドレスと割り当てられたポートに TCP または UDP で直接接続します。
+  proxy: 参加者は <project/> 経由で接続します。トンネルは TCP のみに対応するため、UDP が必要な問題には NodePort を使用してください。
+  address: 公開アドレス
+  address_help: 参加者が接続できるドメイン名または IP アドレスを入力してください。ポートは Kubernetes が割り当てます。
+  preview: 参加者に表示されるアドレスの例
+  invalid: プロトコル、ポート、パスを含まない有効なドメイン名または IP アドレスを入力してください。
+  change_method: 接続方法の変更は新しいインスタンスにのみ適用されます。
+  change_address: 既存の NodePort インスタンスにも新しいアドレスが表示され、送信先の除外範囲が更新されます。
+  saved: クラスターの接続設定を保存しました。
+  udp_unavailable: WebSocket トンネルは UDP に対応していません。管理者にお問い合わせください。
+network:
+  title: ネットワークポリシー
+  revision: "リビジョン {{revision}}"
+  sync: ポリシーの同期
+  baseline_synced: 基本の隔離を同期済み
+  baseline_pending: 基本の隔離が未同期
+  allowed_synced: 外部接続を同期済み
+  allowed_pending: 外部接続が未同期
+  resync: 再同期
+  synced: 両方のポリシーを同期しました。
+  sync_requested: 同期を要求しました。しばらくしてから状態を確認してください。
+  sync_help: 同期状態は、クラスター内のポリシーが設定と一致しているかどうかのみを示します。実際に通信が隔離されているかは、運用環境でご確認ください。
+  conflicts: 次のポリシーは管理対象と同じ名前を使っているか、追加の送信通信を許可する可能性があります。クラスター内の競合を解消してから再同期してください。
+  discovery_help: 以下の情報を確認できないため、インターネット接続が制限される場合があります。クラスター設定と読み取り権限を確認してください。
+  discovery:
+    nodes: ノードと Pod のアドレス範囲
+    service_cidrs: Service のアドレス範囲
+    api_server: API サーバーのアドレス
+    public_entry: 公開アドレスの名前解決
+    network_policies: ネットワークポリシー一覧
+    excluded_cidrs: 除外範囲
+    ipv4: IPv4 アドレス範囲
+    ipv6: IPv6 アドレス範囲
+    unavailable: クラスターの状態
+  egress_limited: 現在のポリシーで許可されているパブリック IP アドレスの範囲がありません。外部接続を許可した課題でもインターネットに接続できない場合があります。
+  dirty: 変更を保存または破棄してから再同期してください。
+  egress: 送信通信
+  ready: "{{family}} 準備完了"
+  unavailable: "{{family}} 情報不足"
+  egress_help: 外部接続を許可した課題のみ外部サービスに接続できます。組み込み、自動検出、カスタムの各除外範囲が適用されます。
+  ipv6: IPv6 でインターネット接続を許可する
+  ipv6_warning: 設定は保存できます。IPv6 のアドレス範囲が確認できるまで、IPv6 による外部接続は許可されません。
+  fixed: 組み込みの除外範囲
+  fixed_help: チェックを外すと範囲全体の制限が解除されます。一部のアドレスだけを許可する場合は、チェックを入れたまま下で例外を追加してください。
+  exceptions: 組み込みの除外範囲の例外
+  exceptions_help: 外部接続が有効な課題に対して、組み込み範囲内の指定した IP またはサブネットへの接続を許可します。複数の項目はカンマで区切ります。自動検出とカスタムの除外が優先されます。
+  invalid_exception: 組み込み範囲内の IP またはネットワークプレフィックスを入力してください（例 10.0.0.8、10.0.0.0/24）。
+  exception_count: "一部の範囲への例外 {{count}} 件"
+  reset_builtin: 既定の除外範囲に戻す
+  discovered: クラスターから検出した除外範囲
+  discovered_help: ノード IP、Pod と Service の範囲、Kubernetes API の Service とバックエンド、クラスターの接続先と NodePort の公開アドレスから解決した IP を自動で収集します。クラスターの変更に合わせて更新され、組み込み範囲の例外より優先されます。
+  no_ranges: アドレス範囲はありません。
+  custom: カスタムの除外範囲
+  custom_help: 組み込み範囲の例外に含まれていても、指定した範囲への接続を遮断します。IPv4 または IPv6 の CIDR をカンマ区切りで入力してください。
+  invalid: 正しい IPv4 または IPv6 の CIDR を入力してください。
+  block_family: プレフィックス長に /0 を指定すると、該当する IP バージョンのインターネット接続をすべて遮断します。
+  impact: "同期すると、外部接続を許可した既存の {{count}} 件と新規のインスタンスに送信ルールが適用されます。"
+  impact_unknown: 外部接続を許可した既存と新規のインスタンスに送信ルールが適用されます。現在の件数は取得できません。
+  added: 追加する除外範囲
+  removed: 削除する除外範囲
+  exceptions_added: 追加する例外
+  exceptions_removed: 取り消す例外
+  widen: 既存のインスタンスで許可される接続先が増える可能性があります。管理ネットワークやクラウドのメタデータサービスへの接続が遮断されていることを確認してください。
+  discard: 変更を破棄
+  saved: ネットワークポリシーを保存しました。
+  revision_conflict: 別の管理者がポリシーを変更しました。編集内容を破棄し、最新のリビジョンを確認してください。

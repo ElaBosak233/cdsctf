@@ -1,14 +1,13 @@
 //! Kubernetes driver for dynamic challenge instances: Pods, Services,
 //! NetworkPolicies, attach/exec.
 //!
-//! On [`init`], the client connects (in-cluster or kubeconfig), ensures the
-//! target namespace exists, and reconciles egress policies so pods labeled
-//! `cds/internet=false` cannot reach the public internet except through
-//! controlled rules, while `cds/internet=true` pods receive DNS + user-defined
-//! exceptions.
+//! The driver reconciles challenge egress policies independently of instance
+//! creation.
 
 pub mod lifecycle;
 pub mod metadata;
+pub mod network;
+pub mod overview;
 pub mod status;
 /// Defines the `traits` submodule (see sibling `*.rs` files).
 pub mod traits;
@@ -19,35 +18,32 @@ mod util;
 /// Defines the `worker` submodule (see sibling `*.rs` files).
 pub mod worker;
 
-use std::{collections::BTreeMap, path::Path, process};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+    process,
+};
 
 use axum::extract::ws::{Message, Utf8Bytes, WebSocket};
 use cds_checker::Checker;
-use cds_db::challenge::Port;
+use cds_db::{challenge::Port, config::cluster::Traffic};
 use cds_env::Env;
 use futures_util::{SinkExt, StreamExt as _, stream::SplitStream};
 pub use k8s_openapi;
 use k8s_openapi::{
-    api::{
-        core::v1::{
-            Container as K8sContainer, ContainerPort, EnvVar, Namespace, Pod, PodSpec,
-            ResourceRequirements, Service, ServicePort, ServiceSpec,
-        },
-        networking::v1::{
-            IPBlock, NetworkPolicy, NetworkPolicyEgressRule, NetworkPolicyPeer, NetworkPolicyPort,
-            NetworkPolicySpec,
-        },
+    api::core::v1::{
+        Container as K8sContainer, ContainerPort, EnvVar, Namespace, Pod, PodSpec,
+        ResourceRequirements, Service, ServicePort, ServiceSpec,
     },
     apimachinery::pkg::{
         api::resource::Quantity,
-        apis::meta::v1::{LabelSelector, ObjectMeta, OwnerReference},
-        util::intstr::IntOrString,
+        apis::meta::v1::{ObjectMeta, OwnerReference},
     },
 };
 pub use kube;
 use kube::{
     Client as K8sClient, Config as K8sConfig,
-    api::{Api, AttachParams, DeleteParams, ListParams, Patch, PatchParams, PostParams},
+    api::{Api, AttachParams, DeleteParams, ListParams, PostParams},
     config::{KubeConfigOptions, Kubeconfig},
 };
 use metadata::{InstanceIdentity, InstanceMetadata, InstanceMode};
@@ -60,28 +56,29 @@ use tracing::{error, info};
 
 use crate::traits::ClusterError;
 
-/// Connected API client, target namespace, ingress mode (`Expose` vs `Proxy`),
-/// and checker for env generation.
+/// Connected API client, target namespace and checker for env generation.
 #[derive(Clone)]
 pub struct Cluster {
     client: K8sClient,
+    api_host: Option<String>,
     namespace: String,
-    traffic: cds_env::cluster::Traffic,
-
     checker: Checker,
 }
 
 /// Builds the Kubernetes client, ensures namespace + baseline NetworkPolicies,
 /// and spawns garbage-collection worker.
-pub async fn init(env: &Env, checker: &Checker) -> Result<Cluster, ClusterError> {
-    let client = if env.cluster.auto_infer {
-        K8sClient::try_from(K8sConfig::infer().await?)?
+pub async fn init(env: &Env, checker: &Checker, db: &cds_db::DB) -> Result<Cluster, ClusterError> {
+    let config = if env.cluster.auto_infer {
+        K8sConfig::infer().await?
     } else {
         let kube_config = Kubeconfig::read_from(Path::new(&env.cluster.config_path))?;
-        K8sClient::try_from(
-            K8sConfig::from_custom_kubeconfig(kube_config, &KubeConfigOptions::default()).await?,
-        )?
+        K8sConfig::from_custom_kubeconfig(kube_config, &KubeConfigOptions::default()).await?
     };
+    let api_host = config
+        .cluster_url
+        .host()
+        .map(|host| host.trim_matches(['[', ']']).to_owned());
+    let client = K8sClient::try_from(config)?;
     if client.apiserver_version().await.is_err() {
         error!("Failed to connect to Kubernetes API server.");
         process::exit(1);
@@ -102,151 +99,73 @@ pub async fn init(env: &Env, checker: &Checker) -> Result<Cluster, ClusterError>
             },
             ..Default::default()
         };
-        let _ = namespace_api
+        match namespace_api
             .create(&PostParams::default(), &namespace)
-            .await;
-        info!("Namespace is created successfully.");
-    }
-
-    let network_policy_api: Api<NetworkPolicy> =
-        Api::namespaced(client.clone(), env.cluster.namespace.as_str());
-
-    if network_policy_api
-        .get("cds-internet-restricted")
-        .await
-        .is_err()
-    {
-        let network_policy = NetworkPolicy {
-            metadata: ObjectMeta {
-                name: Some("cds-internet-restricted".to_owned()),
-                namespace: Some(env.cluster.namespace.to_owned()),
-                ..Default::default()
-            },
-            spec: Some(NetworkPolicySpec {
-                pod_selector: Some(LabelSelector {
-                    match_labels: Some(BTreeMap::from([(
-                        "cds/internet".to_owned(),
-                        "false".to_owned(),
-                    )])),
-                    ..Default::default()
-                }),
-                policy_types: Some(vec!["Egress".to_owned()]),
-                ..Default::default()
-            }),
-        };
-        network_policy_api
-            .create(&PostParams::default(), &network_policy)
-            .await?;
-
-        info!("Restricted network policy is created successfully.");
-    }
-
-    let desired_excluded_cidrs = env.cluster.egress_excluded_cidrs.clone();
-    let network_policy = NetworkPolicy {
-        metadata: ObjectMeta {
-            name: Some("cds-internet-allowed".to_owned()),
-            namespace: Some(env.cluster.namespace.to_owned()),
-            ..Default::default()
-        },
-        spec: Some(NetworkPolicySpec {
-            pod_selector: Some(LabelSelector {
-                match_labels: Some(BTreeMap::from([(
-                    "cds/internet".to_owned(),
-                    "true".to_owned(),
-                )])),
-                ..Default::default()
-            }),
-            policy_types: Some(vec!["Egress".to_owned()]),
-            egress: Some(vec![
-                NetworkPolicyEgressRule {
-                    to: Some(vec![NetworkPolicyPeer {
-                        namespace_selector: Some(LabelSelector {
-                            match_labels: Some(BTreeMap::from([(
-                                "kubernetes.io/metadata.name".to_string(),
-                                "kube-system".to_string(),
-                            )])),
-                            ..Default::default()
-                        }),
-                        pod_selector: Some(LabelSelector {
-                            match_labels: Some(BTreeMap::from([(
-                                "k8s-app".to_string(),
-                                "kube-dns".to_string(),
-                            )])),
-                            ..Default::default()
-                        }),
-                        ..Default::default()
-                    }]),
-                    ports: Some(vec![
-                        NetworkPolicyPort {
-                            protocol: Some("UDP".to_string()),
-                            port: Some(IntOrString::Int(53)),
-                            ..Default::default()
-                        },
-                        NetworkPolicyPort {
-                            protocol: Some("TCP".to_string()),
-                            port: Some(IntOrString::Int(53)),
-                            ..Default::default()
-                        },
-                    ]),
-                    ..Default::default()
-                },
-                NetworkPolicyEgressRule {
-                    to: Some(vec![NetworkPolicyPeer {
-                        ip_block: Some(IPBlock {
-                            cidr: "0.0.0.0/0".to_owned(),
-                            except: Some(desired_excluded_cidrs.clone()),
-                        }),
-                        ..Default::default()
-                    }]),
-                    ..Default::default()
-                },
-            ]),
-            ..Default::default()
-        }),
-    };
-    match network_policy_api.get("cds-internet-allowed").await {
-        Err(_) => {
-            network_policy_api
-                .create(&PostParams::default(), &network_policy)
-                .await?;
-            info!("Allowed network policy is created successfully.");
-        }
-        Ok(np) => {
-            let current_excluded = np
-                .spec
-                .as_ref()
-                .and_then(|s| s.egress.as_ref())
-                .and_then(|egress| egress.first())
-                .and_then(|rule| rule.to.as_ref())
-                .and_then(|to| to.first())
-                .and_then(|peer| peer.ip_block.as_ref())
-                .and_then(|ipb| ipb.except.clone());
-
-            if current_excluded != Some(desired_excluded_cidrs.clone()) {
-                network_policy_api
-                    .patch(
-                        "cds-internet-allowed",
-                        &PatchParams::default(),
-                        &Patch::Merge(&network_policy),
-                    )
-                    .await?;
-
-                info!("Allowed network policy updated due to excluded CIDRs change.");
-            }
+            .await
+        {
+            Ok(_) => info!("Namespace is created successfully."),
+            Err(kube::Error::Api(status)) if status.code == 409 => (),
+            Err(error) => return Err(error.into()),
         }
     }
 
     let cluster = Cluster {
         client,
+        api_host,
         namespace: env.cluster.namespace.clone(),
-        traffic: env.cluster.traffic.clone(),
-
         checker: checker.clone(),
     };
 
+    network::initialize(&cluster, db)
+        .await
+        .map_err(anyhow::Error::from)?;
     worker::cleaner(cluster.clone()).await;
 
     Ok(cluster)
+}
+
+fn challenge_pod_spec(containers: Vec<K8sContainer>) -> PodSpec {
+    PodSpec {
+        containers,
+        automount_service_account_token: Some(false),
+        enable_service_links: Some(false),
+        ..Default::default()
+    }
+}
+
+/// Only expose ports declared by the challenge, once per protocol and number.
+fn challenge_service_spec<'a>(
+    id: &str,
+    traffic: Traffic,
+    ports: impl Iterator<Item = &'a Port>,
+) -> ServiceSpec {
+    let service_type = match traffic {
+        Traffic::Expose => "NodePort",
+        Traffic::Proxy => "ClusterIP",
+    };
+    let mut seen = BTreeSet::new();
+    let ports = ports
+        .filter(|port| seen.insert((port.protocol.as_str(), port.port)))
+        .map(|port| ServicePort {
+            name: Some(format!(
+                "{}-{}",
+                port.protocol.to_ascii_lowercase(),
+                port.port
+            )),
+            port: port.port,
+            protocol: Some(port.protocol.clone()),
+            ..Default::default()
+        })
+        .collect();
+    ServiceSpec {
+        selector: Some(BTreeMap::from([(
+            metadata::INSTANCE_ID.to_owned(),
+            id.to_owned(),
+        )])),
+        ports: Some(ports),
+        type_: Some(service_type.to_owned()),
+        ..Default::default()
+    }
 }
 
 impl Cluster {
@@ -413,6 +332,7 @@ impl Cluster {
         game: Option<cds_db::GameDetail>,
         challenge: cds_db::ChallengeDetail,
         mode: InstanceMode,
+        traffic: Traffic,
     ) -> Result<String, ClusterError> {
         let id = util::gen_safe_nanoid();
         let challenge_id = challenge.id;
@@ -425,11 +345,14 @@ impl Cluster {
             .instance
             .ok_or_else(|| ClusterError::MissingEnvConfiguration)?;
 
-        let all_ports = instance
-            .containers
-            .iter()
-            .flat_map(|container| container.ports.clone())
-            .collect::<Vec<Port>>();
+        let service_spec = challenge_service_spec(
+            &id,
+            traffic,
+            instance
+                .containers
+                .iter()
+                .flat_map(|container| &container.ports),
+        );
 
         let identity = InstanceIdentity {
             id: id.clone(),
@@ -465,8 +388,8 @@ impl Cluster {
 
         let pod = Pod {
             metadata: metadata.clone(),
-            spec: Some(PodSpec {
-                containers: instance
+            spec: Some(challenge_pod_spec(
+                instance
                     .containers
                     .into_iter()
                     .map(|container| {
@@ -524,18 +447,12 @@ impl Cluster {
                             ..Default::default()
                         }
                     })
-                    .collect::<Vec<K8sContainer>>(),
-                ..Default::default()
-            }),
+                    .collect(),
+            )),
             ..Default::default()
         };
 
         let pod = self.create_pod(pod).await?;
-
-        let service_type = match self.traffic {
-            cds_env::cluster::Traffic::Expose => "NodePort",
-            cds_env::cluster::Traffic::Proxy => "ClusterIP",
-        };
 
         let service = Service {
             metadata: ObjectMeta {
@@ -555,26 +472,7 @@ impl Cluster {
                 }]),
                 ..Default::default()
             },
-            spec: Some(ServiceSpec {
-                selector: Some(BTreeMap::from([(
-                    "cds/instance_id".to_owned(),
-                    id.to_string(),
-                )])),
-                ports: Some(
-                    all_ports
-                        .into_iter()
-                        .map(|port| ServicePort {
-                            name: Some(port.port.to_string()),
-                            port: port.port,
-                            target_port: None,
-                            protocol: Some(port.protocol),
-                            ..Default::default()
-                        })
-                        .collect::<Vec<ServicePort>>(),
-                ),
-                type_: Some(service_type.to_owned()),
-                ..Default::default()
-            }),
+            spec: Some(service_spec),
             ..Default::default()
         };
 
@@ -741,5 +639,48 @@ impl Cluster {
         }
 
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn challenge_pods_do_not_mount_credentials_or_inject_service_links() {
+        let spec = challenge_pod_spec(vec![K8sContainer::default(); 2]);
+        let spec = serde_json::to_value(spec).unwrap();
+        assert_eq!(spec["automountServiceAccountToken"], false);
+        assert_eq!(spec["enableServiceLinks"], false);
+        assert!(spec.get("hostNetwork").is_none());
+        assert_eq!(spec["containers"].as_array().unwrap().len(), 2);
+    }
+
+    #[test]
+    fn service_uses_selected_traffic_and_distinct_protocol_port_pairs() {
+        let ports =
+            [("TCP", 53), ("UDP", 53), ("TCP", 80), ("TCP", 53)].map(|(protocol, port)| Port {
+                protocol: protocol.into(),
+                port,
+            });
+
+        for (traffic, expected) in [(Traffic::Proxy, "ClusterIP"), (Traffic::Expose, "NodePort")] {
+            let spec = challenge_service_spec("test", traffic, ports.iter());
+            assert_eq!(spec.type_.as_deref(), Some(expected));
+            assert_eq!(spec.selector.unwrap()[metadata::INSTANCE_ID], "test");
+            let ports = spec.ports.unwrap();
+            let bindings: Vec<_> = ports
+                .iter()
+                .map(|p| (p.name.as_deref(), p.protocol.as_deref(), p.port))
+                .collect();
+            assert_eq!(
+                bindings,
+                [
+                    (Some("tcp-53"), Some("TCP"), 53),
+                    (Some("udp-53"), Some("UDP"), 53),
+                    (Some("tcp-80"), Some("TCP"), 80),
+                ]
+            );
+        }
     }
 }

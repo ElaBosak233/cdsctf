@@ -1,6 +1,10 @@
 //! Database access for `user` — SeaORM queries, updates, and DTOs.
 
-use std::{fmt::Debug, str::FromStr};
+use std::{
+    collections::{HashMap, HashSet},
+    fmt::Debug,
+    str::FromStr,
+};
 
 use sea_orm::{
     ActiveEnum, ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseTransaction,
@@ -148,6 +152,27 @@ where
     let users = sql.into_model::<T>().all(conn).await?;
 
     Ok((users, total))
+}
+
+/// Batch-loads user names and avatar hashes keyed by ID.
+pub async fn find_display_by_ids(
+    conn: &impl ConnectionTrait,
+    ids: impl IntoIterator<Item = i64>,
+) -> Result<HashMap<i64, (String, Option<String>)>, DbError> {
+    let ids: HashSet<_> = ids.into_iter().collect();
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    Ok(Entity::find()
+        .select_only()
+        .columns([Column::Id, Column::Name, Column::AvatarHash])
+        .filter(Column::Id.is_in(ids))
+        .into_tuple::<(i64, String, Option<String>)>()
+        .all(conn)
+        .await?
+        .into_iter()
+        .map(|(id, name, detail)| (id, (name, detail)))
+        .collect())
 }
 
 /// Looks up an active account by ID.

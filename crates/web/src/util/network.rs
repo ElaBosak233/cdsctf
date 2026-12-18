@@ -41,3 +41,16 @@ pub fn get_client_ip<B>(request: &Request<B>) -> Option<IpAddr> {
         .or_else(|| maybe_x_real_ip(headers))
         .or_else(|| maybe_connect_info(request))
 }
+
+/// ASCII hostname with DNS label and length limits.
+pub fn is_domain(domain: &str) -> bool {
+    domain.len() <= 253
+        && domain.split('.').all(|label| {
+            (1..=63).contains(&label.len())
+                && !label.starts_with('-')
+                && !label.ends_with('-')
+                && label
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
+        })
+}

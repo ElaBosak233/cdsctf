@@ -20,7 +20,7 @@ use crate::{
     extract::{Extension, Json as ReqJson, Query},
     middleware::auth::{basic_operator, require_permissions},
     traits::{AppState, AuthPrincipal, WebError},
-    util::cluster::{Instance, project_instances},
+    util::cluster::{Instance, instance_host, project_instances},
 };
 
 /// Nests under [`OpenApiRouter::nest("/instances", ...)`]; paths are relative
@@ -130,7 +130,8 @@ pub async fn list_instances(
 
     let pods = s.cluster.get_pods_by_label(&labels).await?;
     let services = s.cluster.get_services_by_label(&labels).await?;
-    let mut instances = project_instances(&pods, &services, &s.env);
+    let entry = instance_host(&s, &services).await?;
+    let mut instances = project_instances(&pods, &services, entry.as_deref());
     instances.retain(|instance| (instance.mode == InstanceMode::Debug) == debug);
 
     Ok(Json(ListInstancesResponse { instances }))
@@ -263,9 +264,10 @@ pub async fn create_instance(
     } else {
         cds_cluster::metadata::InstanceMode::Practice
     };
+    let traffic = cds_db::config::get(&s.db.conn).await?.cluster.traffic;
     let instance_id = s
         .cluster
-        .create_challenge_instance(operator.id, team, game, challenge, mode)
+        .create_challenge_instance(operator.id, team, game, challenge, mode, traffic)
         .await?;
 
     Ok((
@@ -280,9 +282,11 @@ mod tests {
 
     #[test]
     fn player_and_debug_instances_enforce_their_own_permissions() {
-        for (permission, debug) in [
-            (Permission::Basic, false),
-            (Permission::ManagementChallenge, true),
+        for (permission, player, debug) in [
+            (Permission::Basic, true, false),
+            (Permission::ManagementChallenge, false, true),
+            (Permission::ManagementCluster, false, false),
+            (Permission::ManagementConfig, false, false),
         ] {
             let principal = AuthPrincipal {
                 operator: Some(UserAccountView {
@@ -299,11 +303,8 @@ mod tests {
                 }),
                 ..Default::default()
             };
-            assert!(instance_operator(&principal, debug).is_ok());
-            assert!(matches!(
-                instance_operator(&principal, !debug),
-                Err(WebError::Forbidden(_))
-            ));
+            assert_eq!(instance_operator(&principal, false).is_ok(), player);
+            assert_eq!(instance_operator(&principal, true).is_ok(), debug);
         }
     }
 }

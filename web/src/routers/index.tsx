@@ -5,6 +5,7 @@ import type { AccessPolicy } from "@/components/utils/route-access-boundary";
 import {
   BASIC_PERMISSION,
   MANAGEMENT_CHALLENGE_PERMISSION,
+  MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
   MANAGEMENT_PERMISSIONS,
@@ -407,14 +408,45 @@ const router = createBrowserRouter([
           },
           {
             path: "instances",
+            Component: HydrateFallback,
+            loader: ({ request }) =>
+              redirect(
+                `/admin/cluster/instances${new URL(request.url).search}`
+              ),
+          },
+          {
+            path: "cluster",
             handle: {
               access: {
-                permissions: [MANAGEMENT_CHALLENGE_PERMISSION],
+                permissions: [MANAGEMENT_CLUSTER_PERMISSION],
               } satisfies AccessPolicy,
             },
+            lazy: async () => ({
+              Component: (await import("@/pages/admin/cluster/layout")).default,
+            }),
             children: [
               {
                 index: true,
+                lazy: async () => ({
+                  Component: (await import("@/pages/admin/cluster")).default,
+                }),
+              },
+              {
+                path: "access",
+                lazy: async () => ({
+                  Component: (await import("@/pages/admin/cluster/access"))
+                    .default,
+                }),
+              },
+              {
+                path: "network",
+                lazy: async () => ({
+                  Component: (await import("@/pages/admin/cluster/network"))
+                    .default,
+                }),
+              },
+              {
+                path: "instances",
                 lazy: async () => ({
                   Component: (await import("@/pages/admin/instances")).default,
                 }),

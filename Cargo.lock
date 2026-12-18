@@ -991,6 +991,7 @@ dependencies = [
  "cds-db",
  "cds-env",
  "futures-util",
+ "ipnet",
  "k8s-openapi",
  "kube",
  "nanoid",

@@ -30,7 +30,16 @@ import { secondsUntil } from "@/utils/time";
 import { Context } from "./context";
 
 function PortInfo({ instance, port }: { instance: Instance; port: Port }) {
+  const { t } = useTranslation();
   const { isCopied, copyToClipboard } = useClipboard();
+  if (port.protocol === "UDP") {
+    return (
+      <p className="text-muted-foreground text-sm">
+        <span className="mr-2 font-mono">UDP / {port.port}</span>
+        {t("cluster:access.udp_unavailable")}
+      </p>
+    );
+  }
   const url = `${window.location.protocol.replace("http", "ws")}//${window.location.host}/api/instances/${instance?.id}/wsrx?port=${port.port}`;
 
   return (
@@ -54,6 +63,17 @@ function PortInfo({ instance, port }: { instance: Instance; port: Port }) {
 
 function NatInfo({ instance, nat }: { instance: Instance; nat: Nat }) {
   const { isCopied, copyToClipboard } = useClipboard();
+  const { t } = useTranslation();
+  if (!instance.public_entry) {
+    return (
+      <p className="text-muted-foreground text-sm">
+        <span className="mr-2 font-mono">
+          {nat.protocol} / {nat.port}
+        </span>
+        {t("instance:management.no_entry")}
+      </p>
+    );
+  }
   const address = `${instance.public_entry}:${nat.node_port}`;
 
   return (

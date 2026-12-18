@@ -95,18 +95,23 @@ pub async fn get_config(
     State(s): State<Arc<AppState>>,
 ) -> Result<Json<AdminConfigResponse>, WebError> {
     Ok(Json(AdminConfigResponse {
-        config: cds_db::get_config(&s.db.conn).await.into(),
+        config: cds_db::config::get(&s.db.conn).await?.into(),
     }))
 }
 
-/// Each settings page submits only its own section. The logo has its own
-/// endpoint.
+/// Each settings page submits only its own section. Cluster settings have a
+/// separate endpoint and permission.
 #[derive(Debug, Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
 pub struct UpdateConfigRequest {
     meta: Option<meta::Config>,
     auth: Option<UpdateAuthRequest>,
     email: Option<email::Config>,
     captcha: Option<captcha::Config>,
+    // Clients may send back the full AdminConfig. Only /logo can change it.
+    #[serde(rename = "logo_hash")]
+    #[schema(ignore)]
+    _logo_hash: Option<String>,
 }
 
 /// The global grant dialog and the local registration switch save
@@ -287,6 +292,34 @@ mod tests {
             }))
             .is_err()
         );
+    }
+
+    #[test]
+    fn site_config_neither_exposes_nor_updates_cluster_settings() {
+        let mut config = Config::default();
+        config.cluster.public_entry = Some("play.example".into());
+        config.cluster.network.builtin_exceptions = vec!["10.0.0.5/32".into()];
+        let cluster = config.cluster.clone();
+        let request: UpdateConfigRequest = serde_json::from_value(serde_json::json!({
+            "auth":{"local_registration_enabled":false}
+        }))
+        .unwrap();
+        let saved = request.apply(config).unwrap();
+        assert_eq!(saved.cluster, cluster);
+        let response = serde_json::to_value(AdminConfig::from(saved)).unwrap();
+        assert!(response.get("cluster").is_none());
+        for value in [
+            serde_json::json!({"traffic":"expose"}),
+            serde_json::Value::Null,
+        ] {
+            assert!(
+                serde_json::from_value::<UpdateConfigRequest>(serde_json::json!({
+                    "auth":{"local_registration_enabled":true},
+                    "cluster":value
+                }))
+                .is_err()
+            );
+        }
     }
 
     #[test]

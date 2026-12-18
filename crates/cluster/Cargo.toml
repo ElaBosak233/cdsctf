@@ -18,6 +18,7 @@ cds-env     = { workspace = true }
 anyhow       = { workspace = true }
 axum         = { workspace = true }
 futures-util = { workspace = true }
+ipnet        = { workspace = true }
 k8s-openapi  = { workspace = true }
 kube         = { workspace = true }
 nanoid       = { workspace = true }
@@ -29,5 +30,7 @@ tokio        = { workspace = true }
 tokio-util   = { workspace = true }
 tracing      = { workspace = true }
 utoipa       = { workspace = true }
-uuid         = { workspace = true }
 wsrx         = { workspace = true }
+
+[dev-dependencies]
+uuid = { workspace = true }

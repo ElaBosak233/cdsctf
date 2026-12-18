@@ -6,6 +6,9 @@ pub mod auth;
 /// Defines the `captcha` submodule (see sibling `*.rs` files).
 pub mod captcha;
 
+/// Instance access settings managed by administrators.
+pub mod cluster;
+
 /// Defines the `email` submodule (see sibling `*.rs` files).
 pub mod email;
 
@@ -42,6 +45,8 @@ pub struct Config {
     pub auth: auth::Config,
     pub email: email::Config,
     pub captcha: captcha::Config,
+    #[serde(default)]
+    pub cluster: cluster::Config,
     pub logo_hash: Option<String>,
 }
 
@@ -53,6 +58,7 @@ impl Config {
             auth: self.auth.clone(),
             email: self.email.desensitize(),
             captcha: self.captcha.desensitize(),
+            cluster: self.cluster.clone(),
             logo_hash: self.logo_hash.clone(),
         }
     }

@@ -29,6 +29,7 @@ await i18n
       "team",
       "submission",
       "instance",
+      "cluster",
       "admin",
     ],
     defaultNS: "common",

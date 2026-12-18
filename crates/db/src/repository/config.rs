@@ -6,7 +6,7 @@ use sea_orm::{
     sea_query::{Expr, OnConflict},
 };
 
-pub use crate::entity::config::{ActiveModel, Config, Model, auth, captcha, email, meta};
+pub use crate::entity::config::{ActiveModel, Config, Model, auth, captcha, cluster, email, meta};
 pub(crate) use crate::entity::config::{Column, Entity};
 use crate::traits::DbError;
 

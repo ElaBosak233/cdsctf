@@ -300,5 +300,9 @@ pub(crate) mod tests {
             assert!(validate_id(id).is_err());
         }
         assert_eq!(selector(""), MANAGED_SELECTOR);
+        assert_eq!(
+            selector("cds/internet=true"),
+            "cds/app=challenges,cds/internet=true"
+        );
     }
 }

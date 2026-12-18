@@ -61,3 +61,35 @@ reasons:
   stopping: "Waiting for instance resources to be removed."
   invalid_metadata: "Instance metadata is invalid. Contact an administrator."
   unknown: "The instance status is currently unavailable."
+management:
+  _: Instances
+  search: Search challenges, teams, users or instance IDs
+  all_nodes: All nodes
+  all_states: All states
+  owner: Team or user
+  node: Node
+  state: State
+  remaining: Time left
+  actions: Actions
+  mode: Purpose
+  modes:
+    practice: Practice
+    game: Game
+    debug: Debug
+  details: Instance details
+  creator: Created by
+  ready: Ready containers
+  created: Created
+  expires: Expires
+  renewals: Renewals
+  access: Access
+  not_ready: This instance is currently unavailable.
+  no_entry: No public address configured
+  no_ports: No ports are available.
+  confirm_stop: Stop this instance?
+  stop_warning: This will disconnect participants and erase temporary data in the instance.
+  load_error: Could not load instances. Refresh to try again.
+  no_matches: No instances match these filters.
+  empty: No instances yet.
+  result_count_one: "{{count}} instance"
+  result_count_other: "{{count}} instances"

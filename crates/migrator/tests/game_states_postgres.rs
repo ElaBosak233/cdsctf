@@ -34,6 +34,19 @@ async fn isolated_database(prefix: &str) -> (sea_orm::DatabaseConnection, String
     (database, schema)
 }
 
+// These tests upgrade to the latest schema before rolling back. Resolve the
+// migration by name so appending a new one doesn't change the target.
+async fn rollback_through(database: &sea_orm::DatabaseConnection, name: &str) {
+    let newer = Migrator::migrations()
+        .iter()
+        .rev()
+        .position(|migration| migration.name() == name)
+        .unwrap_or_else(|| panic!("missing migration {name}"));
+    Migrator::down(database, Some(newer as u32 + 1))
+        .await
+        .unwrap();
+}
+
 async fn game_state_columns(
     database: &sea_orm::DatabaseConnection,
 ) -> Vec<(String, String, String)> {
@@ -198,7 +211,7 @@ async fn submission_failure_constraint_supports_upgrade_and_rollback() {
         )).await.unwrap().unwrap().try_get::<String>("", "definition").unwrap()
     };
     assert!(definition(database.clone()).await.contains("failed"));
-    Migrator::down(&database, Some(6)).await.unwrap();
+    rollback_through(&database, "m20261028_000001_submission_failed").await;
     assert!(!definition(database.clone()).await.contains("failed"));
     Migrator::up(&database, None).await.unwrap();
     assert!(definition(database.clone()).await.contains("failed"));
@@ -264,7 +277,7 @@ async fn cqrs_scoring_and_queue_migration_upgrades_and_rolls_back() {
     assert_eq!(indexes, 5);
 
     // Rollback restores legacy columns and drops new indexes cleanly.
-    Migrator::down(&database, Some(4)).await.unwrap();
+    rollback_through(&database, "m20261125_000001_cqrs_scoring_and_queue").await;
     let restored: i64 = database
         .query_one_raw(Statement::from_string(
             DbBackend::Postgres,
@@ -364,7 +377,7 @@ async fn game_notice_refactor_migration_upgrades_cascades_and_rolls_back() {
     assert_eq!(null_authors, 1);
 
     // Rollback drops the new columns and re-upgrade restores them cleanly.
-    Migrator::down(&database, Some(3)).await.unwrap();
+    rollback_through(&database, "m20261125_000002_game_notice_refactor").await;
     let remaining_cols: i64 = database
         .query_one_raw(Statement::from_string(
             DbBackend::Postgres,
@@ -400,7 +413,7 @@ async fn challenge_authors_migration_backfills_first_manager_and_rolls_back() {
     // legacy challenges and verify the backfill picks the lowest-ID non-deleted
     // user with `management:challenge`.
     Migrator::up(&database, None).await.unwrap();
-    Migrator::down(&database, Some(2)).await.unwrap();
+    rollback_through(&database, "m20261125_000003_challenge_authors").await;
 
     database
         .execute_unprepared(
@@ -455,7 +468,7 @@ async fn challenge_authors_migration_backfills_first_manager_and_rolls_back() {
     assert_eq!(nulled, 2);
 
     // Rollback drops columns cleanly.
-    Migrator::down(&database, Some(2)).await.unwrap();
+    rollback_through(&database, "m20261125_000003_challenge_authors").await;
     let remaining_cols: i64 = database
         .query_one_raw(Statement::from_string(
             DbBackend::Postgres,
@@ -488,7 +501,7 @@ async fn challenge_authors_migration_backfills_first_manager_and_rolls_back() {
 async fn registration_upgrade_preserves_access_without_promoting_idp_managers() {
     let (database, schema) = isolated_database("registration").await;
     Migrator::up(&database, None).await.unwrap();
-    Migrator::down(&database, Some(1)).await.unwrap();
+    rollback_through(&database, "m20261215_000001_registration_policy").await;
     database.execute_unprepared(
         r#"
         INSERT INTO configs (data) VALUES ('{"auth":{"registration_enabled":false},"email":{"enabled":true}}');
@@ -523,7 +536,7 @@ async fn registration_upgrade_preserves_access_without_promoting_idp_managers() 
         .await;
     check("SELECT permissions = ARRAY['basic'] FROM users WHERE username='basic'").await;
 
-    Migrator::down(&database, Some(1)).await.unwrap();
+    rollback_through(&database, "m20261215_000001_registration_policy").await;
     check("SELECT data->'auth' = '{\"local_registration_enabled\":false}' FROM configs").await;
     check("SELECT array_agg(registration_enabled ORDER BY id) = ARRAY[true,false] FROM idps").await;
     database.execute_unprepared(
@@ -532,6 +545,83 @@ async fn registration_upgrade_preserves_access_without_promoting_idp_managers() 
     Migrator::up(&database, None).await.unwrap();
     check("SELECT data #>> '{auth,basic_grant_policy}' = 'manual' FROM configs").await;
     check("SELECT registration_enabled FROM idps WHERE name='open'").await;
+
+    database
+        .execute_unprepared(&format!(
+            "SET search_path TO public; DROP SCHEMA {schema} CASCADE"
+        ))
+        .await
+        .unwrap();
+}
+
+#[tokio::test]
+#[ignore = "requires CDS_TEST_DATABASE_URL pointing to disposable PostgreSQL"]
+async fn cluster_permission_upgrade_only_grants_full_administrators_once() {
+    const MIGRATION: &str = "m20261218_000001_cluster_permission";
+    const CLUSTER: &str = "management:cluster";
+    let (database, schema) = isolated_database("cluster_permission").await;
+    Migrator::up(&database, None).await.unwrap();
+    rollback_through(&database, MIGRATION).await;
+
+    let legacy = [
+        "management:user",
+        "management:config",
+        "management:game",
+        "management:challenge",
+    ];
+    let mut cases = vec![
+        (vec![], false),
+        (vec!["basic"], false),
+        (vec![CLUSTER], false),
+        (legacy.to_vec(), true),
+        ([&["basic"][..], &legacy].concat(), true),
+        ([&[CLUSTER][..], &legacy].concat(), false),
+    ];
+    for missing in legacy {
+        let mut partial = legacy.to_vec();
+        partial.retain(|permission| *permission != missing);
+        partial.push("basic");
+        cases.push((partial, false));
+    }
+    for (index, (permissions, _)) in cases.iter().enumerate() {
+        let values = permissions
+            .iter()
+            .map(|value| value.to_string())
+            .collect::<Vec<_>>();
+        database.execute_raw(Statement::from_sql_and_values(
+            DbBackend::Postgres,
+            "INSERT INTO users (name, username, permissions, hashed_password, created_at, updated_at)
+             VALUES ($1, $1, $2, '', now(), now())",
+            [format!("user{index}").into(), values.into()],
+        )).await.unwrap();
+    }
+
+    Migrator::up(&database, None).await.unwrap();
+    for rollback in [false, true] {
+        if rollback {
+            rollback_through(&database, MIGRATION).await;
+        }
+        let users = database
+            .query_all_raw(Statement::from_string(
+                DbBackend::Postgres,
+                "SELECT permissions FROM users ORDER BY id",
+            ))
+            .await
+            .unwrap();
+        assert_eq!(users.len(), cases.len());
+        for (row, (before, grant)) in users.iter().zip(&cases) {
+            let mut expected = before.clone();
+            if rollback {
+                expected.retain(|permission| *permission != CLUSTER);
+            } else if *grant {
+                expected.push(CLUSTER);
+            }
+            assert_eq!(
+                row.try_get::<Vec<String>>("", "permissions").unwrap(),
+                expected
+            );
+        }
+    }
 
     database
         .execute_unprepared(&format!(

@@ -5,6 +5,7 @@ import {
   GaugeIcon,
   LibraryIcon,
   MailCheckIcon,
+  NetworkIcon,
   PencilLineIcon,
   UserRoundIcon,
 } from "lucide-react";
@@ -27,6 +28,7 @@ import {
 import {
   hasPermission,
   MANAGEMENT_CHALLENGE_PERMISSION,
+  MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
@@ -57,6 +59,12 @@ export default function Layout() {
       name: t("admin:platform._"),
       icon: <PencilLineIcon />,
       permission: MANAGEMENT_CONFIG_PERMISSION,
+    },
+    {
+      link: "/admin/cluster",
+      name: t("cluster:_"),
+      icon: <NetworkIcon />,
+      permission: MANAGEMENT_CLUSTER_PERMISSION,
     },
     {
       link: "/admin/challenges",

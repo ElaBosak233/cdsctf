@@ -2,6 +2,7 @@
 
 use serde_json::json;
 
+use super::network::is_domain;
 use crate::traits::{AppState, WebError};
 
 #[derive(serde::Deserialize, utoipa::IntoParams)]
@@ -24,18 +25,6 @@ pub fn normalize_whitelist(rules: &mut [String]) -> Result<(), WebError> {
     }
 
     Ok(())
-}
-
-fn is_domain(domain: &str) -> bool {
-    domain.len() <= 253
-        && domain.split('.').all(|label| {
-            (1..=63).contains(&label.len())
-                && !label.starts_with('-')
-                && !label.ends_with('-')
-                && label
-                    .bytes()
-                    .all(|byte| byte.is_ascii_alphanumeric() || byte == b'-')
-        })
 }
 
 /// Checks policy when creating or linking an email address.

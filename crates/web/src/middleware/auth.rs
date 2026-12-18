@@ -26,6 +26,7 @@ use crate::{
 /// Permissions that grant access to the management area.
 pub const MANAGEMENT_PERMISSIONS: &[Permission] = &[
     Permission::ManagementConfig,
+    Permission::ManagementCluster,
     Permission::ManagementChallenge,
     Permission::ManagementGame,
     Permission::ManagementUser,
@@ -244,6 +245,7 @@ macro_rules! define_permission_middleware {
 }
 
 define_permission_middleware!(require_management_config, Permission::ManagementConfig);
+define_permission_middleware!(require_management_cluster, Permission::ManagementCluster);
 define_permission_middleware!(
     require_management_challenge,
     Permission::ManagementChallenge
@@ -286,9 +288,16 @@ mod tests {
 
     #[test]
     fn any_management_permission_grants_management_access() {
-        let user = user_with_permissions(vec![Permission::ManagementChallenge]);
-
-        assert!(has_any_permissions(&user, MANAGEMENT_PERMISSIONS));
+        for permission in [
+            Permission::ManagementConfig,
+            Permission::ManagementCluster,
+            Permission::ManagementChallenge,
+            Permission::ManagementGame,
+            Permission::ManagementUser,
+        ] {
+            let user = user_with_permissions(vec![permission]);
+            assert!(has_any_permissions(&user, MANAGEMENT_PERMISSIONS));
+        }
     }
 
     #[test]

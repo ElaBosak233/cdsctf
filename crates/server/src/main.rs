@@ -113,7 +113,7 @@ async fn bootstrap() -> Result<Arc<AppState>, anyhow::Error> {
     let checker = cds_checker::init(&media)?;
     let score = cds_score::Score::new(db.clone(), cache.clone());
 
-    let cluster = cds_cluster::init(&env, &checker).await?;
+    let cluster = cds_cluster::init(&env, &checker, &db).await?;
 
     let mailbox = cds_mailbox::Mailbox::new(db.clone(), media.clone());
     let captcha = cds_captcha::init(&db, &cache)?;

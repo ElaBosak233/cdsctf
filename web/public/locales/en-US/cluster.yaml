@@ -1,0 +1,117 @@
+overview:
+  title: Cluster overview
+  connected: API connected
+  disconnected: API unreachable
+  namespace: Namespace
+  traffic: Default access method
+  nodes: Cluster nodes
+  readiness: "{{ready}} / {{total}} ready"
+  unscheduled_one: "{{count}} instance awaiting scheduling"
+  unscheduled_other: "{{count}} instances awaiting scheduling"
+  topology: Topology
+  list: List
+  node: Node
+  status: Status
+  instances: Active instances
+  control_plane: Control plane
+  worker: Worker
+  unlabeled: No role label
+  unknown: Status unknown
+  ready: Ready
+  not_ready: Not ready
+  active_one: "{{count}} instance"
+  active_other: "{{count}} instances"
+  abnormal: "{{count}} with issues"
+  view_instances: View instances
+  os: Operating system
+  architecture: CPU architecture
+  runtime: Container runtime
+  cpu: Allocatable CPU (cores)
+  memory: Allocatable memory
+  forbidden: Permission to list nodes was denied. Only nodes with active instances are shown.
+  nodes_unavailable: Failed to load the node list. Only nodes with active instances are shown.
+  instances_unavailable: Could not load challenge instances. Instance counts are unavailable.
+  empty: No nodes in this cluster.
+  no_data: No node information available.
+  error: Could not load the cluster overview. Refresh to retry.
+  stale: Refresh failed. Showing the last available data.
+_: Cluster
+nav:
+  overview: Overview
+  instances: Instances
+  nodes: "{{total}} nodes"
+  active: "{{total}} active · {{abnormal}} abnormal"
+traffic:
+  proxy: WebSocket tunnel
+  expose: Direct NodePort
+access:
+  title: Access
+  current: Currently using {{mode}}
+  method: Access method for new instances
+  expose: Players connect directly to a node address and an assigned port over TCP or UDP.
+  proxy: Players connect via <project/>. The tunnel supports TCP only. Use NodePort for challenges that require UDP.
+  address: Public address
+  address_help: Enter a hostname or IP address that players can reach. Kubernetes assigns the port.
+  preview: Example player address
+  invalid: Enter a valid hostname or IP without a scheme, port or path.
+  change_method: Switching access methods only affects new instances.
+  change_address: Existing NodePort instances will show the new address. Changing it also updates egress exclusions.
+  saved: Cluster access settings saved.
+  udp_unavailable: The WebSocket tunnel does not support UDP. Contact an administrator.
+network:
+  title: Network policies
+  revision: "Revision {{revision}}"
+  sync: Policy sync
+  baseline_synced: Baseline synced
+  baseline_pending: Baseline out of sync
+  allowed_synced: Internet access synced
+  allowed_pending: Internet access out of sync
+  resync: Sync again
+  synced: Both policies are in sync.
+  sync_requested: Sync requested. Check the status shortly.
+  sync_help: Sync status only shows whether the cluster policies match your settings. Verify network isolation in your deployment.
+  conflicts: These policies share a managed name or may grant additional outbound access. Resolve the conflicts in the cluster and sync again.
+  discovery_help: Discovery could not confirm the items below. Internet access may be limited. Check the cluster configuration and read permissions.
+  discovery:
+    nodes: Nodes and Pod ranges
+    service_cidrs: Service ranges
+    api_server: API server addresses
+    public_entry: Public address resolution
+    network_policies: Network policy list
+    excluded_cidrs: Excluded ranges
+    ipv4: IPv4 ranges
+    ipv6: IPv6 ranges
+    unavailable: Cluster status
+  egress_limited: The current policies allow no public IP ranges. Even internet-enabled challenges may be unable to reach the internet.
+  dirty: Save or discard your changes before syncing again.
+  egress: Outbound access
+  ready: "{{family}} ranges ready"
+  unavailable: "{{family}} ranges unavailable"
+  egress_help: Only internet-enabled challenges can connect to external services. Built-in, discovered and custom exclusions apply together.
+  ipv6: Allow outbound internet access over IPv6
+  ipv6_warning: You can save this setting. IPv6 internet access will remain blocked until the ranges are ready.
+  fixed: Built-in exclusions
+  fixed_help: Uncheck a range to lift the restriction for the entire range. To allow just one IP or subnet, leave the range checked and add an exception below.
+  exceptions: Exceptions to built-in exclusions
+  exceptions_help: Allow internet-enabled challenges to reach specific IPs or subnets within built-in ranges. Separate entries with commas. Cluster and custom exclusions still take precedence.
+  invalid_exception: Enter an IP or a network prefix within a built-in range, such as 10.0.0.8 or 10.0.0.0/24.
+  exception_count: "Partial exceptions ({{count}})"
+  reset_builtin: Restore default exclusions
+  discovered: Exclusions discovered in the cluster
+  discovered_help: The platform tracks node IPs, Pod and Service ranges, the Kubernetes API Service and its backends, and IPs resolved from the cluster endpoint and public NodePort address. These exclusions update with the cluster and take precedence over built-in exceptions.
+  no_ranges: No ranges available.
+  custom: Custom exclusions
+  custom_help: Block access to these ranges even if a built-in exception allows them. Enter IPv4 or IPv6 CIDRs separated by commas.
+  invalid: Enter a valid IPv4 or IPv6 CIDR.
+  block_family: A /0 prefix blocks all outbound internet access for that IP version.
+  impact_one: "The outbound rules apply to {{count}} existing internet-enabled instance and any new ones."
+  impact_other: "The outbound rules apply to {{count}} existing internet-enabled instances and any new ones."
+  impact_unknown: Outbound rules apply to existing and new internet-enabled instances. The current count is unavailable.
+  added: Added exclusions
+  removed: Removed exclusions
+  exceptions_added: Added exceptions
+  exceptions_removed: Revoked exceptions
+  widen: These changes may expand outbound access for existing instances. Check that management networks and cloud metadata services remain blocked.
+  discard: Discard changes
+  saved: Network policies saved.
+  revision_conflict: Another administrator changed the policy. Discard your edits and review the latest revision before editing again.

@@ -81,6 +81,9 @@ permissions:
     config:
       _: Configuration
       description: Manage platform settings, sign-in and registration rules, and identity providers.
+    cluster:
+      _: Cluster
+      description: View cluster nodes and manage challenge instances, access methods, and network policies.
     challenge:
       _: Challenges
       description: Manage challenges and attachments.

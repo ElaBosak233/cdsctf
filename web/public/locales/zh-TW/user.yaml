@@ -79,6 +79,9 @@ permissions:
     config:
       _: 設定管理
       description: 管理平台設定、登入與註冊規則及第三方身分驗證服務。
+    cluster:
+      _: 叢集管理
+      description: 檢視叢集節點，管理題目實例、存取方式與網路原則。
     challenge:
       _: 題目管理
       description: 管理題目與附件。
