@@ -5,3 +5,7 @@
 .cm-scroller::-webkit-scrollbar-thumb:hover {
   @apply bg-foreground/40;
 }
+
+.cm-scroller::-webkit-scrollbar-corner {
+  @apply bg-transparent;
+}
