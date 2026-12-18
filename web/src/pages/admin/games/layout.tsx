@@ -25,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Sidebar, SidebarInset } from "@/components/ui/sidebar";
+import { Sidebar } from "@/components/ui/sidebar";
 import { TextField } from "@/components/ui/text-field";
 import { cn } from "@/utils";
 import { type GameFilters, GameListContext } from "./context";
@@ -110,7 +110,22 @@ export default function Layout() {
         filters,
       }}
     >
-      <div className="flex min-h-(--app-content-height) flex-1 min-w-0">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col xl:min-h-(--app-content-height) xl:flex-row xl:items-stretch">
+        <ScrollableNav className={cn(["xl:hidden"])}>
+          <Button
+            icon={<PlusCircleIcon className="size-4" />}
+            variant="solid"
+            size="sm"
+            className={cn(["shrink-0"])}
+            onClick={() => setCreateDialogOpen(true)}
+          >
+            {t("common:actions.add")}
+          </Button>
+          <div
+            className={cn(["mx-1", "h-6", "w-px", "shrink-0", "bg-border"])}
+          />
+          <FilterFields compact filters={filters} onChange={updateFilters} />
+        </ScrollableNav>
         <Sidebar
           collapsible="none"
           className={cn([
@@ -173,38 +188,21 @@ export default function Layout() {
             <FilterFields filters={filters} onChange={updateFilters} />
           </div>
         </Sidebar>
-        <SidebarInset className="min-h-(--app-content-height) flex flex-col flex-1 min-w-0">
-          <ScrollableNav className={cn(["xl:hidden"])}>
-            <Button
-              icon={<PlusCircleIcon className="size-4" />}
-              variant="solid"
-              size="sm"
-              className={cn(["shrink-0"])}
-              onClick={() => setCreateDialogOpen(true)}
-            >
-              {t("common:actions.add")}
-            </Button>
-            <div
-              className={cn(["mx-1", "h-6", "w-px", "shrink-0", "bg-border"])}
-            />
-            <FilterFields compact filters={filters} onChange={updateFilters} />
-          </ScrollableNav>
-          <Card
-            className={cn([
-              "flex-1",
-              "min-h-0",
-              "min-w-0",
-              "border-y-0",
-              "rounded-none",
-              "flex",
-              "flex-col",
-              "xl:h-(--app-content-height)",
-              "xl:rounded-l-none",
-            ])}
-          >
-            <Outlet />
-          </Card>
-        </SidebarInset>
+        <Card
+          className={cn([
+            "flex-1",
+            "min-h-0",
+            "min-w-0",
+            "border-y-0",
+            "rounded-none",
+            "flex",
+            "flex-col",
+            "xl:h-(--app-content-height)",
+            "xl:rounded-l-none",
+          ])}
+        >
+          <Outlet />
+        </Card>
       </div>
     </GameListContext.Provider>
   );
