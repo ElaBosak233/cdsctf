@@ -1,10 +1,13 @@
 import {
   AlertCircleIcon,
+  FolderTreeIcon,
   LayoutDashboardIcon,
   ListIcon,
   NetworkIcon,
   RefreshCwIcon,
+  RouteIcon,
   ServerIcon,
+  ShipWheelIcon,
 } from "lucide-react";
 import { parseAsString, parseAsStringLiteral, useQueryStates } from "nuqs";
 import { useTranslation } from "react-i18next";
@@ -21,6 +24,7 @@ import {
 } from "@/components/ui/tooltip";
 import type { ClusterOverview } from "@/models/cluster";
 import { useConfigStore } from "@/storages/config";
+import { DetailItem } from "./_blocks/detail-item";
 import { NodeDetails } from "./_blocks/node-details";
 import { NodeTable, NodeTopology } from "./_blocks/nodes";
 import { ClusterPageTitle } from "./_blocks/page-title";
@@ -142,9 +146,9 @@ export default function Index() {
     <div className="min-w-0 px-5 py-6 sm:px-8 lg:flex lg:min-h-(--app-content-height) lg:flex-col lg:px-12 lg:py-9">
       <title>{`${t("cluster:overview.title")} - ${title}`}</title>
       <section className="@container relative mx-auto flex min-h-64 w-full max-w-4xl flex-col gap-5 lg:flex-1">
-        <header className="space-y-3 border-b pb-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-3">
+        <header className="space-y-5 border-b pb-5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
               <ClusterPageTitle
                 icon={LayoutDashboardIcon}
                 title={t("cluster:overview.title")}
@@ -167,49 +171,45 @@ export default function Index() {
                 </Badge>
               )}
             </div>
-            <div className="flex min-w-0 items-center gap-2">
-              {cluster?.version && (
-                <span className="wrap-anywhere font-mono text-sm">
-                  Kubernetes {cluster.version}
-                </span>
-              )}
-              <Tooltip>
-                <TooltipTrigger
-                  render={
-                    <Button
-                      icon={<RefreshCwIcon />}
-                      square
-                      size="sm"
-                      aria-label={t("common:actions.refresh")}
-                      onClick={() => {
-                        void query.refetch();
-                        void access.refetch();
-                      }}
-                      loading={query.isFetching || access.isFetching}
-                    />
-                  }
-                />
-                <TooltipContent>{t("common:actions.refresh")}</TooltipContent>
-              </Tooltip>
-            </div>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <Button
+                    icon={<RefreshCwIcon />}
+                    square
+                    size="sm"
+                    aria-label={t("common:actions.refresh")}
+                    onClick={() => {
+                      void query.refetch();
+                      void access.refetch();
+                    }}
+                    loading={query.isFetching || access.isFetching}
+                  />
+                }
+              />
+              <TooltipContent>{t("common:actions.refresh")}</TooltipContent>
+            </Tooltip>
           </div>
           {cluster && (
-            <div className="flex flex-wrap gap-x-5 gap-y-1 text-muted-foreground text-sm">
-              <span className="wrap-anywhere">
-                {t("cluster:overview.namespace")}{" "}
-                <span className="font-mono text-foreground">
-                  {cluster.namespace}
-                </span>
-              </span>
-              <span>
-                {t("cluster:overview.traffic")}{" "}
-                <span className="font-mono text-foreground">
-                  {access.data
-                    ? t(`cluster:traffic.${access.data.traffic}`)
-                    : "—"}
-                </span>
-              </span>
-            </div>
+            <dl className="grid grid-cols-2 gap-4 @lg:grid-cols-3 @max-lg:[&>:first-child]:col-span-full">
+              <DetailItem
+                icon={FolderTreeIcon}
+                label={t("cluster:overview.namespace")}
+              >
+                {cluster.namespace}
+              </DetailItem>
+              <DetailItem
+                icon={RouteIcon}
+                label={t("cluster:overview.traffic")}
+              >
+                {access.data
+                  ? t(`cluster:traffic.${access.data.traffic}`)
+                  : "—"}
+              </DetailItem>
+              <DetailItem icon={ShipWheelIcon} label="Kubernetes">
+                {cluster.version ?? "—"}
+              </DetailItem>
+            </dl>
           )}
         </header>
         <LoadingOverlay loading={query.isPending} />
