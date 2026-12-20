@@ -128,9 +128,7 @@ export default function Index() {
             name={"title"}
             render={({ field }) => (
               <FormItem className={cn(["w-full"])}>
-                <FormLabel optional>
-                  {t("admin:platform.form.meta.title._")}
-                </FormLabel>
+                <FormLabel>{t("admin:platform.form.meta.title._")}</FormLabel>
                 <Field>
                   <FieldIcon>
                     <TypeIcon />
@@ -206,9 +204,7 @@ export default function Index() {
         name={"description"}
         render={({ field }) => (
           <FormItem className={cn(["w-full"])}>
-            <FormLabel optional>
-              {t("admin:platform.form.meta.description._")}
-            </FormLabel>
+            <FormLabel>{t("admin:platform.form.meta.description._")}</FormLabel>
             <Field>
               <FieldIcon>
                 <TextIcon />

@@ -13,6 +13,9 @@ note_editor:
   private: Private
   public: Public
   make_public: Make note public
+history:
+  created: Created
+  updated: Updated
 form:
   optional: " (optional)"
   unsaved: Unsaved changes

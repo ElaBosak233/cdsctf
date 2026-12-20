@@ -13,6 +13,9 @@ note_editor:
   private: 非公開
   public: 公開
   make_public: メモを公開
+history:
+  created: 作成
+  updated: 更新
 form:
   optional: "（任意）"
   unsaved: 未保存の変更があります

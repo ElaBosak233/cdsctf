@@ -26,6 +26,7 @@ await i18n
       "about",
       "challenge",
       "game",
+      "bulletin",
       "team",
       "submission",
       "instance",

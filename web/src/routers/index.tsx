@@ -157,6 +157,24 @@ const router = createBrowserRouter([
         ],
       },
       {
+        path: "bulletins",
+        children: [
+          {
+            index: true,
+            lazy: async () => ({
+              Component: (await import("@/pages/bulletins")).default,
+            }),
+          },
+          {
+            path: ":bulletin_id",
+            lazy: async () => ({
+              Component: (await import("@/pages/bulletins/bulletin_id"))
+                .default,
+            }),
+          },
+        ],
+      },
+      {
         path: "account",
         children: [
           {
@@ -276,6 +294,34 @@ const router = createBrowserRouter([
             lazy: async () => ({
               Component: (await import("@/pages/admin/platform")).default,
             }),
+          },
+          {
+            path: "bulletins",
+            handle: {
+              access: {
+                permissions: [MANAGEMENT_CONFIG_PERMISSION],
+              } satisfies AccessPolicy,
+            },
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import("@/pages/admin/bulletins")).default,
+                }),
+              },
+              {
+                path: "new",
+                loader: () => redirect("/admin/bulletins?create=1"),
+              },
+              {
+                path: ":bulletin_id",
+                lazy: async () => ({
+                  Component: (
+                    await import("@/pages/admin/bulletins/bulletin_id")
+                  ).default,
+                }),
+              },
+            ],
           },
           {
             path: "notes",

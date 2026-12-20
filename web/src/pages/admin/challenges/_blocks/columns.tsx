@@ -4,10 +4,8 @@ import {
   ArrowUpIcon,
   BookOpenCheckIcon,
   BoxIcon,
-  CalendarPlusIcon,
   ClipboardCheckIcon,
   ClipboardCopyIcon,
-  Clock3Icon,
   EditIcon,
   EllipsisIcon,
   EyeClosedIcon,
@@ -35,7 +33,6 @@ import {
   deleteChallenge,
   updateChallenge,
 } from "@/api/management/challenges/challenge_id";
-import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -50,13 +47,13 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { RecordHistory } from "@/components/widgets/record-history";
 import { useClipboard } from "@/hooks/use-clipboard";
 import type { Column, ColumnDef, Row } from "@/hooks/use-data-table";
 import type { ChallengeDetail } from "@/models/challenge";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { getCategory } from "@/utils/category";
-import { parseTimestamp } from "@/utils/time";
 
 const RowContext = createContext<{
   optimisticPublic: boolean;
@@ -268,77 +265,6 @@ function StatusCell({ row }: { row: Row<ChallengeDetail> }) {
   );
 }
 
-function TimeCell({
-  row,
-  formatter,
-}: {
-  row: Row<ChallengeDetail>;
-  formatter: Intl.DateTimeFormat;
-}) {
-  const { t } = useTranslation();
-  const format = (value: string) => {
-    const parsed = parseTimestamp(value);
-    return parsed ? formatter.format(parsed) : "-";
-  };
-
-  return (
-    <div className={cn(["flex", "flex-col", "gap-1.5", "whitespace-nowrap"])}>
-      <div className={cn(["flex", "items-center", "gap-1.5", "text-sm"])}>
-        <Clock3Icon className="size-3.5 shrink-0 text-muted-foreground" />
-        <span className="tabular-nums">{format(row.original.updated_at)}</span>
-        {row.original.updated_by_name && (
-          <span className="ml-1 inline-flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
-            <Avatar
-              className="size-5 shrink-0"
-              src={
-                row.original.updated_by_avatar_hash
-                  ? `/api/media?hash=${row.original.updated_by_avatar_hash}`
-                  : undefined
-              }
-              fallback={row.original.updated_by_name.charAt(0)}
-            />
-            <span className="max-w-28 truncate font-medium text-foreground">
-              {row.original.updated_by_name}
-            </span>
-          </span>
-        )}
-      </div>
-      <div
-        className={cn([
-          "flex",
-          "items-center",
-          "gap-1.5",
-          "text-xs",
-          "text-muted-foreground",
-        ])}
-      >
-        <CalendarPlusIcon className="size-3.5 shrink-0" />
-        <span className="tabular-nums">
-          {t("challenge:list.created_at", {
-            time: format(row.original.created_at),
-          })}
-        </span>
-        {row.original.created_by_name && (
-          <span className="ml-1 inline-flex min-w-0 items-center gap-1.5">
-            <Avatar
-              className="size-4 shrink-0"
-              src={
-                row.original.created_by_avatar_hash
-                  ? `/api/media?hash=${row.original.created_by_avatar_hash}`
-                  : undefined
-              }
-              fallback={row.original.created_by_name.charAt(0)}
-            />
-            <span className="max-w-28 truncate">
-              {row.original.created_by_name}
-            </span>
-          </span>
-        )}
-      </div>
-    </div>
-  );
-}
-
 function ActionsCell({ row }: { row: Row<ChallengeDetail> }) {
   const { t } = useTranslation();
   const challenge = row.original;
@@ -458,19 +384,7 @@ function UpdatedAtHeader({ column }: { column: Column<ChallengeDetail> }) {
 }
 
 function useColumns() {
-  const { t, i18n } = useTranslation();
-  const language = i18n.resolvedLanguage ?? i18n.language;
-  const formatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(language, {
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    [language]
-  );
+  const { t } = useTranslation();
 
   const columns: Array<ColumnDef<ChallengeDetail>> = useMemo(
     () => [
@@ -494,7 +408,7 @@ function useColumns() {
         accessorKey: "updated_at",
         id: "updated_at",
         header: UpdatedAtHeader,
-        cell: ({ row }) => <TimeCell row={row} formatter={formatter} />,
+        cell: ({ row }) => <RecordHistory record={row.original} />,
       },
       {
         id: "actions",
@@ -504,7 +418,7 @@ function useColumns() {
         cell: ActionsCell,
       },
     ],
-    [formatter, t]
+    [t]
   );
 
   return columns;

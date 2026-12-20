@@ -4,6 +4,7 @@ import {
   HouseIcon,
   LibraryIcon,
   LogOutIcon,
+  MegaphoneIcon,
   StarIcon,
   UsersRoundIcon,
 } from "lucide-react";
@@ -78,6 +79,11 @@ export function useOptions() {
             link: "/games",
             name: t("game:_"),
             icon: <FlagIcon />,
+          },
+          {
+            link: "/bulletins",
+            name: t("bulletin:_"),
+            icon: <MegaphoneIcon />,
           },
         ];
     }

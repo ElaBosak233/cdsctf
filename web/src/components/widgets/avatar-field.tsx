@@ -18,6 +18,7 @@ type AvatarFieldProps = Pick<
   disabled?: boolean;
   className?: string;
   avatarClassName?: string;
+  deleteDescription?: string;
   accept?: Accept;
   reset?: { src: string; action: string; title: string; description: string };
   onUpload: (file: File) => Promise<void>;
@@ -33,6 +34,7 @@ export function AvatarField({
   fit,
   className,
   avatarClassName,
+  deleteDescription,
   pending,
   disabled,
   accept = {
@@ -99,7 +101,9 @@ export function AvatarField({
             setDeleteOpen(false);
           }}
         >
-          {reset?.description ?? t("common:image.delete_description")}
+          {reset?.description ??
+            deleteDescription ??
+            t("common:image.delete_description")}
         </ConfirmDialog>
       </div>
       <input

@@ -24,17 +24,17 @@ use std::time::Duration;
 use cds_env::Env;
 pub use config::Config;
 pub use dto::{
-    AdminGameNoticeView, AdminTeamView, ChallengeDetail, ChallengeSummary, ChallengeView,
-    EmailView, GameChallengeSummary, GameChallengeView, GameDetail, GameNoticeView, GameSummary,
-    GameView, IdpSummary, IdpView, NoteView, Permission, PersonalAccessTokenView, PlayerTeamView,
-    PublicCaptchaConfig, PublicCaptchaSiteConfig, PublicConfig, PublicEmailConfig, ScoreboardEntry,
-    ScoreboardSubmission, ScoreboardTeam, SubmissionSummary, SubmissionView, TeamUserView,
-    TeamView, UserAccountView, UserIdpSummary, UserIdpView, UserProfile, UserSummary,
+    AdminGameNoticeView, AdminTeamView, BulletinView, ChallengeDetail, ChallengeSummary,
+    ChallengeView, EmailView, GameChallengeSummary, GameChallengeView, GameDetail, GameNoticeView,
+    GameSummary, GameView, IdpSummary, IdpView, NoteView, Permission, PersonalAccessTokenView,
+    PlayerTeamView, PublicCaptchaConfig, PublicCaptchaSiteConfig, PublicConfig, PublicEmailConfig,
+    ScoreboardEntry, ScoreboardSubmission, ScoreboardTeam, SubmissionSummary, SubmissionView,
+    TeamUserView, TeamView, UserAccountView, UserIdpSummary, UserIdpView, UserProfile, UserSummary,
 };
 pub use entity::user_idp::Source as UserIdpSource;
 pub use repository::{
-    challenge, config, email, game, game_challenge, game_notice, idp, note, personal_access_token,
-    submission, team, team_user, user, user_idp,
+    bulletin, challenge, config, email, game, game_challenge, game_notice, idp, note,
+    personal_access_token, submission, team, team_user, user, user_idp,
 };
 pub use sea_orm;
 

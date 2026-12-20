@@ -1,6 +1,8 @@
 //! HTTP routing for `management` — Axum router wiring and OpenAPI route
 //! registration.
 
+mod bulletin;
+
 /// Defines the `challenge` submodule (see sibling `*.rs` files).
 mod challenge;
 
@@ -43,6 +45,10 @@ use crate::{
 
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
+        .nest(
+            "/bulletins",
+            bulletin::router().route_layer(from_fn(require_management_config)),
+        )
         .nest("/instances", instance::router(state.clone()))
         .nest(
             "/submissions",

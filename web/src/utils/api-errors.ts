@@ -21,6 +21,8 @@ export const API_ERROR_I18N_KEYS: Readonly<Record<string, ApiErrorI18nKeys>> = {
   forbidden: message("common:errors.forbidden"),
   not_found: message("common:errors.not_found"),
   note_not_found: message("admin:notes.unavailable"),
+  bulletin_conflict: message("bulletin:conflict"),
+  bulletin_content_required: message("bulletin:content_required"),
   note_conflict: message("common:note_editor.conflict"),
   internal_server_error: message(
     "common:errors.internal_server_error.title",

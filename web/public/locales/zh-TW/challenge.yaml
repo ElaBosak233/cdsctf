@@ -11,7 +11,6 @@ list:
   visibility:
     public: 公開
     private: 不公開
-  created_at: "建立 {{time}}"
 edit:
   _: 編輯題目
   info: 基本資訊

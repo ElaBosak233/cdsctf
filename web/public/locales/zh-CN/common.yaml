@@ -13,6 +13,9 @@ note_editor:
   private: 私密
   public: 公开
   make_public: 公开笔记
+history:
+  created: 创建于
+  updated: 更新于
 form:
   optional: "（可选）"
   unsaved: 有未保存的修改

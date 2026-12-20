@@ -1,5 +1,7 @@
 //! SeaORM `mod` entity — maps the `mod` table and its relations.
 
+pub mod bulletin;
+
 /// Defines the `challenge` submodule (see sibling `*.rs` files).
 pub mod challenge;
 

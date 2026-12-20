@@ -5,6 +5,7 @@ import {
   GaugeIcon,
   LibraryIcon,
   MailCheckIcon,
+  MegaphoneIcon,
   NetworkIcon,
   NotebookTextIcon,
   PencilLineIcon,
@@ -59,6 +60,12 @@ export default function Layout() {
       link: "/admin/platform",
       name: t("admin:platform._"),
       icon: <PencilLineIcon />,
+      permission: MANAGEMENT_CONFIG_PERMISSION,
+    },
+    {
+      link: "/admin/bulletins",
+      name: t("bulletin:_"),
+      icon: <MegaphoneIcon />,
       permission: MANAGEMENT_CONFIG_PERMISSION,
     },
     {
