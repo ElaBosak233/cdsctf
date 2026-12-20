@@ -18,6 +18,8 @@ mod instance;
 /// Defines the `idp` submodule (see sibling `*.rs` files).
 mod idp;
 
+mod note;
+
 /// Defines the `submission` submodule (see sibling `*.rs` files).
 mod submission;
 
@@ -50,6 +52,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
             "/users",
             user::router(state.clone()).route_layer(from_fn(require_management_user)),
         )
+        .nest("/notes", note::router().with_state(state.db.conn.clone()))
         .nest(
             "/challenges",
             challenge::router(state.clone()).route_layer(from_fn(require_management_challenge)),

@@ -190,3 +190,28 @@ idp:
       _: ID プロバイダーを削除
       message: 本当に <muted>{{name}}</muted> を削除しますか？
       success: "{{name}} を削除しました。"
+notes:
+  _: ユーザーのメモ
+  search: "作成者・問題・本文・#ID"
+  search_placeholder: "作者・問題・#ID"
+  visibility: 公開範囲
+  all: すべてのメモ
+  subject: 問題とメモ
+  author: 作成者
+  actions: 操作
+  private_summary: 非公開のため本文を非表示
+  more_label: "メモ #{{id}} のその他の操作"
+  result_count: "メモ {{count}} 件"
+  review_label: "メモ #{{id}} を表示"
+  number: "メモ #{{id}}"
+  hide: 非公開にする
+  hide_title: メモを非公開にしますか？
+  hide_body: "「{{challenge}}」の {{author}} さんのメモが他の参加者に表示されなくなります。作成者は引き続き閲覧・編集できます。"
+  hidden: メモを非公開にしました。
+  delete_title: このメモを削除しますか？
+  delete_body: "「{{challenge}}」の {{author}} さんのメモを削除します。この操作は取り消せません。"
+  deleted: メモを削除しました。
+  unavailable: メモが存在しないか、公開範囲が変更されています。再読み込みしてください。
+  empty: ユーザーのメモはまだありません。
+  no_results: 条件に一致するメモはありません。
+  load_error: ユーザーのメモを読み込めませんでした。

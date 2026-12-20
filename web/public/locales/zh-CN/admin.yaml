@@ -190,3 +190,28 @@ idp:
       _: 删除第三方认证服务
       message: "确定要删除 <muted>{{name}}</muted> 吗？"
       success: "{{name}} 删除成功。"
+notes:
+  _: 用户笔记
+  search: "作者、题目、正文或 #ID"
+  search_placeholder: "作者、题目或 #ID"
+  visibility: 可见性
+  all: 全部笔记
+  subject: 题目与笔记
+  author: 作者
+  actions: 操作
+  private_summary: 私密内容已隐藏
+  more_label: "笔记 #{{id}} 的更多操作"
+  result_count: "{{count}} 篇笔记"
+  review_label: "查看笔记 #{{id}}"
+  number: "笔记 #{{id}}"
+  hide: 转为私密
+  hide_title: 将笔记转为私密？
+  hide_body: "其他选手将无法查看 {{author}} 在「{{challenge}}」下的这篇笔记。作者仍可查看和编辑。"
+  hidden: 笔记已转为私密。
+  delete_title: 删除这篇笔记？
+  delete_body: "将删除 {{author}} 在「{{challenge}}」下的这篇笔记。此操作无法撤销。"
+  deleted: 笔记已删除。
+  unavailable: 笔记不存在或状态已改变，请刷新重试。
+  empty: 暂无用户笔记。
+  no_results: 未找到符合条件的笔记。
+  load_error: 用户笔记加载失败。

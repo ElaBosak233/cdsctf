@@ -278,6 +278,17 @@ const router = createBrowserRouter([
             }),
           },
           {
+            path: "notes",
+            handle: {
+              access: {
+                permissions: [MANAGEMENT_USER_PERMISSION],
+              } satisfies AccessPolicy,
+            },
+            lazy: async () => ({
+              Component: (await import("@/pages/admin/notes")).default,
+            }),
+          },
+          {
             path: "mailbox",
             handle: {
               access: {

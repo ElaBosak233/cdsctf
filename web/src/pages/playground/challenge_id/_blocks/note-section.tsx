@@ -1,32 +1,47 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { EyeIcon, PencilLineIcon, RefreshCwIcon } from "lucide-react";
+import { HTTPError } from "ky";
+import {
+  GlobeIcon,
+  LockKeyholeIcon,
+  NotebookPenIcon,
+  RefreshCwIcon,
+} from "lucide-react";
 import { useContext, useId, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { getMyNotes, saveMyNote } from "@/api/users/me/notes";
-import { Button } from "@/components/ui/button";
-import { CheckboxOption } from "@/components/ui/checkbox";
-import { FormActions } from "@/components/ui/form-actions";
-import { OptionalMark } from "@/components/ui/label";
-import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import {
-  hasPendingImageUpload,
-  MarkdownEditor,
-} from "@/components/ui/markdown-editor";
-import { MarkdownRender } from "@/components/ui/markdown-render";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Typography } from "@/components/ui/typography";
+  getMyNotes,
+  type SaveNoteRequest,
+  saveMyNote,
+} from "@/api/users/me/notes";
+import { Button } from "@/components/ui/button";
+import { FormActions } from "@/components/ui/form-actions";
+import { Label } from "@/components/ui/label";
+import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { hasPendingImageUpload } from "@/components/ui/markdown-editor";
+import {
+  MarkdownPreviewButton,
+  MarkdownPreviewEditor,
+} from "@/components/ui/markdown-preview";
+import { PageTitle } from "@/components/ui/page-title";
+import { Switch } from "@/components/ui/switch";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import type { NoteView } from "@/models/note";
 import { useAuthStore } from "@/storages/auth";
 import { notifyApiError } from "@/utils/query";
 import { Context } from "../context";
 
-type NoteValues = Pick<NoteView, "content" | "public">;
+type NoteValues = Omit<SaveNoteRequest, "challenge_id">;
 
 function noteValues(note?: NoteView): NoteValues {
-  return { content: note?.content ?? "", public: note?.public ?? false };
+  return {
+    content: note?.content ?? "",
+    public: note?.public ?? false,
+    // Keep the version the author started editing, even after a background refresh.
+    expected_id: note?.id,
+    expected_updated_at: note?.updated_at,
+  };
 }
 
 function NoteSection() {
@@ -42,8 +57,11 @@ function NoteSection() {
     queryFn: () => getMyNotes({ challenge_id: challengeId }),
     enabled:
       userId != null && challengeId != null && Number.isFinite(challengeId),
+    gcTime: 0,
   });
-  const note = data?.notes?.[0];
+  const note = data?.notes.find(
+    (entry) => entry.user_id === userId && entry.challenge_id === challengeId
+  );
   const form = useForm<NoteValues>({ defaultValues: noteValues() });
   const { dirty, ready, commit, discard, conflict, resetKey } = useFormDraft(
     form,
@@ -57,22 +75,41 @@ function NoteSection() {
   const [preview, setPreview] = useState(false);
   const pending = form.formState.isSubmitting;
   const uploading = hasPendingImageUpload(content);
+  const VisibilityIcon = isPublic ? GlobeIcon : LockKeyholeIcon;
 
   async function onSubmit(values: NoteValues) {
-    if (!dirty || !ready || pending || uploading || challengeId == null) return;
+    if (
+      !dirty ||
+      conflict ||
+      !ready ||
+      pending ||
+      hasPendingImageUpload(values.content) ||
+      challengeId == null ||
+      userId == null ||
+      userId !== useAuthStore.getState().user?.id
+    )
+      return;
     try {
       const { note: saved } = await saveMyNote({
         ...values,
         challenge_id: challengeId,
       });
+      if (saved.user_id !== userId || saved.challenge_id !== challengeId) {
+        void refetch();
+        return;
+      }
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData(queryKey, { notes: [saved], total: 1 });
       commit(noteValues(saved));
       void queryClient.invalidateQueries({
         queryKey: ["public_notes", challengeId],
       });
+      void queryClient.invalidateQueries({ queryKey: ["admin", "notes"] });
       toast.success(t("challenge:note_save_success"));
     } catch (error) {
+      if (error instanceof HTTPError && error.response.status === 409) {
+        void refetch();
+      }
       await notifyApiError(error);
     }
   }
@@ -97,62 +134,65 @@ function NoteSection() {
 
   return (
     <form
-      aria-label={t("challenge:note")}
+      aria-label={t("common:note_editor.title")}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4"
       onSubmit={form.handleSubmit(onSubmit)}
     >
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <h3 id={labelId} className="me-auto font-medium text-sm">
-          {t("challenge:note")}
-          <OptionalMark />
-        </h3>
-        <CheckboxOption
-          id="note-public"
-          checked={isPublic}
-          disabled={pending}
-          onCheckedChange={(value) =>
-            form.setValue("public", value, { shouldDirty: true })
-          }
-        >
-          {t("challenge:list.visibility.public")}
-        </CheckboxOption>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={uploading || pending}
-          icon={preview ? <PencilLineIcon /> : <EyeIcon />}
-          onClick={() => setPreview(!preview)}
-        >
-          {t(preview ? "common:actions.edit" : "common:actions.preview")}
-        </Button>
-      </div>
-      <div className="min-h-40 flex-1" inert={pending}>
-        {preview ? (
-          <ScrollArea className="h-full min-h-0 overflow-hidden">
-            <Typography className="p-4">
-              <MarkdownRender src={content} />
-            </Typography>
-          </ScrollArea>
-        ) : (
-          <MarkdownEditor
-            key={resetKey}
-            aria-labelledby={labelId}
-            className="h-full"
-            toolbarClassName="flex-wrap"
-            placeholder={t("challenge:note_placeholder")}
-            value={content}
-            onChange={(value) =>
-              form.setValue("content", value, { shouldDirty: true })
-            }
+      <header className="flex shrink-0 flex-wrap items-center gap-2">
+        <PageTitle as="h2" id={labelId} icon={<NotebookPenIcon />}>
+          {t("common:note_editor.title")}
+        </PageTitle>
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-3">
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="note-public"
+              className="flex cursor-pointer items-center gap-1.5"
+            >
+              <VisibilityIcon className="size-4 text-muted-foreground" />
+              {t(
+                isPublic
+                  ? "common:note_editor.public"
+                  : "common:note_editor.private"
+              )}
+            </Label>
+            <Switch
+              id="note-public"
+              aria-label={t("common:note_editor.make_public")}
+              checked={isPublic}
+              disabled={pending}
+              onCheckedChange={(value) =>
+                form.setValue("public", value, { shouldDirty: true })
+              }
+            />
+          </div>
+          <MarkdownPreviewButton
+            preview={preview}
+            disabled={uploading || pending}
+            onPreviewChange={setPreview}
           />
-        )}
-      </div>
+        </div>
+      </header>
+      <MarkdownPreviewEditor
+        key={resetKey}
+        skipHtml
+        framed={false}
+        preview={preview}
+        emptyText={t("challenge:note_empty")}
+        aria-labelledby={labelId}
+        className="min-h-48"
+        inert={pending}
+        placeholder={t("challenge:note_placeholder")}
+        value={content}
+        onChange={(value) =>
+          form.setValue("content", value, { shouldDirty: true })
+        }
+      />
       <FormActions
         dirty={dirty}
         pending={pending}
-        disabled={uploading}
+        disabled={uploading || conflict}
         conflict={conflict}
-        guard={dirty && !!note}
+        guard={dirty && form.formState.defaultValues?.expected_id != null}
         confirmDiscard={!!form.formState.dirtyFields.content}
         onDiscard={discard}
       />

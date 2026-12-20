@@ -1,220 +1,273 @@
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeftIcon, LightbulbIcon, PencilLineIcon } from "lucide-react";
-import { parseAsInteger, parseAsString, useQueryState } from "nuqs";
-import { useContext, useMemo } from "react";
+import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  CircleAlertIcon,
+  LightbulbIcon,
+  NotebookTextIcon,
+} from "lucide-react";
+import { useContext, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { listNotes } from "@/api/notes";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import { MarkdownRender } from "@/components/ui/markdown-render";
-import { Pagination } from "@/components/ui/pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Typography } from "@/components/ui/typography";
-import { cn } from "@/utils";
+import type { NoteView } from "@/models/note";
+import { noteExcerpt } from "@/utils/note";
 import { parseTimestamp } from "@/utils/time";
+import { useReadingParams } from "../../params";
 import { Context } from "../context";
 
-function useNotesQuery(
-  challengeId: number | undefined,
-  page: number = 1,
-  size: number = 10
-) {
-  return useQuery({
-    queryKey: ["public_notes", challengeId, page, size],
-    queryFn: () =>
-      listNotes({
-        challenge_id: challengeId!,
-        page,
-        size,
-        sorts: "-updated_at",
-      }),
-    select: (response) => ({
-      notes: response.notes || [],
-      total: response.total || 0,
-    }),
-    enabled: challengeId != null && Number.isFinite(challengeId),
-  });
+function NoteAuthor({ note }: { note: NoteView }) {
+  const { t, i18n } = useTranslation();
+  const name = note.user_name || `#${note.user_id}`;
+  const updated = parseTimestamp(note.updated_at);
+  return (
+    <span className="flex min-w-0 flex-1 basis-36 items-center gap-2.5">
+      <Avatar
+        src={
+          note.user_avatar_hash && `/api/media?hash=${note.user_avatar_hash}`
+        }
+        fallback={name.charAt(0)}
+        className="size-8 text-sm"
+        aria-hidden
+      />
+      <span className="flex min-w-0 flex-col">
+        <span className="truncate text-sm font-semibold">{name}</span>
+        {updated && (
+          <time
+            dateTime={note.updated_at}
+            className="font-mono text-xs text-muted-foreground"
+          >
+            <span className="sr-only">{t("challenge:updated_at")} </span>
+            {updated.toLocaleString(i18n.language, {
+              dateStyle: "short",
+              timeStyle: "short",
+              hour12: false,
+            })}
+          </time>
+        )}
+      </span>
+    </span>
+  );
 }
 
-function WriteupSection() {
-  const { t } = useTranslation();
-  const { challenge } = useContext(Context);
-
-  const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
-  const [size, _setSize] = useQueryState(
-    "size",
-    parseAsInteger.withDefault(10)
-  );
-  const [view, setView] = useQueryState(
-    "writeup_view",
-    parseAsString.withDefault("list")
-  );
-  const [noteId, setNoteId] = useQueryState("note_id", parseAsInteger);
-
-  const { data: notesData } = useNotesQuery(challenge?.id, page, size);
-  const notes = notesData?.notes || [];
-  const total = notesData?.total || 0;
-
-  const selectedNote = useMemo(() => {
-    if (!notes || notes.length === 0) return undefined;
-    const matched = notes.find((note) => note.id === noteId);
-    return matched ?? notes[0];
-  }, [notes, noteId]);
-
-  const isReading = view === "writeup" || view === "note";
-  const content =
-    view === "writeup" ? challenge?.writeup : selectedNote?.content;
-
+function Article({
+  content,
+  skipHtml,
+}: {
+  content: string;
+  skipHtml?: boolean;
+}) {
   return (
-    <div className={cn(["flex", "flex-1", "min-h-0", "flex-col", "gap-2"])}>
-      {isReading ? (
-        <>
-          <div className={cn(["flex", "items-center", "gap-2"])}>
-            <Button
-              size={"sm"}
-              square
-              icon={<ChevronLeftIcon />}
-              onClick={() => setView("list")}
-            />
-            <span className={cn(["text-sm", "text-muted-foreground"])}>
-              {view === "writeup" ? (
-                t("challenge:writeup_official")
-              ) : (
-                <span className={cn(["flex", "items-center", "gap-1"])}>
-                  {t("challenge:note")}
-                  <Separator
-                    orientation="vertical"
-                    className={cn(["mx-1", "h-4"])}
-                  />
-                  {selectedNote?.user_name}
-                </span>
-              )}
-            </span>
-          </div>
-          {content ? (
-            <div className={cn(["flex-1", "min-h-0", "flex", "flex-col"])}>
-              <ScrollArea
-                className={cn(["h-full", "min-h-0", "overflow-hidden"])}
-              >
-                <div className={cn(["space-y-4", "pr-3", "pb-6"])}>
-                  <Typography>
-                    <MarkdownRender src={content} />
-                  </Typography>
-                </div>
-              </ScrollArea>
-            </div>
-          ) : (
-            <span className={cn(["text-muted", "text-center", "select-none"])}>
-              {t("challenge:writeup_empty")}
-            </span>
-          )}
-        </>
-      ) : (
-        <>
-          <div className={cn(["flex", "flex-col", "gap-2"])}>
-            {challenge?.has_writeup && (
-              <>
-                <Button
-                  variant={"solid"}
-                  icon={<LightbulbIcon />}
-                  onClick={() => {
-                    setView("writeup");
-                    setNoteId(null);
-                  }}
-                >
-                  {t("challenge:writeup_official")}
-                </Button>
-                <Separator />
-              </>
-            )}
-            {notes && notes.length > 0 ? (
-              <div className={cn(["flex", "flex-col", "gap-2", "mx-1"])}>
-                {notes.map((note) => (
-                  <Button
-                    key={note.id}
-                    variant={"tonal"}
-                    className={cn([
-                      "h-auto",
-                      "w-full",
-                      "flex",
-                      "gap-4",
-                      "justify-between",
-                    ])}
-                    onClick={() => {
-                      setView("note");
-                      setNoteId(note.id);
-                    }}
-                  >
-                    <div className={cn(["flex", "items-center", "gap-2"])}>
-                      <Avatar
-                        src={
-                          note.user_avatar_hash &&
-                          `/api/media?hash=${note.user_avatar_hash}`
-                        }
-                        fallback={note.user_name?.charAt(0)}
-                        className={cn(["size-8"])}
-                      />
-                      <span>{note.user_name}</span>
-                      <span
-                        className={cn([
-                          "text-xs",
-                          "text-muted-foreground",
-                          "flex-1",
-                          "max-w-xs",
-                          "truncate",
-                        ])}
-                      >
-                        {note.content?.slice(0, 100)}
-                      </span>
-                    </div>
-                    <div
-                      className={cn([
-                        "flex",
-                        "flex-col",
-                        "gap-0",
-                        "items-start",
-                      ])}
-                    >
-                      <div
-                        className={cn([
-                          "flex",
-                          "gap-1",
-                          "items-center",
-                          "text-muted-foreground",
-                        ])}
-                      >
-                        <PencilLineIcon className={cn(["size-3!"])} />
-                        <span className={cn(["text-xs"])}>
-                          {parseTimestamp(
-                            note.updated_at
-                          )?.toLocaleDateString() ?? "-"}
-                        </span>
-                      </div>
-                    </div>
-                  </Button>
-                ))}
-              </div>
-            ) : (
-              <span
-                className={cn(["text-muted", "text-center", "select-none"])}
-              >
-                {t("challenge:note_empty")}
-              </span>
-            )}
-          </div>
-          <div className={cn(["flex-1"])} />
-          <Pagination
-            size={"sm"}
-            total={Math.ceil(total / size)}
-            value={page}
-            onChange={setPage}
-            className={cn(["self-center"])}
-          />
-        </>
-      )}
+    <ScrollArea className="min-h-0 min-w-0 flex-1 overflow-hidden">
+      <Typography className="min-w-0 wrap-anywhere pr-3 pb-6">
+        <MarkdownRender src={content} skipHtml={skipHtml} />
+      </Typography>
+    </ScrollArea>
+  );
+}
+
+function PanelMessage({
+  icon: Icon = NotebookTextIcon,
+  message,
+}: {
+  icon?: typeof NotebookTextIcon;
+  message: string;
+}) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col items-center justify-center-safe gap-3 overflow-y-auto px-3 py-4 text-center text-sm text-muted-foreground">
+      <Icon className="size-6 shrink-0" />
+      <p role="status">{message}</p>
     </div>
   );
 }
 
-export { WriteupSection };
+export function WriteupSection() {
+  const { t } = useTranslation();
+  const { challenge } = useContext(Context);
+  const [params, setParams] = useReadingParams();
+  const { display, writeup_view: view, note_id: noteId, page } = params;
+  const size = Math.min(params.size, 100);
+  const challengeId = challenge?.id;
+  const detail = view === "note";
+  const official = view === "writeup";
+  const browsingNotes = display === "writeup" && !official;
+  const backButton = useRef<HTMLButtonElement>(null);
+  const openedNote = useRef<number | null>(null);
+  useEffect(() => {
+    if (detail && openedNote.current != null) backButton.current?.focus();
+  }, [detail]);
+
+  const request = detail
+    ? { id: noteId ?? undefined }
+    : { page, size, sorts: "-updated_at,-id" };
+  const query = useQuery({
+    queryKey: ["public_notes", challengeId, request],
+    queryFn: () => listNotes({ challenge_id: challengeId, ...request }),
+    enabled:
+      browsingNotes && challengeId != null && (!detail || noteId != null),
+    gcTime: 0,
+    // Ky already retries transient GET failures.
+    retry: false,
+    meta: { suppressErrorToast: true },
+  });
+  const pageCount = Math.max(1, Math.ceil((query.data?.total ?? 0) / size));
+  const outOfRange =
+    browsingNotes && !detail && query.isSuccess && page > pageCount;
+  useEffect(() => {
+    if (outOfRange) setParams({ page: pageCount });
+  }, [outOfRange, pageCount, setParams]);
+
+  if (!challenge) return null;
+  if (official) {
+    return challenge.has_writeup && challenge.writeup?.trim() ? (
+      <Article content={challenge.writeup} />
+    ) : (
+      <PanelMessage
+        icon={LightbulbIcon}
+        message={t("challenge:writeup_empty")}
+      />
+    );
+  }
+
+  const notes =
+    query.data?.notes.filter(
+      (note) => note.public && note.challenge_id === challengeId
+    ) ?? [];
+  const selected =
+    detail && query.isSuccess
+      ? notes.find((note) => note.id === noteId)
+      : undefined;
+
+  function renderNotes() {
+    if (detail && noteId == null) {
+      return <PanelMessage message={t("challenge:notes_panel.unavailable")} />;
+    }
+    if (query.isPending || outOfRange || (query.isFetching && !notes.length)) {
+      return (
+        <div
+          className="relative min-h-0 flex-1"
+          role="status"
+          aria-label={t("common:loading")}
+        >
+          <LoadingOverlay loading />
+        </div>
+      );
+    }
+    if (query.isError) {
+      return (
+        <PanelMessage
+          icon={CircleAlertIcon}
+          message={t("challenge:notes_panel.load_error")}
+        />
+      );
+    }
+    if (detail) {
+      if (!selected) {
+        return (
+          <PanelMessage message={t("challenge:notes_panel.unavailable")} />
+        );
+      }
+      return selected.content.trim() ? (
+        <Article key={selected.id} content={selected.content} skipHtml />
+      ) : (
+        <PanelMessage message={t("challenge:notes_panel.no_content")} />
+      );
+    }
+    if (!notes.length) {
+      return <PanelMessage message={t("challenge:notes_panel.empty")} />;
+    }
+
+    return (
+      <>
+        <ScrollArea
+          key={page}
+          className="min-h-0 min-w-0 flex-1 overflow-hidden"
+        >
+          <div className="flex flex-col gap-3 p-1 pr-3 pb-3">
+            {notes.map((note) => (
+              <Card
+                key={note.id}
+                interactive
+                render={<button type="button" />}
+                className="flex min-w-0 flex-col gap-2 p-3"
+                ref={(card) => {
+                  if (card && openedNote.current === note.id) {
+                    openedNote.current = null;
+                    card.focus();
+                  }
+                }}
+                onClick={() => {
+                  openedNote.current = note.id;
+                  void setParams({ writeup_view: "note", note_id: note.id });
+                }}
+              >
+                <span className="flex w-full min-w-0 items-center gap-2">
+                  <NoteAuthor note={note} />
+                  <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
+                </span>
+                <span className="line-clamp-2 wrap-anywhere text-sm leading-relaxed text-muted-foreground">
+                  {noteExcerpt(note.content) ||
+                    t("challenge:notes_panel.no_preview")}
+                </span>
+              </Card>
+            ))}
+          </div>
+        </ScrollArea>
+        {pageCount > 1 && (
+          <nav
+            aria-label={t("common:pagination._")}
+            className="flex items-center justify-center gap-1"
+          >
+            <Button
+              size="sm"
+              square
+              icon={<ChevronLeftIcon />}
+              aria-label={t("challenge:notes_panel.previous")}
+              disabled={page <= 1}
+              onClick={() => void setParams({ page: page - 1 })}
+            />
+            <span className="font-mono text-xs text-muted-foreground">
+              {page} / {pageCount}
+            </span>
+            <Button
+              size="sm"
+              square
+              icon={<ChevronRightIcon />}
+              aria-label={t("challenge:notes_panel.next")}
+              disabled={page >= pageCount}
+              onClick={() => void setParams({ page: page + 1 })}
+            />
+          </nav>
+        )}
+      </>
+    );
+  }
+
+  return (
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
+      {detail && (
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            ref={backButton}
+            size="sm"
+            square
+            className="shrink-0 px-0"
+            icon={<ChevronLeftIcon />}
+            aria-label={t("challenge:notes_panel.back")}
+            onClick={() =>
+              void setParams({ writeup_view: null, note_id: null })
+            }
+          />
+          {selected && <NoteAuthor note={selected} />}
+        </div>
+      )}
+      {renderNotes()}
+    </div>
+  );
+}

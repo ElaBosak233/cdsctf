@@ -190,3 +190,28 @@ idp:
       _: 刪除第三方身分驗證服務
       message: "確定要刪除 <muted>{{name}}</muted> 嗎？"
       success: "{{name}} 刪除成功。"
+notes:
+  _: 使用者筆記
+  search: "作者、題目、內文或 #ID"
+  search_placeholder: "作者、題目或 #ID"
+  visibility: 可見性
+  all: 全部筆記
+  subject: 題目與筆記
+  author: 作者
+  actions: 操作
+  private_summary: 私密內容已隱藏
+  more_label: "筆記 #{{id}} 的更多操作"
+  result_count: "{{count}} 篇筆記"
+  review_label: "檢視筆記 #{{id}}"
+  number: "筆記 #{{id}}"
+  hide: 設為私密
+  hide_title: 將筆記設為私密？
+  hide_body: "其他選手將無法查看 {{author}} 在「{{challenge}}」下的這篇筆記。作者仍可查看和編輯。"
+  hidden: 筆記已設為私密。
+  delete_title: 刪除這篇筆記？
+  delete_body: "將刪除 {{author}} 在「{{challenge}}」下的這篇筆記。此操作無法復原。"
+  deleted: 筆記已刪除。
+  unavailable: 筆記不存在或狀態已變更，請重新整理後再試。
+  empty: 尚無使用者筆記。
+  no_results: 找不到符合條件的筆記。
+  load_error: 無法載入使用者筆記。

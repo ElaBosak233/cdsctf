@@ -34,6 +34,21 @@ pub struct ListNotesRequest {
     pub sorts: Option<String>,
 }
 
+impl From<ListNotesRequest> for FindNotesOptions {
+    fn from(params: ListNotesRequest) -> Self {
+        Self {
+            id: params.id,
+            user_id: params.user_id,
+            challenge_id: params.challenge_id,
+            public: Some(true),
+            size: params.size,
+            page: params.page,
+            sorts: params.sorts,
+            ..Default::default()
+        }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
 pub struct ListNotesResponse {
     pub notes: Vec<NoteView>,
@@ -62,20 +77,22 @@ pub async fn list_notes(
 ) -> Result<Json<ListNotesResponse>, WebError> {
     let _ = basic_operator(&ap)?;
 
-    let (notes, total) = cds_db::note::find(
-        &s.db.conn,
-        FindNotesOptions {
-            id: params.id,
-            user_id: params.user_id,
-            challenge_id: params.challenge_id,
-            public: Some(true),
-            size: params.size,
-            page: params.page,
-            sorts: params.sorts,
-            ..Default::default()
-        },
-    )
-    .await?;
+    let (notes, total) = cds_db::note::find(&s.db.conn, params.into()).await?;
 
     Ok(Json(ListNotesResponse { notes, total }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn public_list_cannot_request_private_notes_even_by_id() {
+        for url in ["/notes", "/notes?id=9&user_id=7&public=false"] {
+            let query =
+                axum::extract::Query::<ListNotesRequest>::try_from_uri(&url.parse().unwrap())
+                    .unwrap();
+            assert_eq!(FindNotesOptions::from(query.0).public, Some(true));
+        }
+    }
 }

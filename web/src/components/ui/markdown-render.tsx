@@ -130,7 +130,7 @@ const MarkdownRender = memo(function MarkdownRender(
         [remarkRehype, { allowDangerousHtml: true }],
       ]}
       rehypePlugins={[
-        rehypeRaw,
+        ...(rest.skipHtml ? [] : [rehypeRaw]),
         [
           rehypePrettyCode,
           {

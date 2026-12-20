@@ -190,3 +190,29 @@ idp:
       _: Delete IdP
       message: "Are you sure you want to delete <muted>{{name}}</muted>?"
       success: "{{name}} deleted successfully."
+notes:
+  _: User Notes
+  search: "Author, title, text or #ID"
+  search_placeholder: "Author, title, or #ID"
+  visibility: Visibility
+  all: All notes
+  subject: Challenge and note
+  author: Author
+  actions: Actions
+  private_summary: Private content hidden
+  more_label: "More actions for note #{{id}}"
+  result_count_one: "{{count}} note"
+  result_count_other: "{{count}} notes"
+  review_label: "View note #{{id}}"
+  number: "Note #{{id}}"
+  hide: Make private
+  hide_title: Make this note private?
+  hide_body: "Other players will no longer see {{author}}’s note on “{{challenge}}”. The author can still view and edit it."
+  hidden: Note made private.
+  delete_title: Delete this note?
+  delete_body: "This will permanently delete {{author}}’s note on “{{challenge}}”. This action cannot be undone."
+  deleted: Note deleted.
+  unavailable: This note no longer exists or its visibility has changed. Refresh and try again.
+  empty: No user notes yet.
+  no_results: No notes match your filters.
+  load_error: Could not load user notes.

@@ -47,6 +47,7 @@ function Navbar() {
         <div
           className={cn([
             "w-full",
+            "max-[20rem]:px-1",
             "px-3",
             "sm:px-5",
             "flex",
@@ -54,18 +55,19 @@ function Navbar() {
             "justify-between",
           ])}
         >
-          <div className={cn(["flex", "items-center"])}>
+          <div className={cn(["flex", "min-w-0", "items-center"])}>
             <MobileTab />
             <Button
               render={<Title />}
               size="lg"
-              className={cn(["px-2", "sm:px-5"])}
+              className={cn(["min-w-0", "max-[20rem]:px-1", "px-2", "sm:px-5"])}
             />
             <div
               className={cn([
                 "ml-10",
                 "hidden",
                 "lg:flex",
+                "shrink-0",
                 "gap-3",
                 "items-center",
               ])}
@@ -73,7 +75,15 @@ function Navbar() {
               <TabSection />
             </div>
           </div>
-          <div className={cn(["flex", "gap-1", "sm:gap-3", "items-center"])}>
+          <div
+            className={cn([
+              "flex",
+              "shrink-0",
+              "gap-1",
+              "sm:gap-3",
+              "items-center",
+            ])}
+          >
             <Appearance />
             {status === "authenticated" &&
               hasAnyPermission(user?.permissions, MANAGEMENT_PERMISSIONS) && (
@@ -82,9 +92,10 @@ function Navbar() {
                   icon={<WrenchIcon />}
                   size={"sm"}
                   variant={"tonal"}
+                  className="max-[23rem]:aspect-square max-[23rem]:px-0"
                   aria-label={t("admin:open")}
                 >
-                  {t("admin:_")}
+                  <span className="max-[23rem]:hidden">{t("admin:_")}</span>
                 </Button>
               )}
             <AuthSection />

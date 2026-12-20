@@ -7,6 +7,12 @@ all: 全部
 exit: 退出
 navigation: 导航
 writeup: 解题思路
+note_editor:
+  conflict: 笔记已被修改或删除，请核对最新状态。
+  title: 我的笔记
+  private: 私密
+  public: 公开
+  make_public: 公开笔记
 form:
   optional: "（可选）"
   unsaved: 有未保存的修改
@@ -26,6 +32,7 @@ dialog:
   discard_title: 放弃未保存的修改？
   discard_message: 放弃后，本次修改将无法恢复。
 pagination:
+  page_size: 每页条数
   _: 分页
   items: 条
 actions:

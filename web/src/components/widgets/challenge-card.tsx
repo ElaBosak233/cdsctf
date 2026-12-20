@@ -68,6 +68,7 @@ function ChallengeCard(props: ChallengeCardProps) {
           "relative",
           "select-none",
           "p-5",
+          "rounded-xl",
           "overflow-hidden",
           isSolved &&
             "border-success/35 bg-[color-mix(in_oklab,var(--success)_4.5%,var(--card))] hover:border-success/55",

@@ -22,9 +22,20 @@ preview: 預覽題目
 note: 筆記
 note_placeholder: 在這裡記錄解題思路與方法…
 note_save_success: 筆記儲存成功。
-writeup_official: 官方解題報告
+reading:
+  back: 返回練習場
+  public_notes: 公開筆記
 writeup_empty: 尚無解題報告
 note_empty: 尚無筆記
+notes_panel:
+  back: 返回清單
+  empty: 還沒有人公開這道題的筆記。
+  unavailable: 這篇筆記不存在或已取消公開。
+  no_content: 這篇筆記暫無內容。
+  no_preview: 開啟筆記查看內容
+  load_error: 無法載入公開筆記。
+  previous: 上一頁
+  next: 下一頁
 title: 標題
 description: 描述
 category: 分類

@@ -148,6 +148,13 @@ async function getApiErrorToast(error: unknown): Promise<ApiErrorToast> {
     : translateMessage(API_ERROR_FALLBACK_KEYS);
 }
 
+// Account-scoped, no-store responses must not be shared across sessions.
+function canShareRequest(request: Request) {
+  return (
+    request.cache !== "no-store" && ["GET", "HEAD"].includes(request.method)
+  );
+}
+
 const api = ky.extend({
   prefix: "/api",
   timeout: 5000,
@@ -155,8 +162,7 @@ const api = ky.extend({
   hooks: {
     beforeRequest: [
       ({ request }) => {
-        // only deduplicate non-mutating requests
-        if (!["GET", "HEAD"].includes(request.method)) return;
+        if (!canShareRequest(request)) return;
         const key = `${request.method}:${request.url}`;
         const existing = pendingRequests.get(key);
         if (existing) {
@@ -185,7 +191,7 @@ const api = ky.extend({
     ],
     afterResponse: [
       ({ request, response }) => {
-        if (!["GET", "HEAD"].includes(request.method)) return;
+        if (!canShareRequest(request)) return;
         const key = `${request.method}:${request.url}`;
         const pending = pendingRequests.get(key);
         if (pending) {
@@ -196,7 +202,7 @@ const api = ky.extend({
     ],
     beforeError: [
       async ({ request, error }) => {
-        if (["GET", "HEAD"].includes(request.method)) {
+        if (canShareRequest(request)) {
           const key = `${request.method}:${request.url}`;
           const pending = pendingRequests.get(key);
           if (pending) {

@@ -6,6 +6,7 @@ import {
   LibraryIcon,
   MailCheckIcon,
   NetworkIcon,
+  NotebookTextIcon,
   PencilLineIcon,
   UserRoundIcon,
 } from "lucide-react";
@@ -85,6 +86,12 @@ export default function Layout() {
       permission: MANAGEMENT_USER_PERMISSION,
     },
     {
+      link: "/admin/notes",
+      name: t("admin:notes._"),
+      icon: <NotebookTextIcon />,
+      permission: MANAGEMENT_USER_PERMISSION,
+    },
+    {
       link: "/admin/auth",
       name: t("admin:auth._"),
       icon: <FingerprintPatternIcon />,
@@ -120,6 +127,7 @@ export default function Layout() {
                 <SidebarMenuItem key={option.link}>
                   <SidebarMenuButton
                     render={<Link to={option.link} />}
+                    aria-label={option.name}
                     isActive={isSubRoute(option.link, pathname, "/admin")}
                     className="h-9 justify-start px-2.5 [&>span]:group-data-[collapsible=icon]:hidden"
                   >

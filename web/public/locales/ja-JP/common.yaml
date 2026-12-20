@@ -7,6 +7,12 @@ all: すべて
 exit: 終了
 navigation: ナビゲーション
 writeup: 解答レポート
+note_editor:
+  conflict: メモが変更または削除されました。最新の状態を確認してください。
+  title: 自分のメモ
+  private: 非公開
+  public: 公開
+  make_public: メモを公開
 form:
   optional: "（任意）"
   unsaved: 未保存の変更があります
@@ -26,6 +32,7 @@ dialog:
   discard_title: 未保存の変更を破棄しますか？
   discard_message: 破棄した変更は元に戻せません。
 pagination:
+  page_size: 1ページの表示件数
   _: ページネーション
   items: 件
 actions:

@@ -22,9 +22,20 @@ preview: 预览题目
 note: 笔记
 note_placeholder: 在此记录你的思路与解法…
 note_save_success: 笔记保存成功。
-writeup_official: 官方解题思路
+reading:
+  back: 返回练习场
+  public_notes: 公开笔记
 writeup_empty: 暂无解题思路
 note_empty: 暂无笔记
+notes_panel:
+  back: 返回列表
+  empty: 还没有人公开这道题的笔记。
+  unavailable: 这篇笔记不存在或已取消公开。
+  no_content: 这篇笔记暂无内容。
+  no_preview: 打开笔记查看内容
+  load_error: 无法加载公开笔记。
+  previous: 上一页
+  next: 下一页
 title: 标题
 description: 描述
 category: 分类

@@ -22,9 +22,20 @@ preview: Preview Challenge
 note: Note
 note_placeholder: Note your solution here...
 note_save_success: Note saved successfully.
-writeup_official: Official Write-up
+reading:
+  back: Back to practice
+  public_notes: Public notes
 writeup_empty: No content
 note_empty: No notes
+notes_panel:
+  back: Back to list
+  empty: No one has shared a note for this challenge yet.
+  unavailable: This note doesn’t exist or is no longer public.
+  no_content: This note is empty.
+  no_preview: Open the note to view its contents
+  load_error: Couldn’t load public notes.
+  previous: Previous page
+  next: Next page
 title: Title
 description: Description
 category: Category

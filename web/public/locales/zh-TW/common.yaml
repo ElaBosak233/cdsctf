@@ -7,6 +7,12 @@ all: 全部
 exit: 離開
 navigation: 導覽
 writeup: 解題報告
+note_editor:
+  conflict: 筆記已被修改或刪除，請確認最新狀態。
+  title: 我的筆記
+  private: 私密
+  public: 公開
+  make_public: 公開筆記
 form:
   optional: "（選填）"
   unsaved: 有未儲存的變更
@@ -26,6 +32,7 @@ dialog:
   discard_title: 放棄未儲存的變更？
   discard_message: 放棄後，將無法復原這次的變更。
 pagination:
+  page_size: 每頁筆數
   _: 分頁
   items: 筆
 actions:

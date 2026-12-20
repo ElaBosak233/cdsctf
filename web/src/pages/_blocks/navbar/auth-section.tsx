@@ -89,6 +89,7 @@ function AuthSection() {
   return (
     <Button
       icon={<UserRoundIcon />}
+      className="max-[23rem]:gap-1 max-[23rem]:px-1"
       render={<Link to={getLoginUrl(getLoginTarget(location))} />}
     >
       {t("account:login._")}

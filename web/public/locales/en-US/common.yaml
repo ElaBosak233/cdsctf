@@ -7,6 +7,12 @@ all: All
 exit: Exit
 navigation: Navigation
 writeup: Write-up
+note_editor:
+  conflict: This note has changed or been deleted. Check the latest version.
+  title: My note
+  private: Private
+  public: Public
+  make_public: Make note public
 form:
   optional: " (optional)"
   unsaved: Unsaved changes
@@ -26,6 +32,7 @@ dialog:
   discard_title: Discard unsaved changes?
   discard_message: You can’t recover discarded changes.
 pagination:
+  page_size: Items per page
   _: Pagination
   items: items
 actions:

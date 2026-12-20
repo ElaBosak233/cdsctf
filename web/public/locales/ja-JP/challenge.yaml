@@ -22,9 +22,20 @@ preview: 課題をプレビュー
 note: メモ
 note_placeholder: ここに解法やメモを記録してください…
 note_save_success: メモを保存しました。
-writeup_official: 公式解答レポート
+reading:
+  back: 練習場に戻る
+  public_notes: 公開メモ
 writeup_empty: 解答レポートはありません
 note_empty: メモはありません
+notes_panel:
+  back: 一覧に戻る
+  empty: この問題の公開メモはまだありません。
+  unavailable: このメモは存在しないか、非公開になっています。
+  no_content: このメモにはまだ内容がありません。
+  no_preview: メモを開いて内容を確認
+  load_error: 公開メモを読み込めませんでした。
+  previous: 前のページ
+  next: 次のページ
 title: タイトル
 description: 説明
 category: カテゴリ

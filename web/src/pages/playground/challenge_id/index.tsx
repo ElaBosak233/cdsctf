@@ -1,8 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { ChevronLeftIcon, LightbulbIcon, LightbulbOffIcon } from "lucide-react";
-import { useQueryState } from "nuqs";
-import { useMemo } from "react";
+import { motion, useReducedMotion } from "framer-motion";
+import {
+  BookOpenIcon,
+  ChevronLeftIcon,
+  LightbulbIcon,
+  NotebookPenIcon,
+  NotepadTextIcon,
+  RefreshCwIcon,
+} from "lucide-react";
+import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { getChallenge } from "@/api/challenges/challenge_id";
 import { Button } from "@/components/ui/button";
@@ -15,235 +22,241 @@ import {
 } from "@/components/ui/resizable";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Typography } from "@/components/ui/typography";
 import { AttachmentSection } from "@/components/widgets/challenge-dialog/attachment-section";
 import { Context as ChallengeDialogContext } from "@/components/widgets/challenge-dialog/context";
 import { InstanceSection } from "@/components/widgets/challenge-dialog/instance-section";
 import { SubmitSection } from "@/components/widgets/challenge-dialog/submit-section";
+import { useIsMobile } from "@/hooks/use-mobile";
+import type { ChallengeView } from "@/models/challenge";
 import { useConfigStore } from "@/storages/config";
-import { cn } from "@/utils";
 import { getCategory } from "@/utils/category";
 import { parseRouteNumericId } from "@/utils/query";
+import { useReadingParams } from "../params";
 import { NoteSection } from "./_blocks/note-section";
 import { WriteupSection } from "./_blocks/writeup-section";
 import { Context } from "./context";
 
-function useChallengeQuery(challengeId: number | undefined) {
-  return useQuery({
+function ReadingPane({ challenge }: { challenge: ChallengeView }) {
+  const { t } = useTranslation();
+  const [{ display, writeup_view }, setReading] = useReadingParams();
+  const hasOfficial = challenge.has_writeup && !!challenge.writeup?.trim();
+  const official = display === "writeup" && writeup_view === "writeup";
+  const selected =
+    display !== "writeup"
+      ? "description"
+      : official && hasOfficial
+        ? "official"
+        : "notes";
+  useEffect(() => {
+    if (official && !hasOfficial)
+      void setReading({ writeup_view: null, note_id: null });
+  }, [official, hasOfficial, setReading]);
+
+  return (
+    <Tabs
+      className="min-h-0 flex-1 gap-4"
+      value={selected}
+      onValueChange={(value) =>
+        void setReading({
+          display: value === "description" ? null : "writeup",
+          writeup_view: value === "official" ? "writeup" : null,
+          note_id: null,
+        })
+      }
+    >
+      <TabsList fullWidth aria-label={challenge.title}>
+        <TabsTrigger value="description">
+          <BookOpenIcon className="@max-[22rem]/tabs:hidden" />
+          {t("challenge:_")}
+        </TabsTrigger>
+        {hasOfficial && (
+          <TabsTrigger value="official">
+            <LightbulbIcon className="fill-warning/20 text-warning" />
+            {t("common:writeup")}
+          </TabsTrigger>
+        )}
+        <TabsTrigger value="notes">
+          <NotepadTextIcon className="@max-[22rem]/tabs:hidden" />
+          {t("challenge:reading.public_notes")}
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="description" className="min-h-0">
+        <ScrollArea className="h-full overflow-hidden">
+          <Typography className="wrap-anywhere pr-3 pb-6">
+            <MarkdownRender src={challenge.description} />
+          </Typography>
+        </ScrollArea>
+      </TabsContent>
+      {hasOfficial && (
+        <TabsContent value="official" className="flex min-h-0 flex-col">
+          <WriteupSection />
+        </TabsContent>
+      )}
+      <TabsContent value="notes" className="flex min-h-0 flex-col">
+        <WriteupSection />
+      </TabsContent>
+    </Tabs>
+  );
+}
+
+export default function Index() {
+  const { t } = useTranslation();
+  const { config } = useConfigStore();
+  const { challenge_id } = useParams<{ challenge_id: string }>();
+  const challengeId = parseRouteNumericId(challenge_id);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const fromPlayground = location.state?.fromPlayground === true;
+  const reducedMotion = useReducedMotion();
+  const [showEditor, setShowEditor] = useState(false);
+  const mobile = useIsMobile();
+  const {
+    data: challenge,
+    isLoading,
+    refetch,
+  } = useQuery({
     queryKey: ["challenge", challengeId],
     queryFn: () => getChallenge({ id: challengeId! }),
     select: (response) => response.challenge,
     enabled: challengeId != null,
   });
-}
-
-export default function Index() {
-  const { config } = useConfigStore();
-  const { challenge_id } = useParams<{ challenge_id: string }>();
-  const location = useLocation();
-  const navigate = useNavigate();
-
-  const from = (location.state as { from?: string } | null)?.from;
-
-  const { data: challenge, isLoading } = useChallengeQuery(
-    parseRouteNumericId(challenge_id)
-  );
-
-  const category = useMemo(
-    () => getCategory(challenge?.category || 1),
-    [challenge?.category]
-  );
+  const category = getCategory(challenge?.category || 1);
   const CategoryIcon = category.icon!;
-
-  const [display, setDisplay] = useQueryState("display", {
-    defaultValue: "description",
-  });
-
-  const content =
-    display === "description" ? challenge?.description : challenge?.writeup;
-
-  const problemHeader = (
-    <div className={cn(["flex", "items-start", "justify-between", "gap-3"])}>
-      <div className={cn(["flex", "gap-3.5", "items-start", "flex-wrap"])}>
-        <Button
-          size={"sm"}
-          square
-          onClick={() => navigate(from || "/playground", { replace: true })}
-        >
-          <ChevronLeftIcon />
-        </Button>
-
-        <div
-          className={cn([
-            "flex items-center justify-center",
-            "size-10 rounded-badge",
-            "shadow-xs shrink-0",
-            "bg-(--badge-color)/10 text-(--badge-color)",
-          ])}
-          style={{ "--badge-color": category?.color } as React.CSSProperties}
-        >
-          <CategoryIcon className={cn(["size-5"])} />
-        </div>
-        <div className={cn(["flex", "flex-col", "gap-1", "pt-0.5"])}>
-          <h2 className={cn(["text-sm", "font-semibold"])}>
-            {challenge?.title || "-"}
-          </h2>
-          <span
-            className={cn(["text-xs", "text-muted-foreground/80", "uppercase"])}
-          >
-            {category?.name}
-          </span>
-        </div>
-      </div>
-      <Button
-        size={"sm"}
-        square
-        icon={
-          display === "description" ? <LightbulbIcon /> : <LightbulbOffIcon />
-        }
-        onClick={() =>
-          setDisplay((prev) =>
-            prev === "description" ? "writeup" : "description"
-          )
-        }
-      />
-    </div>
-  );
-
-  const problemBody = (
-    <div className={cn(["relative", "flex", "flex-col", "flex-1", "min-h-0"])}>
-      <LoadingOverlay loading={isLoading} />
-      {display === "description" ? (
-        <div className={cn(["flex-1", "min-h-0", "flex", "flex-col"])}>
-          <ScrollArea className={cn(["h-full", "min-h-0", "overflow-hidden"])}>
-            <div className={cn(["space-y-4", "pr-3", "pb-6"])}>
-              <Typography>
-                <MarkdownRender src={content} />
-              </Typography>
-            </div>
-          </ScrollArea>
-        </div>
-      ) : (
-        <WriteupSection />
-      )}
-    </div>
-  );
+  function back() {
+    // Tab changes replace this entry, so Back restores the original filtered list.
+    if (fromPlayground) void navigate(-1);
+    else void navigate("/playground", { replace: true });
+  }
 
   return (
     <>
-      <title>{`${challenge?.title} - ${config?.meta?.title}`}</title>
+      <title>{`${challenge?.title ?? t("challenge:playground")} - ${config?.meta?.title}`}</title>
       <Context.Provider value={{ challenge }}>
-        <div
-          className={cn([
-            "flex",
-            "flex-col",
-            "min-h-0",
-            "overflow-hidden",
-            "h-(--app-content-height)",
-          ])}
+        <ChallengeDialogContext.Provider
+          value={{ challenge, team: undefined, debug: false }}
         >
           <motion.div
-            className={cn([
-              "flex",
-              "flex-col",
-              "gap-4",
-              "p-4",
-              "md:p-6",
-              "min-h-0",
-              "flex-1",
-              "overflow-hidden",
-            ])}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
+            data-playground=""
+            className="flex h-(--app-content-height) min-h-0 min-w-0 flex-col overflow-hidden md:p-6"
+            initial={reducedMotion ? false : { y: 8 }}
+            animate={{ y: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
           >
-            <div className={cn(["md:hidden", "flex", "flex-1", "min-h-0"])}>
-              <div
-                className={cn([
-                  "flex",
-                  "flex-col",
-                  "w-full",
-                  "gap-4",
-                  "flex-1",
-                  "min-h-0",
-                ])}
-              >
-                {problemHeader}
-                <Separator />
-                {problemBody}
-              </div>
-            </div>
-
-            <ChallengeDialogContext.Provider
-              value={{ challenge, team: undefined, debug: false }}
+            <ResizablePanelGroup
+              orientation="horizontal"
+              disabled={mobile}
+              className="min-h-0 flex-1 overflow-hidden bg-card max-md:[&>[data-mobile-hidden]]:hidden! md:rounded-elevated md:border md:shadow-lg"
             >
-              <div
-                className={cn([
-                  "hidden",
-                  "md:flex",
-                  "flex-1",
-                  "min-h-0",
-                  "flex-col",
-                ])}
+              <ResizablePanel
+                defaultSize="48%"
+                minSize={mobile ? 0 : "19rem"}
+                data-mobile-hidden={showEditor || undefined}
               >
-                <ResizablePanelGroup
-                  orientation="horizontal"
-                  className={cn([
-                    "flex-1",
-                    "min-h-0",
-                    "rounded-elevated",
-                    "shadow-lg",
-                    "border",
-                    "bg-card",
-                    "overflow-hidden",
-                  ])}
-                >
-                  <ResizablePanel defaultSize={"30%"} minSize={"30%"}>
-                    <div
-                      className={cn(["flex", "flex-col", "h-full", "min-h-0"])}
+                <div className="relative flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-4">
+                  <header className="flex min-w-0 items-center gap-3">
+                    <Button
+                      size="sm"
+                      square
+                      className="shrink-0 px-0"
+                      aria-label={t("challenge:reading.back")}
+                      onClick={back}
+                      icon={<ChevronLeftIcon />}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className="flex size-10 shrink-0 items-center justify-center rounded-badge bg-(--badge-color)/10 text-(--badge-color)"
+                      style={
+                        {
+                          "--badge-color": category.color,
+                        } as React.CSSProperties
+                      }
                     >
-                      <div className={cn(["p-4", "space-y-3"])}>
-                        {problemHeader}
-                        <Separator />
-                      </div>
-                      <div
-                        className={cn([
-                          "flex-1",
-                          "min-h-0",
-                          "px-4",
-                          "pb-4",
-                          "flex",
-                          "flex-col",
-                          "gap-4",
-                        ])}
+                      <CategoryIcon className="size-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h1 className="line-clamp-2 wrap-anywhere text-base font-semibold">
+                        {challenge?.title}
+                      </h1>
+                      <p className="text-xs text-muted-foreground uppercase">
+                        {category.name}
+                      </p>
+                    </div>
+                    {challenge && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="shrink-0 md:hidden"
+                        onClick={() => setShowEditor(true)}
+                        icon={<NotebookPenIcon />}
                       >
-                        {problemBody}
-                        {!!challenge && (
-                          <>
-                            {challenge?.has_attachment && <AttachmentSection />}
-                            {challenge?.has_instance && <InstanceSection />}
-                            <div className={cn(["flex", "flex-col", "gap-3"])}>
-                              <Separator />
-                              <SubmitSection />
-                            </div>
-                          </>
-                        )}
+                        {t("common:note_editor.title")}
+                      </Button>
+                    )}
+                  </header>
+                  {challenge ? (
+                    <>
+                      <div className="flex min-h-64 flex-1 flex-col">
+                        <ReadingPane challenge={challenge} />
                       </div>
-                    </div>
-                  </ResizablePanel>
-                  <ResizableHandle withHandle />
-                  <ResizablePanel defaultSize={"45%"} minSize={"25%"}>
+                      {(challenge.has_attachment || challenge.has_instance) && (
+                        <div className="flex max-h-48 shrink-0 flex-col gap-3 overflow-y-auto">
+                          {challenge.has_attachment && <AttachmentSection />}
+                          {challenge.has_instance && <InstanceSection />}
+                        </div>
+                      )}
+                      <div className="flex shrink-0 flex-col gap-3">
+                        <Separator />
+                        <SubmitSection />
+                      </div>
+                    </>
+                  ) : isLoading ? (
+                    <LoadingOverlay loading />
+                  ) : (
                     <div
-                      className={cn(["flex", "flex-col", "h-full", "min-h-0"])}
+                      role="alert"
+                      className="m-auto flex flex-col items-center gap-3"
                     >
-                      <NoteSection key={challenge_id} />
+                      <span className="text-sm text-muted-foreground">
+                        {t("challenge:errors.not_found")}
+                      </span>
+                      {challengeId != null && (
+                        <Button
+                          variant="outline"
+                          icon={<RefreshCwIcon />}
+                          onClick={() => void refetch()}
+                        >
+                          {t("common:actions.refresh")}
+                        </Button>
+                      )}
                     </div>
-                  </ResizablePanel>
-                </ResizablePanelGroup>
-              </div>
-            </ChallengeDialogContext.Provider>
+                  )}
+                </div>
+              </ResizablePanel>
+              <ResizableHandle withHandle className="max-md:hidden" />
+              <ResizablePanel
+                defaultSize="52%"
+                minSize={mobile ? 0 : "19rem"}
+                data-mobile-hidden={!showEditor || undefined}
+              >
+                <div className="flex h-full min-h-0 flex-col">
+                  <div className="border-b p-2 md:hidden">
+                    <Button
+                      size="sm"
+                      className="max-w-full"
+                      onClick={() => setShowEditor(false)}
+                      icon={<ChevronLeftIcon />}
+                    >
+                      <span className="truncate">{challenge?.title}</span>
+                    </Button>
+                  </div>
+                  {challenge && <NoteSection key={challenge.id} />}
+                </div>
+              </ResizablePanel>
+            </ResizablePanelGroup>
           </motion.div>
-        </div>
+        </ChallengeDialogContext.Provider>
       </Context.Provider>
     </>
   );
