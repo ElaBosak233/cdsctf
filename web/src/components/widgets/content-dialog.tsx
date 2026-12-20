@@ -9,7 +9,6 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Typography } from "@/components/ui/typography";
-import { cn } from "@/utils";
 import { MarkdownRender } from "../ui/markdown-render";
 
 interface ContentDialogProps {
@@ -23,6 +22,7 @@ interface ContentDialogProps {
 export function ContentDialog({
   content,
   title,
+  triggerText,
   maxPreviewLength = 10,
   showPreview = true,
 }: ContentDialogProps) {
@@ -43,27 +43,22 @@ export function ContentDialog({
             <Button
               variant="ghost"
               size="sm"
-              className={showPreview ? "ml-2 h-8 px-2" : "h-8 w-8 p-0"}
-            >
-              <EyeIcon className="h-4 w-4" />
-            </Button>
+              square
+              className={showPreview ? "ml-2 size-8" : "size-8"}
+              icon={<EyeIcon />}
+              aria-label={triggerText || title}
+              title={triggerText || title}
+            />
           }
         />
         <DialogContent size="wide">
-          <Card
-            className={cn([
-              "w-full",
-              "max-w-2xl",
-              "p-5",
-              "min-h-64",
-              "flex",
-              "flex-col",
-              "gap-5",
-            ])}
-          >
-            <DialogHeader title={title} />
+          <Card className="flex min-h-[min(16rem,calc(100dvh-2rem))] min-w-0 flex-col gap-5 overflow-hidden rounded-elevated p-5 shadow-lg">
+            <DialogHeader
+              title={title}
+              titleClassName="line-clamp-2 wrap-anywhere"
+            />
             <DialogBody>
-              <Typography className="min-h-0 flex-1">
+              <Typography>
                 <MarkdownRender src={content} />
               </Typography>
             </DialogBody>

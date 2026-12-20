@@ -38,14 +38,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -268,7 +261,7 @@ function StatusCell({ row }: { row: Row<ChallengeDetail> }) {
       {row.original.has_writeup && (
         <Badge variant="outline" className="text-muted-foreground">
           <BookOpenCheckIcon />
-          {t("challenge:edit.writeup")}
+          {t("common:writeup")}
         </Badge>
       )}
     </div>
@@ -351,6 +344,7 @@ function ActionsCell({ row }: { row: Row<ChallengeDetail> }) {
   const challenge = row.original;
   const sharedStore = useSharedStore();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const deleteLabel = t("challenge:actions.delete._");
   const { optimisticPublic, togglePublic } = useRowContext()!;
 
   async function handleDelete() {
@@ -375,21 +369,14 @@ function ActionsCell({ row }: { row: Row<ChallengeDetail> }) {
         "[&>*]:shrink-0",
       ])}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="sm"
-              square
-              icon={<EditIcon />}
-              aria-label={t("challenge:edit._")}
-              render={<Link to={`/admin/challenges/${challenge.id}`} />}
-            />
-          }
-        />
-        <TooltipContent>{t("challenge:edit._")}</TooltipContent>
-      </Tooltip>
+      <Button
+        variant="ghost"
+        size="sm"
+        square
+        icon={<EditIcon />}
+        aria-label={t("challenge:edit._")}
+        render={<Link to={`/admin/challenges/${challenge.id}`} />}
+      />
 
       <DropdownMenu>
         <DropdownMenuTrigger
@@ -415,54 +402,30 @@ function ActionsCell({ row }: { row: Row<ChallengeDetail> }) {
             className="text-error"
           >
             <TrashIcon />
-            {t("challenge:actions.delete._")}
+            {deleteLabel}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <Card
-            className={cn([
-              "flex",
-              "w-full",
-              "max-w-xl",
-              "flex-col",
-              "overflow-hidden",
-              "rounded-elevated",
-              "shadow-lg",
-            ])}
-          >
-            <DialogHeader
-              className="p-5 pb-0"
-              icon={<TrashIcon />}
-              level="error"
-              title={t("challenge:actions.delete._")}
-            />
-            <DialogBody className="px-5 py-5">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                <Trans
-                  i18nKey="challenge:actions.delete.message"
-                  values={{ title: challenge.title }}
-                  components={{
-                    muted: <span className="text-muted-foreground" />,
-                  }}
-                />
-              </p>
-            </DialogBody>
-            <DialogFooter className="p-5 pt-0">
-              <Button
-                level="error"
-                variant="solid"
-                size="sm"
-                onClick={handleDelete}
-              >
-                {t("common:actions.confirm")}
-              </Button>
-            </DialogFooter>
-          </Card>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        icon={<TrashIcon />}
+        level="error"
+        title={deleteLabel}
+        confirmLabel={deleteLabel}
+        onConfirm={handleDelete}
+      >
+        <Trans
+          i18nKey="challenge:actions.delete.message"
+          values={{ title: challenge.title }}
+          components={{
+            muted: (
+              <span className="wrap-anywhere font-medium text-foreground" />
+            ),
+          }}
+        />
+      </ConfirmDialog>
     </div>
   );
 }

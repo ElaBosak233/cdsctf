@@ -52,7 +52,7 @@ const useFormField = () => {
   const { id } = itemContext;
 
   return {
-    id,
+    ...itemContext,
     name: fieldContext.name,
     formItemId: `${id}-form-item`,
     formDescriptionId: `${id}-form-item-description`,
@@ -63,6 +63,9 @@ const useFormField = () => {
 
 type FormItemContextValue = {
   id: string;
+  describedBy?: string;
+  setDescription: (element: HTMLParagraphElement | null) => void;
+  setMessage: (element: HTMLSpanElement | null) => void;
 };
 
 const FormItemContext = React.createContext<FormItemContextValue>(
@@ -71,9 +74,17 @@ const FormItemContext = React.createContext<FormItemContextValue>(
 
 function FormItem({ className, ...props }: React.ComponentProps<"div">) {
   const id = React.useId();
+  // Description and error content can mount independently, including after submit.
+  const [description, setDescription] =
+    React.useState<HTMLParagraphElement | null>(null);
+  const [message, setMessage] = React.useState<HTMLSpanElement | null>(null);
+  const describedBy =
+    [description?.id, message?.id].filter(Boolean).join(" ") || undefined;
 
   return (
-    <FormItemContext.Provider value={{ id }}>
+    <FormItemContext.Provider
+      value={{ id, describedBy, setDescription, setMessage }}
+    >
       <div
         data-slot="form-item"
         className={cn(["relative", "grid", "gap-1"], className)}
@@ -95,6 +106,14 @@ function FormLabel({
       data-error={!!error}
       className={cn(className)}
       htmlFor={formItemId}
+      onClick={(event) => {
+        // A contenteditable editor cannot be associated with a native label.
+        if (event.currentTarget.control) return;
+        document
+          .getElementById(formItemId)
+          ?.querySelector<HTMLElement>('[contenteditable="true"]')
+          ?.focus();
+      }}
       {...props}
     />
   );
@@ -105,8 +124,7 @@ function FormControl({
   render,
   ...props
 }: useRender.ComponentProps<"div">) {
-  const { error, formItemId, formDescriptionId, formMessageId } =
-    useFormField();
+  const { error, formItemId, describedBy } = useFormField();
 
   const child = React.isValidElement(children) ? children : undefined;
   return useRender({
@@ -115,9 +133,7 @@ function FormControl({
     props: {
       "data-slot": "form-control",
       id: formItemId,
-      "aria-describedby": !error
-        ? formDescriptionId
-        : `${formDescriptionId} ${formMessageId}`,
+      "aria-describedby": describedBy,
       "aria-invalid": !!error,
       ...props,
       children: child ? undefined : children,
@@ -126,10 +142,11 @@ function FormControl({
 }
 
 function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
-  const { formDescriptionId } = useFormField();
+  const { formDescriptionId, setDescription } = useFormField();
 
   return (
     <p
+      ref={setDescription}
       data-slot="form-description"
       id={formDescriptionId}
       className={cn("text-muted-foreground text-sm", className)}
@@ -139,7 +156,7 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
 }
 
 function FormMessage({ className, ...props }: React.ComponentProps<"span">) {
-  const { error, formMessageId } = useFormField();
+  const { error, formMessageId, setMessage } = useFormField();
   const body = error ? String(error?.message) : props.children;
 
   if (!body) {
@@ -148,10 +165,12 @@ function FormMessage({ className, ...props }: React.ComponentProps<"span">) {
 
   return (
     <span
+      ref={setMessage}
       data-slot="form-message"
+      role="alert"
       id={formMessageId}
       className={cn(
-        ["text-red-400", "text-sm", "absolute", "-top-1", "right-0"],
+        "block wrap-anywhere text-sm text-[color-mix(in_oklab,var(--error)_76%,var(--foreground))]",
         className
       )}
       {...props}

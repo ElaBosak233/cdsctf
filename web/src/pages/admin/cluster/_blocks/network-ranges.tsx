@@ -79,7 +79,7 @@ export function RangeEditor({
   };
   return (
     <div className="space-y-2">
-      <Label htmlFor={id} className="flex items-center gap-2">
+      <Label optional htmlFor={id} className="flex items-center gap-2">
         {exceptions ? (
           <ShieldMinusIcon className="size-4" />
         ) : (

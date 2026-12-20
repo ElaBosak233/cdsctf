@@ -235,7 +235,7 @@ function useColumns(): Array<ColumnDef<TeamView>> {
       ? [
           {
             id: "has_writeup",
-            header: t("team:has_writeup._"),
+            header: t("common:writeup"),
             cell: function WriteUpCell({ row }) {
               const has_writeup = row.original.has_writeup;
 
@@ -256,6 +256,7 @@ function useColumns(): Array<ColumnDef<TeamView>> {
                     size={"sm"}
                     variant={"ghost"}
                     square
+                    aria-label={t("team:write_up.actions.download._")}
                     disabled={!has_writeup || resolvedGameId == null}
                     render={
                       has_writeup ? (

@@ -63,9 +63,8 @@ forget:
       _: 邮箱
       message: 请输入邮箱
     code:
-      _: 验证码
+      _: 邮箱验证码
       message: 请输入验证码
-      request: 请求
     password:
       _: 新密码
       message: 请输入新密码
@@ -77,7 +76,6 @@ forget:
       _: 密码重置成功
       desc: 请登录
     not_found: 邮箱不存在
-    code_sent: 验证码已发送，请查收
 logout: 退出登录
 setting: 账号设置
 idp:

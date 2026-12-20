@@ -25,7 +25,11 @@ platform:
     progress: "上傳進度 {{percent}}%"
     success: 標誌更新成功。
     error: 標誌上傳失敗。
+    size_error: 請選擇不超過 3 MB 的圖片。
   logo_reset:
+    action: 還原預設標誌
+    title: 還原預設標誌？
+    description: 目前的自訂標誌將立即刪除，且無法復原。
     success: 標誌重設成功。
   form:
     meta:
@@ -58,7 +62,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: 郵件服務
+      _: 服務狀態
       description:
         enabled: 使用者透過郵件驗證碼驗證新增的電子郵件地址，也可透過郵件重設密碼。
         disabled: 電子郵件驗證和郵件密碼重設暫停使用。管理員可以直接授予基礎權限。
@@ -71,10 +75,10 @@ mailbox:
       _: TLS
     username:
       _: SMTP 使用者名稱
-      placeholder: SMTP 使用者名稱
+      placeholder: noreply@example.com
     password:
       _: 密碼
-      description: 選填。留空時沿用已儲存的密碼。
+      description: 留空時沿用已儲存的密碼。
     whitelist:
       _: "電子郵件網域白名單"
       description: "新增的電子郵件地址一律依此清單檢查。按 Enter 加入規則，也可每行一條批次貼上。使用 *.example.org 允許其子網域。清單為空時允許所有網域。"
@@ -116,7 +120,6 @@ auth:
   external: 第三方登入
   local: 本機帳號
   always_on: 登入始終開啟
-  configure: 服務設定
   enable_service: 啟用此驗證服務
   inactive: 服務已停用
   service_help: 停用後，此服務將無法用於登入、註冊或綁定帳號。
@@ -143,8 +146,6 @@ auth:
   mail_unavailable: 郵件服務已停用，使用者暫時只能聯絡管理員取得基礎權限。
   idp_mail_unavailable: 郵件服務已停用。僅使用認證服務已驗證的信箱才能自動取得基礎權限，其他使用者需聯絡管理員。
   grant_scope: 所有登入方式共用此規則。註冊或首次驗證信箱時套用當時的規則，儲存規則不會直接變更現有權限。
-  method_only: 僅修改此登入方式
-  unsaved: 有尚未儲存的變更
   grant_saved: 已儲存全站基礎權限規則。
   saved: 已儲存「{{name}}」的登入設定。
 idp:
@@ -153,7 +154,9 @@ idp:
     progress: "上傳進度 {{percent}}%"
     success: 頭像上傳成功。
     error: 頭像上傳失敗。
-    size_error: 頭像大小超過 5 MB 限制。
+    size_error:
+      title: 頭像過大
+      description: 請選擇不超過 5 MB 的圖片。
   avatar_delete:
     success: 頭像移除成功。
   form:

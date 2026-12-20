@@ -18,7 +18,6 @@ edit:
   checker: Checker
   attachment: Attachment
   instance: Instance
-  writeup: Write-up
 preview: Preview Challenge
 note: Note
 note_placeholder: Note your solution here...
@@ -132,7 +131,6 @@ form:
     "true": Yes
     "false": No
   writeup:
-    _: Write-up
     message: Please enter write-up
     placeholder: Once upon a time...
   instance:

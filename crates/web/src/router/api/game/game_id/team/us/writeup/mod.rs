@@ -12,7 +12,6 @@ use cds_db::{
     TeamView,
     sea_orm::{Set, Unchanged},
 };
-use cds_media::util::hash;
 use serde_json::json;
 use utoipa_axum::{
     router::{OpenApiRouter, UtoipaMethodRouterExt},
@@ -25,8 +24,23 @@ use crate::{
     middleware::auth::basic_operator,
     traits::{AppState, AuthPrincipal, WebError},
     util,
-    util::media::handle_multipart,
+    util::media::{WRITEUP_FILENAME, handle_multipart},
 };
+
+const MAX_WRITEUP_BYTES: usize = 50 * 1024 * 1024;
+// The request also contains the multipart headers and boundary.
+const WRITEUP_BODY_LIMIT: usize = MAX_WRITEUP_BYTES + 16 * 1024;
+
+async fn read_writeup(multipart: Multipart) -> Result<Vec<u8>, WebError> {
+    let data = handle_multipart(multipart, mime::PDF).await?;
+    if data.is_empty() {
+        return Err(WebError::BadRequest(json!("no_file")));
+    }
+    if data.len() > MAX_WRITEUP_BYTES {
+        return Err(WebError::BadRequest(json!("size_too_large")));
+    }
+    Ok(data)
+}
 
 /// Builds the Axum router fragment for this module.
 
@@ -36,7 +50,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
         .routes(
             routes!(save_team_write_up)
                 .with_state(state.clone())
-                .layer(DefaultBodyLimit::max(50 * 1024 * 1024 /* MB */)),
+                .layer(DefaultBodyLimit::max(WRITEUP_BODY_LIMIT)),
         )
 }
 
@@ -98,26 +112,75 @@ pub async fn save_team_write_up(
     let team = util::loader::prepare_self_team(&s.db.conn, game.id, operator.id).await?;
     let path = format!("games/{}/teams/{}/writeup", game.id, team.id);
 
-    let data = handle_multipart(multipart, mime::PDF).await?;
+    let data = read_writeup(multipart).await?;
 
-    s.media.delete_dir(path.clone()).await?;
-
-    let filename = format!("{}.pdf", hash(data.clone()));
-
+    // A single PUT replaces the previous object without a delete-before-write
+    // gap.
+    let previous = s.media.scan_dir(path.clone()).await?;
     s.media
-        .save(path, filename, data)
+        .save(path.clone(), WRITEUP_FILENAME.to_owned(), data)
         .await
         .map_err(|_| WebError::InternalServerError(json!("internal_server_error")))?;
 
-    let team = cds_db::team::update::<TeamView>(
-        &s.db.conn,
-        cds_db::team::ActiveModel {
-            id: Unchanged(team.id),
-            has_writeup: Set(true),
-            ..Default::default()
-        },
-    )
-    .await?;
+    let team = if team.has_writeup {
+        team
+    } else {
+        cds_db::team::update::<TeamView>(
+            &s.db.conn,
+            cds_db::team::ActiveModel {
+                id: Unchanged(team.id),
+                has_writeup: Set(true),
+                ..Default::default()
+            },
+        )
+        .await?
+    };
+
+    for (name, _) in previous {
+        if name != WRITEUP_FILENAME
+            && name.ends_with(".pdf")
+            && let Err(error) = s.media.delete(path.clone(), name).await
+        {
+            tracing::warn!(game_id, team_id = team.id, %error, "failed to remove legacy write-up");
+        }
+    }
 
     Ok(Json(TeamResponse::new(team, game.blacked_out)))
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::{
+        body::Body,
+        http::{Request, StatusCode},
+        routing::post,
+    };
+    use tower::ServiceExt;
+
+    use super::*;
+
+    #[tokio::test]
+    async fn writeup_limit_excludes_multipart_headers() {
+        let app = Router::new()
+            .route("/", post(read_writeup))
+            .layer(DefaultBodyLimit::max(WRITEUP_BODY_LIMIT));
+        for (size, expected) in [
+            (0, StatusCode::BAD_REQUEST),
+            (50 * 1024 * 1024, StatusCode::OK),
+            (50 * 1024 * 1024 + 1, StatusCode::BAD_REQUEST),
+        ] {
+            let mut body = Vec::with_capacity(size + 256);
+            body.extend_from_slice(
+                b"--test\r\nContent-Disposition: form-data; name=\"file\"; filename=\"writeup.pdf\"\r\nContent-Type: application/pdf\r\n\r\n",
+            );
+            body.resize(body.len() + size, 0);
+            body.extend_from_slice(b"\r\n--test--\r\n");
+            let request = Request::post("/")
+                .header("Content-Type", "multipart/form-data; boundary=test")
+                .body(Body::from(body))
+                .unwrap();
+            let response = app.clone().oneshot(request).await.unwrap();
+            assert_eq!(response.status(), expected);
+        }
+    }
 }

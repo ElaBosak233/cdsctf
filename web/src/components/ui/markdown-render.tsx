@@ -15,7 +15,7 @@ import remarkRehype from "remark-rehype";
 //     Options as RehypeAutolinkHeadingsOptions,
 // } from "rehype-autolink-headings";
 import "katex/dist/katex.min.css";
-import type React from "react";
+import { type ComponentProps, memo } from "react";
 import {
   type BundledLanguage,
   type BundledTheme,
@@ -31,8 +31,7 @@ import {
   CodeBlockTitle,
 } from "@/components/ui/code-block";
 
-interface MarkdownRenderProps
-  extends React.ComponentProps<typeof MarkdownHooks> {
+interface MarkdownRenderProps extends ComponentProps<typeof MarkdownHooks> {
   src?: string | null;
   anchors?: boolean;
   lineNumbers?: boolean | ((language?: string) => boolean);
@@ -71,7 +70,10 @@ async function createHighlighter(): Promise<
   });
 }
 
-function MarkdownRender(props: MarkdownRenderProps) {
+// A parent timer must not recreate the Markdown renderers and remount scrolled code blocks.
+const MarkdownRender = memo(function MarkdownRender(
+  props: MarkdownRenderProps
+) {
   const { lineNumbers, src, ...rest } = props;
 
   const components: MarkdownRenderProps["components"] = {
@@ -169,7 +171,7 @@ function MarkdownRender(props: MarkdownRenderProps) {
       {src}
     </MarkdownHooks>
   );
-}
+});
 
 function readLanguage(properties: Record<string, unknown> | undefined) {
   if (!properties) return undefined;

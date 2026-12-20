@@ -137,8 +137,8 @@ function LoginForm({ onAuthenticated }: { onAuthenticated?: () => void }) {
             name={"password"}
             render={({ field }) => (
               <FormItem>
-                <FormLabel className={cn(["flex", "items-end"])}>
-                  <span className={cn(["flex-1"])}>{t("user:password")}</span>
+                <div className="flex flex-wrap items-end justify-between gap-x-2 text-sm font-medium">
+                  <FormLabel>{t("user:password")}</FormLabel>
                   {configStore?.config?.email?.enabled && (
                     <Link
                       to={"/account/forget"}
@@ -154,7 +154,7 @@ function LoginForm({ onAuthenticated }: { onAuthenticated?: () => void }) {
                       <span>{t("account:forgot")}</span>
                     </Link>
                   )}
-                </FormLabel>
+                </div>
                 <Field>
                   <FieldIcon>
                     <LockIcon />

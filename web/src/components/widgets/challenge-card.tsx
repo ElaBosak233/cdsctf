@@ -61,27 +61,18 @@ function ChallengeCard(props: ChallengeCardProps) {
 
   return (
     <Card
+      interactive={!!rest.render}
       className={cn(
         [
           "w-full",
-          "text-left",
           "relative",
           "select-none",
           "p-5",
           "overflow-hidden",
-          "rounded-xl",
-          "hover:bg-card/40",
-          "dark:hover:bg-card/70",
-          "hover:border-foreground/20",
-          "shadow-sm",
-          "hover:shadow-md",
-          "transition-all",
-          "duration-200",
-          "cursor-pointer",
           isSolved &&
             "border-success/35 bg-[color-mix(in_oklab,var(--success)_4.5%,var(--card))] hover:border-success/55",
           isCheated &&
-            "border-error/35 bg-[color-mix(in_oklab,var(--error)_4.5%,var(--card))] hover:cursor-not-allowed hover:border-error/50",
+            "border-error/35 bg-[color-mix(in_oklab,var(--error)_4.5%,var(--card))]",
         ],
         className
       )}

@@ -14,23 +14,25 @@ function Title(props: TitleProps) {
   const { mode } = useContext(Context);
   const { currentGame } = useGameStore();
   const configStore = useConfigStore();
+  const logoHash = configStore.config?.logo_hash;
+  const logo = logoHash ? `/api/media?hash=${logoHash}` : "/logo.svg";
 
   const modeConfig = {
     game: {
       to: `/games/${currentGame?.id}`,
       src: currentGame?.icon_hash
         ? `/api/media?hash=${currentGame?.icon_hash}`
-        : "/api/configs/logo",
+        : logo,
       title: currentGame?.title,
     },
     admin: {
       to: "/admin/platform",
-      src: "/api/configs/logo",
+      src: logo,
       title: configStore?.config?.meta?.title,
     },
     default: {
       to: "/",
-      src: "/api/configs/logo",
+      src: logo,
       title: configStore?.config?.meta?.title,
     },
   };

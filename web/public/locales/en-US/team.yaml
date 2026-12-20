@@ -3,7 +3,6 @@ id: ID
 info: Info
 members: Members
 write_up:
-  _: Write-up
   submission:
     submitted_at: Submitted at
     submitted_at_empty: No submission time available
@@ -16,9 +15,11 @@ write_up:
       progress: "Upload progress {{percent}}%"
       success: Write-up uploaded successfully.
       error: Write-up upload failed.
-      hint: >-
-        Please export the Write-up as a PDF file and upload it. The file size
-        should not exceed 50 MB.
+      choose: Choose a PDF or drop it here
+      hint: "One PDF file, up to {{sizeLimit}}."
+      invalid: "Select one valid PDF file up to {{sizeLimit}}."
+      remove: Remove selected file
+      replace: Replace submitted write-up
     download:
       _: Download Write-up
 name: Name
@@ -41,7 +42,6 @@ state:
   passed: Approved
   state_wrapper: "({{state}})"
 has_writeup:
-  _: Write-up
   "true": Submitted
   "false": Not Submitted
 search:
@@ -77,12 +77,8 @@ actions:
     success: Ready successfully.
     description: "{{name}} is about to take the stage!"
     title: Final Confirmation
-    message: >-
-      Your next operation will set the team status to pending review. At that
-      time, you will not be able to perform any operations that affect the team
-      status, such as adding new members, leaving members, or withdrawing from
-      the competition.
-    of_course: We are really ready!
+    message: After you confirm, you can no longer add or remove team members or withdraw from the game.
+    of_course: Confirm participation
   create:
     success: "Team {{name}} created successfully."
   join:

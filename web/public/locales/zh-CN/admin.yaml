@@ -25,7 +25,11 @@ platform:
     progress: "上传进度 {{percent}}%"
     success: 标志更新成功。
     error: 标志上传失败。
+    size_error: 请选择不超过 3 MB 的图片。
   logo_reset:
+    action: 恢复默认标志
+    title: 恢复默认标志？
+    description: 当前的自定义标志将立即删除，且无法恢复。
     success: 标志重置成功。
   form:
     meta:
@@ -47,7 +51,7 @@ platform:
       _: 更新平台设置
       success: 平台设置更新成功。
 mailbox:
-  _: 邮箱
+  _: 邮件服务
   enabled:
     "true": 启用
     "false": 停用
@@ -58,7 +62,7 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: 邮件服务
+      _: 服务状态
       description:
         enabled: 用户通过邮件验证码验证新增邮箱，并可通过邮件找回密码。
         disabled: 邮箱验证和邮件找回密码暂停使用。管理员可以直接授予基础权限。
@@ -70,19 +74,19 @@ mailbox:
     tls:
       _: TLS
     username:
-      _: 用户名
-      placeholder: 邮箱用户名
+      _: SMTP 用户名
+      placeholder: noreply@example.com
     password:
       _: 密码
-      description: 选填。留空时沿用已保存的密码。
+      description: 留空时沿用已保存的密码。
     whitelist:
       _: "邮箱域名白名单"
       description: "新增邮箱始终按此列表校验。按回车添加规则，也可按每行一条批量粘贴。用 *.example.org 允许其子域名。列表为空时允许所有域名。"
       invalid: "请输入有效的域名。仅允许在子域名规则开头使用 *.。"
   actions:
     update:
-      _: 更新邮箱设置
-      success: 邮箱设置更新成功。
+      _: 更新邮件服务设置
+      success: 邮件服务设置更新成功。
 captcha:
   _: 人机验证
   provider:
@@ -116,7 +120,6 @@ auth:
   external: 第三方登录
   local: 本地账号
   always_on: 登录始终开启
-  configure: 服务配置
   enable_service: 启用此认证服务
   inactive: 服务已停用
   service_help: 停用后，此服务将无法用于登录、注册或绑定账号。
@@ -143,8 +146,6 @@ auth:
   mail_unavailable: 邮件服务已停用，用户暂时只能联系管理员获取基础权限。
   idp_mail_unavailable: 邮件服务已停用。仅使用认证服务已验证的邮箱才能自动获得基础权限，其他用户需联系管理员。
   grant_scope: 所有登录方式共用此规则。注册或首次验证邮箱时按当时的规则处理，保存规则不会直接更改已有权限。
-  method_only: 仅修改此登录方式
-  unsaved: 有未保存的更改
   grant_saved: 已保存全站基础权限规则。
   saved: 已保存「{{name}}」的登录设置。
 idp:

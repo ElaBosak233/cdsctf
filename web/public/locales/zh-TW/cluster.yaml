@@ -109,6 +109,5 @@ network:
   exceptions_added: 新增內建網段例外
   exceptions_removed: 撤銷內建網段例外
   widen: 這些變更可能擴大現有連網實例的存取範圍。請確認未放行管理網路或雲端中繼資料服務。
-  discard: 捨棄變更
   saved: 已儲存網路原則。
   revision_conflict: 其他管理員已修改原則。請捨棄本機變更，確認最新版本後再編輯。

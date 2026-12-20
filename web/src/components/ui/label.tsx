@@ -1,11 +1,24 @@
 import type * as React from "react";
 
+import { useTranslation } from "react-i18next";
 import { cn } from "@/utils";
 
-type LabelProps = React.ComponentProps<"label">;
+type LabelProps = React.ComponentProps<"label"> & { optional?: boolean };
+
+function OptionalMark() {
+  const { t } = useTranslation();
+  return (
+    <span
+      data-slot="optional-mark"
+      className="whitespace-nowrap text-xs font-normal text-muted-foreground"
+    >
+      {t("common:form.optional")}
+    </span>
+  );
+}
 
 function Label(props: LabelProps) {
-  const { className, ...rest } = props;
+  const { className, optional, children, ...rest } = props;
 
   return (
     // biome-ignore lint/a11y/noLabelWithoutControl: The reusable component receives its association through htmlFor.
@@ -24,8 +37,11 @@ function Label(props: LabelProps) {
         className
       )}
       {...rest}
-    />
+    >
+      {children}
+      {optional && <OptionalMark />}
+    </label>
   );
 }
 
-export { Label };
+export { Label, OptionalMark };

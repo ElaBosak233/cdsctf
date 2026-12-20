@@ -3,13 +3,18 @@ import {
   BellIcon,
   CheckCheckIcon,
   MegaphoneIcon,
-  XIcon,
 } from "lucide-react";
-import { type CSSProperties, useMemo, useState } from "react";
+import { type CSSProperties, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogCloseButton,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { MarkdownRender } from "@/components/ui/markdown-render";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -126,6 +131,7 @@ function NoticeCard({
 }: NoticeCardProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   const [selectedNoticeId, setSelectedNoticeId] = useState<number>();
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
 
@@ -220,29 +226,29 @@ function NoticeCard({
         </TooltipContent>
       </Tooltip>
 
-      <DialogContent
-        size="preview"
-        className="max-w-5xl"
-        slotProps={{ title: { children: t("game:notice.board") } }}
-      >
-        <Card className="flex h-[min(72vh,640px)] min-h-104 w-full flex-col overflow-hidden rounded-elevated shadow-lg">
+      <DialogContent size="preview" initialFocus={titleRef}>
+        <Card className="flex h-[min(72dvh,640px)] min-h-[min(26rem,calc(100dvh-2rem))] w-full min-w-0 flex-col overflow-hidden rounded-elevated shadow-lg">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-3.5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b px-3 py-3.5 sm:px-5">
             <div className="flex min-w-0 items-center gap-2.5">
               <BellIcon
                 className="size-4 shrink-0 text-primary"
                 aria-hidden="true"
               />
-              <h2 className="truncate text-sm font-semibold">
+              <DialogTitle
+                ref={titleRef}
+                tabIndex={-1}
+                className="truncate text-sm font-semibold outline-hidden"
+              >
                 {t("game:notice.board")}
-              </h2>
+              </DialogTitle>
               {notices.length > 0 && (
-                <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground tabular-nums">
+                <span className="hidden rounded-full bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground tabular-nums sm:inline-flex">
                   {notices.length}
                 </span>
               )}
               {unreadCount > 0 && (
-                <span className="rounded-full bg-warning/15 px-2 py-0.5 font-mono text-xs font-medium text-warning tabular-nums">
+                <span className="shrink-0 rounded-full bg-warning/15 px-2 py-0.5 font-mono text-xs font-medium text-warning tabular-nums">
                   {t("game:notice.unread_count", { count: unreadCount })}
                 </span>
               )}
@@ -254,21 +260,17 @@ function NoticeCard({
                   size="sm"
                   variant="ghost"
                   icon={<CheckCheckIcon />}
-                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  className="h-8 gap-1.5 px-2 text-xs sm:px-2.5"
+                  aria-label={t("game:notice.mark_all_read")}
+                  title={t("game:notice.mark_all_read")}
                   onClick={onMarkAllRead}
                 >
-                  {t("game:notice.mark_all_read")}
+                  <span className="hidden sm:inline">
+                    {t("game:notice.mark_all_read")}
+                  </span>
                 </Button>
               )}
-              <Button
-                size="sm"
-                square
-                variant="ghost"
-                className="size-8"
-                icon={<XIcon />}
-                aria-label={t("common:actions.close")}
-                onClick={() => handleOpenChange(false)}
-              />
+              <DialogCloseButton />
             </div>
           </div>
 
@@ -365,7 +367,10 @@ function NoticeCard({
                 )}
               >
                 {selectedNotice ? (
-                  <>
+                  <ScrollArea
+                    key={selectedNotice.id}
+                    className="min-h-0 flex-1"
+                  >
                     <div className="flex shrink-0 items-center gap-3 border-b border-border/70 px-5 py-4 sm:px-6">
                       <Button
                         className="size-8 shrink-0 md:hidden"
@@ -373,7 +378,7 @@ function NoticeCard({
                         square
                         variant="ghost"
                         icon={<ArrowLeftIcon />}
-                        aria-label={t("common:actions.cancel")}
+                        aria-label={t("game:notice.back_to_list")}
                         onClick={() => setMobileShowDetail(false)}
                       />
                       <NoticeTypeIcon
@@ -382,7 +387,7 @@ function NoticeCard({
                         className="size-9"
                       />
                       <div className="flex min-w-0 flex-1 flex-col gap-2">
-                        <h3 className="min-w-0 text-base font-semibold leading-snug text-foreground">
+                        <h3 className="min-w-0 wrap-anywhere text-base font-semibold leading-snug text-foreground">
                           {selectedNotice.title}
                         </h3>
 
@@ -420,14 +425,12 @@ function NoticeCard({
                       </div>
                     </div>
 
-                    <ScrollArea className="min-h-0 flex-1">
-                      <div className="px-5 py-5 sm:px-6">
-                        <Typography>
-                          <MarkdownRender src={selectedNotice.content} />
-                        </Typography>
-                      </div>
-                    </ScrollArea>
-                  </>
+                    <div className="px-5 py-5 sm:px-6">
+                      <Typography>
+                        <MarkdownRender src={selectedNotice.content} />
+                      </Typography>
+                    </div>
+                  </ScrollArea>
                 ) : (
                   <div className="flex flex-1 items-center justify-center text-sm text-muted-foreground">
                     {t("game:notice.select_prompt")}

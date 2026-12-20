@@ -15,6 +15,7 @@ empty: 提出はまだありません。
 cheated: この課題には不正行為の記録があるため、提出できません。
 actions:
   _: 操作
+  debug_submit: デバッグ送信
   submit: 提出
   mark_cheat: チートとしてマーク
   mark_incorrect: 不正解としてマーク

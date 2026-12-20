@@ -5,26 +5,71 @@ loading: 読み込み中
 filter: 絞り込み
 all: すべて
 exit: 終了
+navigation: ナビゲーション
+writeup: 解答レポート
+form:
+  optional: "（任意）"
+  unsaved: 未保存の変更があります
+  saving: 保存中…
+  conflict: サーバー上の内容が更新されました。変更を破棄すると最新の内容が読み込まれます。
+image:
+  upload: "{{label}}をアップロード"
+  replace: "{{label}}を変更"
+  delete: "{{label}}を削除"
+  delete_title: "{{label}}を削除しますか？"
+  delete_description: 削除はすぐに反映されます。フォームの変更を破棄しても画像は元に戻せません。
+  invalid: PNG、JPEG、WebP のいずれかの画像を1枚選択してください。
+validation:
+  required: この項目を入力してください。
+dialog:
+  unsaved: 未保存
+  discard_title: 未保存の変更を破棄しますか？
+  discard_message: 破棄した変更は元に戻せません。
 pagination:
   _: ページネーション
   items: 件
 actions:
+  upload: アップロード
+  replace: 変更
+  preview: プレビュー
   add: 追加
   save: 保存
   cancel: キャンセル
+  keep_editing: 編集を続ける
+  discard: 変更を破棄
   confirm: 確認
   delete: 削除
   edit: 編集
   refresh: 更新
+  clear_datetime: 日時をクリア
+  toggle_options: 選択肢を開閉
+  clear_selection: 選択をクリア
   clear_cache: キャッシュをクリア
   close: 閉じる
 tooltip:
   copy: クリップボードにコピー
+editor:
+  toolbar:
+    heading: 見出し
+    bold: 太字
+    italic: 斜体
+    list: 箇条書き
+    ordered-list: 番号付きリスト
+    code: インラインコード
+    image: 画像を挿入
+  image_upload:
+    progress: "画像をアップロード中（{{percent}}%）"
+    error: 画像のアップロードに失敗しました
+    size_error:
+      title: 画像が大きすぎます
+      description: 10 MB 以下の画像を選択してください。
 email_allowed_domains: "利用できるメールドメインは {{domains}} です。"
 errors:
   email_domain_not_allowed: "このメールドメインは使用できません。許可されているドメインのアドレスを入力してください。"
   invalid_email: "有効なメールアドレスを入力してください。"
-  default: エラーが発生しました
+  default:
+    title: リクエストを処理できませんでした
+    description: もう一度お試しください。問題が解決しない場合は管理者にお問い合わせください。
   unexpected: エラーが発生しました
   network: ネットワークエラー
   service_unavailable: サービスを利用できません

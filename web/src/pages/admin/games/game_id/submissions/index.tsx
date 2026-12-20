@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/combobox";
 import { Field, FieldIcon } from "@/components/ui/field";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { Pagination } from "@/components/ui/pagination";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -360,37 +361,18 @@ export default function Index() {
         "xl:h-(--app-content-height)",
       ])}
     >
-      <div
-        className={cn([
-          "flex",
-          "justify-between",
-          "items-center",
-          "shrink-0",
-          "gap-6",
-        ])}
-      >
-        <h1
-          className={cn([
-            "text-2xl",
-            "font-bold",
-            "flex",
-            "gap-2",
-            "items-center",
-          ])}
-        >
-          <FlagIcon />
-          {t("submission:_")}
-        </h1>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:gap-5">
+        <PageTitle icon={<FlagIcon />}>{t("submission:_")}</PageTitle>
         <div
           className={cn([
             "flex",
-            "flex-1",
+            "flex-1 min-w-0 flex-wrap basis-80",
             "justify-center",
             "items-center",
             "gap-3",
           ])}
         >
-          <Field size={"sm"} className={cn(["flex-1"])}>
+          <Field size={"sm"} className="min-w-0 flex-1 basis-40">
             <FieldIcon>
               <HashIcon />
             </FieldIcon>
@@ -406,7 +388,7 @@ export default function Index() {
               }}
             />
           </Field>
-          <Field size={"sm"} className={cn(["min-w-48", "flex-1"])}>
+          <Field size={"sm"} className="min-w-0 flex-1 basis-40">
             <FieldIcon>
               <UsersRoundIcon />
             </FieldIcon>
@@ -468,7 +450,7 @@ export default function Index() {
               </ComboboxContent>
             </Combobox>
           </Field>
-          <Field size={"sm"} className={cn(["min-w-48", "flex-1"])}>
+          <Field size={"sm"} className="min-w-0 flex-1 basis-40">
             <FieldIcon>
               <LibraryIcon />
             </FieldIcon>
@@ -532,7 +514,7 @@ export default function Index() {
               </ComboboxContent>
             </Combobox>
           </Field>
-          <Field size={"sm"} className={cn(["min-w-48", "flex-1"])}>
+          <Field size={"sm"} className="min-w-0 flex-1 basis-40">
             <FieldIcon>
               <UserRoundIcon />
             </FieldIcon>
@@ -596,7 +578,7 @@ export default function Index() {
               </ComboboxContent>
             </Combobox>
           </Field>
-          <Field size={"sm"} className={cn(["min-w-44", "flex-1"])}>
+          <Field size={"sm"} className="min-w-0 flex-1 basis-40">
             <FieldIcon>
               <ListOrderedIcon />
             </FieldIcon>

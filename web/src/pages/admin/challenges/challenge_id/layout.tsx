@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import {
   ContainerIcon,
   FolderIcon,
@@ -15,36 +15,42 @@ import { getChallenge } from "@/api/management/challenges/challenge_id";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
+import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import { Sidebar } from "@/components/ui/sidebar";
 import { ChallengeDialog } from "@/components/widgets/challenge-dialog";
+import { useSharedRefresh } from "@/hooks/use-refresh";
 import { useConfigStore } from "@/storages/config";
-import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { parseRouteNumericId } from "@/utils/query";
-import { Context } from "./context";
+import { Context, challengeKey } from "./context";
 
 export default function Layout() {
   const { t } = useTranslation();
 
   const location = useLocation();
   const pathname = location.pathname;
-  const sharedStore = useSharedStore();
   const configStore = useConfigStore();
   const { challenge_id } = useParams<{ challenge_id: string }>();
   const challengeId = parseRouteNumericId(challenge_id);
 
-  const { data: challenge } = useQuery({
-    queryKey: ["admin", "challenge", challengeId, sharedStore.refresh],
+  const {
+    data: challenge,
+    isPending,
+    refetch,
+  } = useQuery({
+    queryKey: challengeKey(challengeId),
     queryFn: async () => {
       const res = await getChallenge({
         id: challengeId!,
       });
       return res.challenge;
     },
-    placeholderData: keepPreviousData,
     enabled: challengeId != null,
   });
+
+  useSharedRefresh(refetch, challengeId != null);
 
   const options = useMemo(() => {
     return [
@@ -72,7 +78,7 @@ export default function Layout() {
       },
       {
         link: `/admin/challenges/${challenge_id}/writeup`,
-        name: t("challenge:edit.writeup"),
+        name: t("common:writeup"),
         icon: <PencilLineIcon />,
         disabled: !challenge?.has_writeup,
       },
@@ -81,7 +87,7 @@ export default function Layout() {
 
   return (
     <>
-      <title>{`${challenge?.title} - ${configStore?.config?.meta?.title}`}</title>
+      <title>{`${challenge?.title ?? t("challenge:edit._")} - ${configStore?.config?.meta?.title}`}</title>
       <Context.Provider value={{ challenge }}>
         <div
           className={cn([
@@ -114,7 +120,12 @@ export default function Layout() {
             <Dialog>
               <DialogTrigger
                 render={
-                  <Button variant="ghost" size="sm" className="shrink-0">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0"
+                    disabled={!challenge}
+                  >
                     <PlayIcon className="size-4" />
                     {t("challenge:preview")}
                   </Button>
@@ -150,20 +161,14 @@ export default function Layout() {
               "xl:mx-0",
             ])}
           >
-            <div
-              className={cn([
-                "flex",
-                "items-center",
-                "gap-2",
-                "px-2",
-                "text-sm",
-                "font-medium",
-                "text-muted-foreground",
-              ])}
+            <PageTitle
+              as="h2"
+              compact
+              className="shrink-0"
+              icon={<LibraryIcon />}
             >
-              <LibraryIcon className="size-4" />
               {t("challenge:edit._")}
-            </div>
+            </PageTitle>
             <nav className={cn(["flex", "flex-col", "gap-1", "flex-1"])}>
               {options?.map((option) => {
                 const Comp = option?.disabled ? Button : Link;
@@ -187,6 +192,7 @@ export default function Layout() {
                   render={
                     <Button
                       icon={<PlayIcon className="size-4" />}
+                      disabled={!challenge}
                       variant="ghost"
                       className={cn([
                         "justify-start",
@@ -219,7 +225,32 @@ export default function Layout() {
               "xl:rounded-l-none",
             ])}
           >
-            <Outlet />
+            {challenge ? (
+              <Outlet key={challenge.id} />
+            ) : isPending && challengeId != null ? (
+              <div className="relative min-h-32 flex-1" aria-busy="true">
+                <LoadingOverlay loading />
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p role="alert" className="text-sm text-error">
+                  {t(
+                    challengeId == null
+                      ? "challenge:errors.not_found"
+                      : "common:errors.default.title"
+                  )}
+                </p>
+                {challengeId != null && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void refetch()}
+                  >
+                    {t("common:actions.refresh")}
+                  </Button>
+                )}
+              </div>
+            )}
           </Card>
         </div>
       </Context.Provider>

@@ -26,7 +26,9 @@ settings:
     progress: "上傳進度 {{percent}}%"
     success: 頭像上傳成功。
     error: 頭像上傳失敗。
-    size_error: 頭像大小超過 5 MB 限制。
+    size_error:
+      title: 頭像過大
+      description: 請選擇不超過 5 MB 的圖片。
   avatar_delete_success: 頭像刪除成功。
 personal_access_tokens:
   _: 個人存取令牌

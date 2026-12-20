@@ -5,7 +5,6 @@ import {
   MailPlusIcon,
   ShieldCheckIcon,
 } from "lucide-react";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -13,7 +12,12 @@ import { z } from "zod";
 import { addEmail } from "@/api/management/users/user_id/emails";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -43,8 +47,6 @@ export function CreateEmailDialog(props: CreateEmailDialogProps) {
     t("user:emails.form.email.message")
   );
 
-  const [loading, setLoading] = useState(false);
-
   const formSchema = z.object({
     email: emailValidation.schema,
     verified: z.boolean(),
@@ -60,7 +62,6 @@ export function CreateEmailDialog(props: CreateEmailDialogProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setLoading(true);
     try {
       await addEmail({
         user_id: userId,
@@ -73,105 +74,101 @@ export function CreateEmailDialog(props: CreateEmailDialogProps) {
       );
       onSuccess();
       onClose();
-      form.reset({
-        email: "",
-        verified: false,
-      });
     } catch (error) {
       if (emailValidation.handleServerError(error, form.setError)) return;
       await notifyApiError(error);
-    } finally {
-      setLoading(false);
     }
   }
 
   return (
-    <Card className={cn(["w-full", "max-w-xl", "flex", "flex-col"])}>
+    <Card className="flex min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-elevated shadow-lg">
       <DialogHeader
-        className="px-6 pt-6"
+        className="p-5 pb-0"
         icon={<MailPlusIcon />}
         title={t("user:emails.actions.create._")}
       />
-      <DialogBody className="p-6 pt-4">
+      <DialogBody className="p-5 pt-4">
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             autoComplete={"off"}
-            className={cn(["flex", "flex-col", "gap-6"])}
+            className="flex min-h-0 flex-1 flex-col gap-5"
           >
-            <FormField
-              control={form.control}
-              name={"email"}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("user:emails.form.email._")}</FormLabel>
-                  <Field>
-                    <FieldIcon>
-                      <MailIcon />
-                    </FieldIcon>
+            <DialogFormFields>
+              <FormField
+                control={form.control}
+                name={"email"}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("user:emails.form.email._")}</FormLabel>
+                    <Field size="sm">
+                      <FieldIcon>
+                        <MailIcon />
+                      </FieldIcon>
+                      <FormControl>
+                        <TextField
+                          {...field}
+                          placeholder={t("user:emails.form.email.placeholder")}
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                    </Field>
+                    <EmailDomainHint whitelist={emailValidation.whitelist} />
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name={"verified"}
+                render={({ field }) => (
+                  <FormItem
+                    className={cn([
+                      "flex",
+                      "flex-row",
+                      "items-center",
+                      "justify-between",
+                      "rounded-lg",
+                      "border",
+                      "p-4",
+                    ])}
+                  >
+                    <div className={cn(["space-y-1"])}>
+                      <FormLabel
+                        className={cn(["flex", "items-center", "gap-2"])}
+                      >
+                        <ShieldCheckIcon className={cn(["size-4"])} />
+                        {t("user:emails.form.verified._")}
+                      </FormLabel>
+                      <p className={cn(["text-muted-foreground", "text-sm"])}>
+                        {t("user:emails.form.verified.message")}
+                      </p>
+                    </div>
                     <FormControl>
-                      <TextField
-                        {...field}
-                        placeholder={t("user:emails.form.email.placeholder")}
-                        value={field.value || ""}
-                        onChange={field.onChange}
+                      <Switch
+                        checked={field.value}
+                        onCheckedChange={(checked) => field.onChange(!!checked)}
                       />
                     </FormControl>
-                  </Field>
-                  <EmailDomainHint whitelist={emailValidation.whitelist} />
-                  <FormMessage className="static block" />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name={"verified"}
-              render={({ field }) => (
-                <FormItem
-                  className={cn([
-                    "flex",
-                    "flex-row",
-                    "items-center",
-                    "justify-between",
-                    "rounded-lg",
-                    "border",
-                    "p-4",
-                  ])}
-                >
-                  <div className={cn(["space-y-1"])}>
-                    <FormLabel
-                      className={cn(["flex", "items-center", "gap-2"])}
-                    >
-                      <ShieldCheckIcon className={cn(["size-4"])} />
-                      {t("user:emails.form.verified._")}
-                    </FormLabel>
-                    <p className={cn(["text-muted-foreground", "text-sm"])}>
-                      {t("user:emails.form.verified.message")}
-                    </p>
-                  </div>
-                  <FormControl>
-                    <Switch
-                      checked={field.value}
-                      onCheckedChange={(checked) => field.onChange(!!checked)}
-                    />
-                  </FormControl>
-                </FormItem>
-              )}
-            />
-
-            <DialogFooter>
+                  </FormItem>
+                )}
+              />
+            </DialogFormFields>
+            <DialogFormFooter
+              dirty={form.formState.isDirty}
+              pending={form.formState.isSubmitting}
+            >
               <Button
-                type={"submit"}
-                variant={"solid"}
+                type="submit"
+                variant="solid"
                 icon={<CheckIcon />}
-                size={"lg"}
-                loading={loading}
-                level={"success"}
+                loading={form.formState.isSubmitting}
               >
-                {t("common:actions.confirm")}
+                {t("user:emails.actions.create._")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </form>
         </Form>
       </DialogBody>

@@ -2,8 +2,11 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarIcon,
+  CalendarPlusIcon,
   CheckIcon,
   ClipboardIcon,
+  ClockIcon,
+  HistoryIcon,
   KeyRoundIcon,
   PlusIcon,
   ShieldCheckIcon,
@@ -26,7 +29,8 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogFooter,
+  DialogFormFields,
+  DialogFormFooter,
   DialogHeader,
 } from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
@@ -47,13 +51,9 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { Captcha, type CaptchaRef } from "@/components/widgets/captcha";
 import { useConfigStore } from "@/storages/config";
 import { cn } from "@/utils";
@@ -73,8 +73,9 @@ function formatDate(value: string) {
 export default function Index() {
   const { t } = useTranslation();
   const configStore = useConfigStore();
+  const captchaProvider = configStore.config?.captcha?.provider;
+  const requiresCaptcha = !!captchaProvider && captchaProvider !== "none";
   const queryClient = useQueryClient();
-  const [loading, setLoading] = useState(false);
   const [revoking, setRevoking] = useState<number | null>(null);
   const [createdToken, setCreatedToken] = useState<string | null>(null);
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
@@ -87,10 +88,17 @@ export default function Index() {
     expiresAt: z.date(),
     captcha: z
       .object({
-        id: z.string(),
-        content: z.string(),
+        id: z.string().optional(),
+        content: z.string().optional(),
       })
-      .nullish(),
+      .nullish()
+      .refine(
+        (answer) =>
+          !requiresCaptcha ||
+          (!!answer?.content &&
+            (captchaProvider === "turnstile" || !!answer.id)),
+        t("account:errors.captcha_invalid.title")
+      ),
   });
 
   const form = useForm<z.infer<typeof formSchema>>({
@@ -116,7 +124,6 @@ export default function Index() {
     [tokens]
   );
   async function handleCreate(values: z.infer<typeof formSchema>) {
-    setLoading(true);
     try {
       const response = await createPersonalAccessToken({
         name: values.name.trim(),
@@ -124,7 +131,6 @@ export default function Index() {
         captcha: values.captcha,
       });
       setCreatedToken(response.token);
-      form.reset({ name: "", expiresAt: defaultExpiry(), captcha: null });
       setCreateDialogOpen(false);
       await queryClient.invalidateQueries({
         queryKey: ["account", "personal-access-tokens"],
@@ -135,8 +141,6 @@ export default function Index() {
         title: t("user:personal_access_tokens.create.error"),
       });
       captchaRef.current?.refresh();
-    } finally {
-      setLoading(false);
     }
   }
 
@@ -180,31 +184,27 @@ export default function Index() {
           "min-w-0",
         ])}
       >
-        <div className={cn(["flex", "justify-between", "items-center"])}>
-          <div className={cn(["flex", "items-center", "gap-3"])}>
-            <div
-              className={cn([
-                "flex items-center justify-center",
-                "size-10 rounded-badge",
-                "bg-primary/10",
-                "shrink-0",
-              ])}
-            >
-              <KeyRoundIcon className={cn(["size-5"])} />
-            </div>
-            <div className={cn(["min-w-0"])}>
-              <h2 className={cn(["text-base", "font-semibold"])}>
-                {t("user:settings.personal_access_tokens")}
-              </h2>
-              <p className={cn(["text-sm", "text-muted-foreground"])}>
-                {t("user:personal_access_tokens.description")}
-              </p>
-            </div>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <PageTitle
+            className="flex-1 basis-64"
+            as="h2"
+            icon={<KeyRoundIcon />}
+            description={t("user:personal_access_tokens.description")}
+          >
+            {t("user:settings.personal_access_tokens")}
+          </PageTitle>
           <Button
-            variant={"solid"}
+            variant="solid"
+            className="h-auto min-h-10 max-w-full whitespace-normal"
             icon={<PlusIcon />}
-            onClick={() => setCreateDialogOpen(true)}
+            onClick={() => {
+              form.reset({
+                name: "",
+                expiresAt: defaultExpiry(),
+                captcha: null,
+              });
+              setCreateDialogOpen(true);
+            }}
           >
             {t("user:personal_access_tokens.create._")}
           </Button>
@@ -282,26 +282,31 @@ export default function Index() {
                   <Item className={cn(["bg-card", "text-card-foreground"])}>
                     <ItemContent className="gap-1">
                       <ItemTitle>{token.name}</ItemTitle>
-                      <ItemDescription
-                        className={cn([
-                          "flex",
-                          "flex-wrap",
-                          "gap-x-3",
-                          "gap-y-1",
-                        ])}
-                      >
-                        <span>
+                      <ItemDescription className="line-clamp-none flex flex-wrap gap-x-4 gap-y-1">
+                        <span className="inline-flex items-center gap-1.5">
+                          <CalendarPlusIcon
+                            aria-hidden="true"
+                            className="size-3.5 shrink-0"
+                          />
                           {t("user:personal_access_tokens.created_at", {
                             date: formatDate(token.created_at),
                           })}
                         </span>
-                        <span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <ClockIcon
+                            aria-hidden="true"
+                            className="size-3.5 shrink-0"
+                          />
                           {t("user:personal_access_tokens.expires_at", {
                             date: formatDate(token.expires_at),
                           })}
                         </span>
                         {token.last_used_at && (
-                          <span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <HistoryIcon
+                              aria-hidden="true"
+                              className="size-3.5 shrink-0"
+                            />
                             {t("user:personal_access_tokens.last_used_at", {
                               date: formatDate(token.last_used_at),
                             })}
@@ -310,24 +315,16 @@ export default function Index() {
                       </ItemDescription>
                     </ItemContent>
                     <ItemActions>
-                      <Tooltip>
-                        <TooltipTrigger
-                          render={
-                            <Button
-                              level="error"
-                              variant="ghost"
-                              square
-                              size="sm"
-                              icon={<Trash2Icon />}
-                              loading={revoking === token.id}
-                              onClick={() => handleRevoke(token.id)}
-                            />
-                          }
-                        />
-                        <TooltipContent sideOffset={8}>
-                          {t("user:personal_access_tokens.revoke._")}
-                        </TooltipContent>
-                      </Tooltip>
+                      <Button
+                        level="error"
+                        variant="ghost"
+                        square
+                        size="sm"
+                        icon={<Trash2Icon />}
+                        aria-label={t("user:personal_access_tokens.revoke._")}
+                        loading={revoking === token.id}
+                        onClick={() => handleRevoke(token.id)}
+                      />
                     </ItemActions>
                   </Item>
                   {index !== activeTokens.length - 1 && <ItemSeparator />}
@@ -341,6 +338,7 @@ export default function Index() {
         <DialogContent>
           <Card
             className={cn([
+              "min-h-0",
               "w-full",
               "max-w-xl",
               "rounded-elevated",
@@ -361,88 +359,98 @@ export default function Index() {
                 <form
                   onSubmit={form.handleSubmit(handleCreate)}
                   autoComplete="off"
-                  className={cn(["flex", "flex-col", "flex-1", "gap-5"])}
+                  className="flex min-h-0 flex-1 flex-col gap-5"
                 >
-                  <FormField
-                    control={form.control}
-                    name="name"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          {t("user:personal_access_tokens.create.name")}
-                        </FormLabel>
-                        <Field size="sm">
-                          <FieldIcon>
-                            <KeyRoundIcon />
-                          </FieldIcon>
-                          <FormControl>
-                            <TextField
-                              {...field}
-                              maxLength={64}
-                              placeholder={t(
-                                "user:personal_access_tokens.create.name_placeholder"
-                              )}
-                              value={field.value || ""}
-                            />
-                          </FormControl>
-                        </Field>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="expiresAt"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>
-                          {t("user:personal_access_tokens.create.expires_at")}
-                        </FormLabel>
-                        <Field size="sm">
-                          <FieldIcon>
-                            <CalendarIcon />
-                          </FieldIcon>
-                          <FormControl>
-                            <DateTimePicker
-                              {...field}
-                              granularity="minute"
-                              placeholder={t(
-                                "user:personal_access_tokens.create.expires_at_placeholder"
-                              )}
-                            />
-                          </FormControl>
-                        </Field>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  {configStore?.config?.captcha?.provider !== "none" && (
+                  <DialogFormFields>
                     <FormField
                       control={form.control}
-                      name="captcha"
+                      name="name"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t("account:captcha._")}</FormLabel>
-                          <Captcha
-                            ref={captchaRef}
-                            onChange={field.onChange}
-                            size="sm"
-                          />
+                          <FormLabel>
+                            {t("user:personal_access_tokens.create.name")}
+                          </FormLabel>
+                          <Field size="sm">
+                            <FieldIcon>
+                              <KeyRoundIcon />
+                            </FieldIcon>
+                            <FormControl>
+                              <TextField
+                                {...field}
+                                maxLength={64}
+                                placeholder={t(
+                                  "user:personal_access_tokens.create.name_placeholder"
+                                )}
+                                value={field.value || ""}
+                              />
+                            </FormControl>
+                          </Field>
+                          <FormMessage />
                         </FormItem>
                       )}
                     />
-                  )}
-                  <DialogFooter>
+                    <FormField
+                      control={form.control}
+                      name="expiresAt"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>
+                            {t("user:personal_access_tokens.create.expires_at")}
+                          </FormLabel>
+                          <Field size="sm">
+                            <FieldIcon>
+                              <CalendarIcon />
+                            </FieldIcon>
+                            <FormControl>
+                              <DateTimePicker
+                                {...field}
+                                granularity="minute"
+                                placeholder={t(
+                                  "user:personal_access_tokens.create.expires_at_placeholder"
+                                )}
+                              />
+                            </FormControl>
+                          </Field>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                    {requiresCaptcha && (
+                      <FormField
+                        control={form.control}
+                        name="captcha"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>{t("account:captcha._")}</FormLabel>
+                            <Captcha
+                              ref={captchaRef}
+                              onChange={field.onChange}
+                              size="sm"
+                            />
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+                  </DialogFormFields>
+                  <DialogFormFooter
+                    dirty={
+                      !!(
+                        form.formState.dirtyFields.name ||
+                        form.formState.dirtyFields.expiresAt
+                      )
+                    }
+                    pending={form.formState.isSubmitting}
+                  >
                     <Button
                       type="submit"
                       variant="solid"
                       icon={<CheckIcon />}
-                      level="success"
-                      loading={loading}
+                      loading={form.formState.isSubmitting}
                     >
-                      {t("common:actions.confirm")}
+                      {t("user:personal_access_tokens.create.submit")}
                     </Button>
-                  </DialogFooter>
+                  </DialogFormFooter>
                 </form>
               </Form>
             </DialogBody>

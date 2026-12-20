@@ -112,6 +112,5 @@ network:
   exceptions_added: Added exceptions
   exceptions_removed: Revoked exceptions
   widen: These changes may expand outbound access for existing instances. Check that management networks and cloud metadata services remain blocked.
-  discard: Discard changes
   saved: Network policies saved.
   revision_conflict: Another administrator changed the policy. Discard your edits and review the latest revision before editing again.

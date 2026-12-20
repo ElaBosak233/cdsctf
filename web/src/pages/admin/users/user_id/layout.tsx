@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { LockIcon, MailIcon, UserRoundIcon } from "lucide-react";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -6,32 +6,38 @@ import { Link, Outlet, useLocation, useParams } from "react-router";
 import { getUser } from "@/api/management/users/user_id";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import { Sidebar } from "@/components/ui/sidebar";
+import { useSharedRefresh } from "@/hooks/use-refresh";
 import { useConfigStore } from "@/storages/config";
-import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { parseRouteNumericId } from "@/utils/query";
-import { Context } from "./context";
+import { Context, userKey } from "./context";
 
 export default function Layout() {
   const { t } = useTranslation();
 
   const location = useLocation();
   const pathname = location.pathname;
-  const sharedStore = useSharedStore();
   const configStore = useConfigStore();
   const { user_id } = useParams<{ user_id: string }>();
   const userId = parseRouteNumericId(user_id);
-  const { data: user } = useQuery({
-    queryKey: ["admin", "user", userId, sharedStore.refresh],
+  const {
+    data: user,
+    isPending,
+    refetch,
+  } = useQuery({
+    queryKey: userKey(userId),
     queryFn: async () => {
       const res = await getUser({ id: userId! });
       return res.user;
     },
     enabled: userId != null,
-    placeholderData: keepPreviousData,
   });
+
+  useSharedRefresh(refetch, userId != null);
 
   const options = useMemo(() => {
     return [
@@ -107,20 +113,14 @@ export default function Layout() {
               "xl:mx-0",
             ])}
           >
-            <div
-              className={cn([
-                "flex",
-                "items-center",
-                "gap-2",
-                "px-2",
-                "text-sm",
-                "font-medium",
-                "text-muted-foreground",
-              ])}
+            <PageTitle
+              as="h2"
+              compact
+              className="shrink-0"
+              icon={<UserRoundIcon />}
             >
-              <UserRoundIcon className="size-4" />
               {t("user:edit._")}
-            </div>
+            </PageTitle>
             <nav className={cn(["flex", "flex-col", "gap-1"])}>
               {options?.map((option) => (
                 <Button
@@ -150,7 +150,22 @@ export default function Layout() {
               "xl:rounded-l-none",
             ])}
           >
-            <Outlet />
+            {user ? (
+              <Outlet key={user.id} />
+            ) : isPending && userId != null ? (
+              <div className="relative min-h-32 flex-1" aria-busy="true">
+                <LoadingOverlay loading />
+              </div>
+            ) : (
+              <div className="m-auto space-y-4 text-center">
+                <p role="alert">{t("common:errors.default.title")}</p>
+                {userId != null && (
+                  <Button variant="outline" onClick={() => void refetch()}>
+                    {t("common:actions.refresh")}
+                  </Button>
+                )}
+              </div>
+            )}
           </Card>
         </div>
       </Context.Provider>

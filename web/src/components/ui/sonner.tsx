@@ -25,8 +25,15 @@ function Toaster(props: ToasterProps) {
       expand={false}
       visibleToasts={4}
       gap={10}
-      offset={{ bottom: 24, right: 24 }}
-      mobileOffset={{ bottom: 16, left: 16, right: 16 }}
+      offset={{
+        bottom: "var(--dialog-toast-offset, var(--form-toast-offset, 24px))",
+        right: 24,
+      }}
+      mobileOffset={{
+        bottom: "var(--dialog-toast-offset, var(--form-toast-offset, 16px))",
+        left: 16,
+        right: 16,
+      }}
       className={cn(["toaster", "group"])}
       icons={{
         info: <InfoIcon />,

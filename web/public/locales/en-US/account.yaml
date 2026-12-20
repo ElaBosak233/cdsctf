@@ -63,9 +63,8 @@ forget:
       _: Email
       message: Please enter your email
     code:
-      _: Verification Code
+      _: Email verification code
       message: Please enter the verification code
-      request: Request
     password:
       _: New Password
       message: Please enter your new password
@@ -77,7 +76,6 @@ forget:
       _: Password reset successfully
       desc: Please login
     not_found: Email not found
-    code_sent: Verification code sent
 logout: Logout
 setting: Account Settings
 idp:

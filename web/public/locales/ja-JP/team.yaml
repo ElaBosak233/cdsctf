@@ -3,7 +3,6 @@ id: ID
 info: 情報
 members: メンバー
 write_up:
-  _: 解答レポート
   submission:
     submitted_at: 提出日時
     submitted_at_empty: 未提出
@@ -16,7 +15,11 @@ write_up:
       progress: アップロードの進行状況 {{percent}}%
       success: 解答レポートをアップロードしました。
       error: 解答レポートのアップロードに失敗しました。
-      hint: 解答レポートを PDF ファイルとしてエクスポートしてアップロードしてください。ファイルサイズは 50 MB 以下にしてください。
+      choose: PDF を選択するか、ここにドロップ
+      hint: "{{sizeLimit}} 以下の PDF ファイルを 1 つ選択してください。"
+      invalid: "{{sizeLimit}} 以下の有効な PDF ファイルを 1 つ選択してください。"
+      remove: 選択したファイルを削除
+      replace: 提出済みの解答レポートを差し替える
     download:
       _: 解答レポートをダウンロード
 name: チーム名
@@ -39,7 +42,6 @@ state:
   passed: 承認済み
   state_wrapper: ({{state}})
 has_writeup:
-  _: 解答レポート
   "true": 提出済み
   "false": 未提出
 search:
@@ -71,8 +73,8 @@ actions:
     success: 準備ができました。
     description: "{{name}}が登場します！"
     title: 最終確認
-    message: この操作によりチームの状態は審査待ちになります。その後、メンバーの追加や脱退、大会からの離脱など、チームの状態に影響する操作は行えません。
-    of_course: 本当に準備完了です！
+    message: 参加を確定すると、チームメンバーの追加や脱退、大会からの辞退ができなくなります。
+    of_course: 参加を確定
   create:
     success: チーム {{name}} を作成しました。
   join:
@@ -87,7 +89,9 @@ avatar:
     progress: アップロードの進行状況 {{percent}}%
     success: アバターが正常にアップロードされました。
     error: アバターのアップロードに失敗しました。
-    size_error: アバターサイズが5 MBの制限を超えています。
+    size_error:
+      title: アバターのサイズが大きすぎます
+      description: 5 MB 以下の画像を選択してください。
   delete:
     success: アバターが正常に削除されました。
   team_delete_success: チーム {{name}} のアバターを削除しました。
@@ -101,3 +105,16 @@ form:
     placeholder: 招待コードを入力してください。
     required: 招待コードを入力してください。
     invalid: 無効な招待コード
+errors:
+  invalid_invite_token: 招待コードが無効か、有効期限が切れています。
+  invalid_team: チーム情報が無効です。
+  member_limit_not_satisfied:
+    title: チームの人数が参加条件を満たしていません
+    description: メンバーの人数を調整してから、もう一度お試しください。
+  no_invite_token:
+    title: 使用できる招待コードがありません
+    description: 先に招待コードを発行してください。
+  no_other_member: チームには自分以外のメンバーが少なくとも 1 人必要です。
+  not_found: チームが見つかりません。
+  not_preparing: チームは現在準備中ではありません。
+  user_already_in_game: この大会にはすでに参加しています。

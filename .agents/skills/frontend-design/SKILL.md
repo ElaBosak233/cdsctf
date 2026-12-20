@@ -38,6 +38,8 @@ Prefer `cn(...)`, Tailwind classes, CSS variables, and composition over one-off 
 
 - The top navbar is sticky, 64px tall, border-bottomed, and translucent: `bg-card/80` with a light backdrop blur. It contains the brand, route tabs, appearance control, admin affordance, and auth/avatar actions.
 - Use Lucide icons consistently. Icon-only controls must be square, have an `aria-label`, and expose a tooltip when the meaning is not obvious. Text buttons may include a leading icon through the shared `Button` `icon` prop.
+- Use `PageTitle` for icon-led page and section headings. Use `compact` for sidebar titles. Keep descriptions with the title and let adjacent actions wrap on small screens.
+- Omit tooltips on familiar edit and delete icons. Keep a localized accessible name that identifies the action and its target. Preserve confirmation for destructive actions.
 - Active navigation is quiet but clear: a primary-tinted background (`bg-primary/10` or `bg-primary/7.5`) and `text-primary`. Avoid loud fills for ordinary navigation.
 - Desktop sidebars are translucent (`bg-card/30`), lightly blurred, border-separated, and either about 16rem wide or collapsed to a 4rem icon rail. Use the existing sidebar primitives so mobile can switch to the dialog-based drawer automatically.
 - The ambient background is intentionally subtle: fixed, behind content, and made from very low-opacity circles with slow 4-6 second float motion. It must never compete with text, tables, or forms.
@@ -73,9 +75,17 @@ Compose fields from `Field`, `FieldIcon`, `FieldButton`, and `TextField` where p
 
 Keep labels above controls, use `FormMessage` for validation, and show loading, disabled, success, and error states without shifting the layout. Use familiar Lucide icons for field intent (type, mail, lock, calendar, key, upload). Never rely on placeholder text as the only label.
 
+- Use `FormLabel optional` or `Label optional` when users can leave a field blank in the current mode. Place one `OptionalMark` in the legend of an optional group. Use the shared translation and keep help text that explains the effect of leaving a value blank. Check validation and submission behavior before marking a field. A PATCH property can be omitted even when its input is required.
+- Render field errors below their controls in the normal document flow. Associate rich text editors with the visible label using `aria-labelledby`.
+- Use `AvatarField` for avatars, posters, icons and the site logo. Clicking the preview uploads or replaces the image directly. Only show the square error-level ghost action at the right of the label row when a custom image exists. Confirm its removal with `ConfirmDialog`. Use `reset` for a default image and name the action accordingly. Keep these immediate changes independent of the form draft.
+- For each independently saved page section use `FormActions`. Keep Save disabled until data changes. Show the status and Discard only while dirty. Enable `confirmDiscard` for long text or scripts. Use `guard={false}` for creation, including the first save of a note. When several drafts survive switching tabs, set `guard` to their combined dirty state and keep the actions scoped to the active draft.
+- `FormActions` provides one horizontal separator above the page actions. Use `FormFooter` directly for one-off page actions such as changing a password. Put any necessary note inside the footer and avoid a second top border. Dialog forms use `DialogFormFooter`.
+- Pass normalized editable data and the record key to `useFormDraft`. Include pending tag input, omit UI keys and keep immediate operations separate. Use `field.onChange` or `shouldDirty: true` for user edits. Lock inputs during submission, commit only after success and preserve drafts across failed saves and background refreshes. Pass `conflict` to the actions and `resetKey` to CodeMirror editors.
+
 ### Cards, Badges, And Status
 
 - A normal `Card` is a `rounded-lg border bg-card shadow-xs` surface. Add `shadow-sm` or `shadow-md` only for interaction or elevation feedback.
+- When the whole card is actionable, use `Card interactive` with `render` set to a router link or native button. This provides consistent hover and keyboard focus feedback. Leave statistics, locked cards and containers with separate actions static.
 - `Badge` is pill-shaped and compact. Use `solid` for strong categorical emphasis, `tonal` for low-emphasis labels, and `outline` for status combinations.
 - Status chips should pair semantic text with an icon when useful. For example, disabled uses muted styling, upcoming/visibility uses info, active/ongoing uses success, and paused/frozen uses warning.
 - Challenge cards use generous internal padding (`p-5`), a category badge, a restrained separator, a small stats row, and a barely visible category icon in the background. Solved and cheated markers sit in the upper-right and must remain discoverable through a tooltip.
@@ -83,9 +93,16 @@ Keep labels above controls, use `FormMessage` for validation, and show loading, 
 
 ### Dialogs And Overlays
 
-Use the shared `Dialog`. The overlay is opaque enough to isolate the task (`bg-black/80`); the content animates with a short fade/zoom and uses `w-[calc(100%-2rem)]` with an appropriate max width (`max-w-xl`, `max-w-2xl`, or `max-w-5xl`).
+Use `Dialog` and `DialogContent` from `@/components/ui/dialog`. Keep one elevated `Card` inside the popup. Give it a column layout with `min-h-0` and `overflow-hidden`. Use the default, wide or preview size. The shared popup handles viewport bounds and reduced motion.
 
-Large task dialogs should be a single elevated card with a clear header, separator-delimited sections, a bounded scrollable description, and fixed action sections. Challenge dialogs follow the order: category/title header, markdown description, optional attachments, optional instance controls, then submission controls.
+- For reading and navigation, use `DialogHeader` with its labeled close button. A custom header needs exactly one `DialogTitle` and a `DialogCloseButton`. Keep long text in a scrollable `DialogBody`.
+- For forms, keep the fields inside `DialogFormFields`, followed by one `DialogFormFooter` with `dirty` and `pending`. A wrapping form needs `flex min-h-0 flex-1 flex-col gap-5`. Supply only the primary button with a specific verb and loading state. The footer supplies Cancel. The `dirty` flag controls the header indicator. Automatic initialization must leave the draft clean.
+- All entity creation flows close directly, even after input. Omit `confirmDiscard` on creation and reopen with fresh defaults. Enable `confirmDiscard` for editing existing entities. In a shared create/edit form use `confirmDiscard={isEditing}`. Keep independent tasks in separate tabs scoped to the active task.
+- Route close, Cancel, Escape and backdrop clicks through the shared dialog. During submission, lock duplicate requests and dismissal. On success, the caller closes the controlled dialog. On failure, keep the draft available for retry.
+- For a consequential decision, use `ConfirmDialog` with the target, consequences and an explicit action label. Its initial focus is Cancel. Provide a `trigger` when possible so focus returns on close. Let request errors reach the shared handler.
+- In challenge dialogs, keep the category and title in the header. Put the Markdown description, attachments and instance controls in one scrollable region. Keep submission controls visible in the footer. Admin previews must send clicks and Enter through the same debug submission handler.
+
+Check a narrow viewport and a short landscape viewport. Verify keyboard focus, nested popover Escape, direct dismissal during creation, discard and resume during editing, a delayed request, failed retry and translated button wrapping.
 
 ### Tables And Admin Surfaces
 

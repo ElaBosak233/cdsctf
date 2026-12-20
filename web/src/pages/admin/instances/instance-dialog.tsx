@@ -12,9 +12,7 @@ import {
   RouteIcon,
   ServerIcon,
   SquareIcon,
-  XIcon,
 } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import {
@@ -24,14 +22,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
+  ConfirmDialog,
   Dialog,
   DialogBody,
   DialogContent,
-  DialogFooter,
   DialogHeader,
 } from "@/components/ui/dialog";
 import { useClipboard } from "@/hooks/use-clipboard";
-import { notifyApiError } from "@/utils/query";
 import { parseTimestamp } from "@/utils/time";
 import { DetailItem } from "../cluster/_blocks/detail-item";
 import { InstanceSummary } from "./instance-labels";
@@ -161,13 +158,10 @@ export function InstanceDialog({
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
-  const [pending, setPending] = useState(false);
-  const stopping = action === "stop";
-  const canConfirm = stopping && instance?.can_stop;
+  const canStop = instance?.can_stop && instance.state !== "stopping";
 
   async function confirmStop() {
-    if (!instance?.can_stop || pending || instance.state === "stopping") return;
-    setPending(true);
+    if (!canStop) return;
     const queryKey = ["admin", "instances"];
     try {
       const { state } = await stopAdminInstance(instance.id);
@@ -191,88 +185,71 @@ export function InstanceDialog({
       void client.invalidateQueries({ queryKey: ["admin", "cluster"] });
       toast.info(t("instance:actions.stop.sent"));
       onClose();
-    } catch (error) {
-      await notifyApiError(error);
     } finally {
-      setPending(false);
       void client.invalidateQueries({ queryKey });
     }
+  }
+
+  if (action === "stop") {
+    return (
+      <ConfirmDialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+        icon={<SquareIcon />}
+        level="error"
+        title={t("instance:management.confirm_stop")}
+        confirmLabel={t("instance:actions.stop._")}
+        disabled={!canStop}
+        onConfirm={confirmStop}
+      >
+        {instance ? (
+          <div className="space-y-4">
+            <p className="break-all font-mono text-xs text-muted-foreground">
+              {instance.id}
+            </p>
+            <InstanceSummary instance={instance} />
+            <p>
+              {t(
+                canStop
+                  ? "instance:management.stop_warning"
+                  : "instance:reasons.stopping"
+              )}
+            </p>
+          </div>
+        ) : (
+          <p>{t("instance:errors.instance_not_found")}</p>
+        )}
+      </ConfirmDialog>
+    );
   }
 
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !pending) onClose();
+        if (!open) onClose();
       }}
     >
       <DialogContent>
-        <Card className="flex max-h-[85dvh] min-w-0 flex-col gap-5 overflow-hidden rounded-elevated p-5 shadow-lg">
+        <Card className="flex min-w-0 flex-col gap-5 overflow-hidden rounded-elevated p-5 shadow-lg">
           <DialogHeader
-            title={t(
-              stopping
-                ? "instance:management.confirm_stop"
-                : "instance:management.details"
-            )}
-            icon={stopping ? <SquareIcon /> : <BoxIcon />}
-            level={stopping ? "error" : "primary"}
+            title={t("instance:management.details")}
+            icon={<BoxIcon />}
             description={instance?.id}
             descriptionClassName="break-all font-mono text-xs"
-            trailing={
-              !canConfirm && (
-                <Button
-                  size="sm"
-                  square
-                  icon={<XIcon />}
-                  aria-label={t("common:actions.close")}
-                  title={t("common:actions.close")}
-                  disabled={pending}
-                  onClick={onClose}
-                />
-              )
-            }
           />
-          <DialogBody className="gap-4 overflow-y-auto text-sm">
+          <DialogBody className="gap-4 text-sm">
             {instance ? (
               <>
                 <InstanceSummary instance={instance} />
-                {stopping ? (
-                  <p>
-                    {t(
-                      instance.can_stop
-                        ? "instance:management.stop_warning"
-                        : "instance:reasons.stopping"
-                    )}
-                  </p>
-                ) : (
-                  <Details instance={instance} />
-                )}
+                <Details instance={instance} />
               </>
             ) : (
               <p>{t("instance:errors.instance_not_found")}</p>
             )}
           </DialogBody>
-          {canConfirm && (
-            <DialogFooter>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={pending}
-                onClick={onClose}
-              >
-                {t("common:actions.cancel")}
-              </Button>
-              <Button
-                size="sm"
-                level="error"
-                variant="solid"
-                loading={pending}
-                onClick={confirmStop}
-              >
-                {t("instance:actions.stop._")}
-              </Button>
-            </DialogFooter>
-          )}
         </Card>
       </DialogContent>
     </Dialog>

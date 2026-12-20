@@ -30,6 +30,7 @@ sketch: 简述
 started_at: 开始于
 ended_at: 结束于
 enabled:
+  _: 启用状态
   "true": 启用
   "false": 禁用
   actions:
@@ -123,7 +124,7 @@ form:
     "true": 已封榜
     "false": 实时公开
   writeup_required:
-    _: 是否需要提交 Write-up
+    _: 是否需要提交解题思路
     "true": 是
     "false": 否
   member_limit_min:
@@ -206,15 +207,15 @@ challenge:
     add_exists: 题目在该比赛中已存在。
     add:
       _: 添加题目
-      message: 请使用 ID 或者题目名检索题目，列表仅展示前 10 条结果。选择题目后点击确认即可添加赛题。
+      message: 请用 ID 或题目名搜索，列表只显示前 10 条结果。选择题目后点击「添加题目」。
       success: "题目 {{title}} 添加到本场比赛成功。"
     edit:
-      _: 编辑题目
+      _: 计分配置
       success: "题目 {{title}} 更新成功。"
     delete:
-      _: 删除题目
-      message: "你确定要从本场比赛中删除题目 <muted>{{title}}</muted> 吗？"
-      success: "题目 {{title}} 从本场比赛中删除成功。"
+      _: 从比赛移除
+      message: "你确定要从本场比赛中移除题目 <muted>{{title}}</muted> 吗？"
+      success: "已从本场比赛中移除题目 {{title}}。"
 team:
   empty: 但是谁也没有来。
   actions:
@@ -224,6 +225,7 @@ team:
     pass: 通过
     message: "团队 {{name}} 状态更新成功。"
 notice:
+  back_to_list: 返回公告列表
   _: 通知
   id: ID
   board: 公告栏
@@ -253,7 +255,7 @@ notice:
       message: 请输入标题
       placeholder: 例如：Web 题附件已更新
     challenge:
-      _: 关联题目（可选）
+      _: 关联题目
       placeholder: 选择关联题目，或留空作为综合公告
     content:
       _: 详情
@@ -273,7 +275,7 @@ notice:
 errors:
   blacked_out: 当前比赛暂时不可见。
   not_ongoing: 比赛当前不在进行中。
-  writeup_not_required: 本场比赛不需要提交题解。
+  writeup_not_required: 本场比赛不需要提交解题思路。
   not_found: 未找到比赛。
   paused: 比赛当前已暂停。
   icon_not_found: 未找到比赛图标。

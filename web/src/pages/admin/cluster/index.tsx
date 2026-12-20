@@ -16,6 +16,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Tooltip,
@@ -27,7 +28,6 @@ import { useConfigStore } from "@/storages/config";
 import { DetailItem } from "./_blocks/detail-item";
 import { NodeDetails } from "./_blocks/node-details";
 import { NodeTable, NodeTopology } from "./_blocks/nodes";
-import { ClusterPageTitle } from "./_blocks/page-title";
 
 const params = {
   node: parseAsString,
@@ -149,10 +149,9 @@ export default function Index() {
         <header className="space-y-5 border-b pb-5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-              <ClusterPageTitle
-                icon={LayoutDashboardIcon}
-                title={t("cluster:overview.title")}
-              />
+              <PageTitle icon={<LayoutDashboardIcon />}>
+                {t("cluster:overview.title")}
+              </PageTitle>
               {cluster && !query.isError && (
                 <Badge
                   variant="outline"

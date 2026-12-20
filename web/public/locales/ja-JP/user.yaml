@@ -26,7 +26,9 @@ settings:
     progress: アップロードの進行状況 {{percent}}%
     success: アバターが正常にアップロードされました。
     error: アバターのアップロードに失敗しました。
-    size_error: アバターサイズが 5 MB の制限を超えています。
+    size_error:
+      title: アバターのサイズが大きすぎます
+      description: 5 MB 以下の画像を選択してください。
   avatar_delete_success: アバターが正常に削除されました。
 personal_access_tokens:
   _: パーソナルアクセストークン

@@ -23,14 +23,7 @@ import {
 } from "@/api/management/games/game_id/challenges/challenge_id";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/dialog";
 import {
   Progress,
   ProgressLabel,
@@ -49,7 +42,7 @@ import type { GameChallengeView } from "@/models/game_challenge";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { getCategory } from "@/utils/category";
-import { notifyApiError, parseRouteNumericId } from "@/utils/query";
+import { parseRouteNumericId } from "@/utils/query";
 import { Context } from "../../context";
 import { EditDialog } from "./edit-dialog";
 
@@ -211,6 +204,7 @@ function ActionsCell({ row }: { row: Row<GameChallengeView> }) {
 
   const [editDialogOpen, setEditDialogOpen] = useState<boolean>(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
+  const deleteLabel = t("game:challenge.actions.delete._");
 
   async function handleDelete() {
     const gid = routeGameId ?? game?.id ?? row.original.game_id;
@@ -219,13 +213,11 @@ function ActionsCell({ row }: { row: Row<GameChallengeView> }) {
     try {
       await deleteGameChallenge({ game_id: gid, challenge_id });
       toast.success(
-        t("game:actions.delete.success", {
+        t("game:challenge.actions.delete.success", {
           title,
         })
       );
       setDeleteDialogOpen(false);
-    } catch (error) {
-      await notifyApiError(error);
     } finally {
       sharedStore?.setRefresh();
     }
@@ -270,6 +262,8 @@ function ActionsCell({ row }: { row: Row<GameChallengeView> }) {
         size={"sm"}
         square
         icon={<SettingsIcon />}
+        aria-label={t("game:challenge.actions.edit._")}
+        aria-haspopup="dialog"
         onClick={() => setEditDialogOpen(true)}
       />
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
@@ -282,61 +276,40 @@ function ActionsCell({ row }: { row: Row<GameChallengeView> }) {
       </Dialog>
       <Button
         icon={<EditIcon />}
+        aria-label={t("challenge:edit._")}
         square
         size={"sm"}
         render={<Link to={`/admin/challenges/${row.original.challenge_id}`} />}
       />
-      <Button
-        level={"error"}
-        variant={"ghost"}
-        size={"sm"}
-        square
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        trigger={
+          <Button
+            level="error"
+            variant="ghost"
+            size="sm"
+            square
+            icon={<TrashIcon />}
+            aria-label={deleteLabel}
+          />
+        }
         icon={<TrashIcon />}
-        onClick={() => setDeleteDialogOpen(true)}
-      />
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <Card
-            className={cn([
-              "w-full",
-              "max-w-xl",
-              "rounded-elevated",
-              "shadow-lg",
-              "overflow-hidden",
-              "flex",
-              "flex-col",
-            ])}
-          >
-            <DialogHeader
-              className="p-5 pb-0"
-              icon={<TrashIcon />}
-              level="error"
-              title={t("game:challenge.actions.delete._")}
-            />
-            <DialogBody className="px-5 py-5">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                <Trans
-                  i18nKey="game:challenge.actions.delete.message"
-                  values={{ title }}
-                  components={{
-                    muted: <span className={cn(["text-muted-foreground"])} />,
-                  }}
-                />
-              </p>
-            </DialogBody>
-            <DialogFooter className="p-5 pt-0">
-              <Button
-                level={"error"}
-                variant={"solid"}
-                size={"sm"}
-                onClick={handleDelete}
-              >
-                {t("common:actions.confirm")}
-              </Button>
-            </DialogFooter>
-          </Card>
-        </DialogContent>
-      </Dialog>
+        level="error"
+        title={deleteLabel}
+        confirmLabel={deleteLabel}
+        onConfirm={handleDelete}
+      >
+        <Trans
+          i18nKey="game:challenge.actions.delete.message"
+          values={{ title }}
+          components={{
+            muted: (
+              <span className="wrap-anywhere font-medium text-foreground" />
+            ),
+          }}
+        />
+      </ConfirmDialog>
     </div>
   );
 }

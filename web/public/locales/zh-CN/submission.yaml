@@ -15,6 +15,7 @@ empty: 暂无提交记录。
 cheated: 该题目存在作弊记录，无法继续提交
 actions:
   _: 操作
+  debug_submit: 调试提交
   submit: 提交
   mark_cheat: 标记作弊
   mark_incorrect: 标记错误

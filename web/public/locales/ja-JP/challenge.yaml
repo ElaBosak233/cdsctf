@@ -18,7 +18,6 @@ edit:
   checker: チェッカー
   attachment: 添付ファイル
   instance: インスタンス
-  writeup: 解答レポート
 preview: 課題をプレビュー
 note: メモ
 note_placeholder: ここに解法やメモを記録してください…
@@ -129,7 +128,6 @@ form:
     "true": はい
     "false": いいえ
   writeup:
-    _: 解答レポート
     message: 解答レポートを入力してください
     placeholder: 昔々…
   instance:

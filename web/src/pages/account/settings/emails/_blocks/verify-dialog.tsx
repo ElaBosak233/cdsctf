@@ -8,11 +8,17 @@ import { z } from "zod";
 import { sendVerifyEmail, verifyEmail } from "@/api/users/me/emails";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
-import { Field, FieldIcon } from "@/components/ui/field";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
+import { Field, FieldButton, FieldIcon } from "@/components/ui/field";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -64,7 +70,7 @@ export function VerifyDialog({ email, onClose, bump }: VerifyDialogProps) {
   }
 
   return (
-    <Card className="flex w-full max-w-xl flex-col overflow-hidden rounded-elevated shadow-lg">
+    <Card className="flex min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-elevated shadow-lg">
       <DialogHeader
         className="p-5 pb-0"
         icon={<MailCheckIcon />}
@@ -76,69 +82,69 @@ export function VerifyDialog({ email, onClose, bump }: VerifyDialogProps) {
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(handleVerify)}
-            className="flex flex-col gap-3"
+            className="flex min-h-0 flex-1 flex-col gap-5"
           >
-            {verification.feedback && (
-              <p
-                role="status"
-                className={cn(
-                  "text-sm",
-                  verification.failed ? "text-error" : "text-muted-foreground"
+            <DialogFormFields>
+              <FormField
+                control={form.control}
+                name="code"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("user:emails.verify_code_label")}</FormLabel>
+                    <Field size="sm">
+                      <FieldIcon>
+                        <KeyRoundIcon />
+                      </FieldIcon>
+                      <FormControl>
+                        <TextField
+                          {...field}
+                          autoComplete="one-time-code"
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          placeholder={t("user:emails.verify_code_placeholder")}
+                        />
+                      </FormControl>
+                      <FieldButton
+                        icon={<SendIcon />}
+                        className="aspect-auto shrink-0"
+                        loading={verification.sending}
+                        disabled={
+                          verification.coolingDown ||
+                          form.formState.isSubmitting
+                        }
+                        onClick={() => verification.request()}
+                      >
+                        {verification.sendLabel}
+                      </FieldButton>
+                    </Field>
+                    {verification.feedback && (
+                      <FormDescription
+                        role="status"
+                        className={cn(verification.failed && "text-error")}
+                      >
+                        {verification.feedback}
+                      </FormDescription>
+                    )}
+                    <FormMessage />
+                  </FormItem>
                 )}
-              >
-                {verification.feedback}
-              </p>
-            )}
-            <FormField
-              control={form.control}
-              name="code"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("user:emails.verify_code_label")}</FormLabel>
-                  <Field size="sm">
-                    <FieldIcon>
-                      <KeyRoundIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <TextField
-                        {...field}
-                        autoComplete="one-time-code"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        placeholder={t("user:emails.verify_code_placeholder")}
-                      />
-                    </FormControl>
-                  </Field>
-                  <FormMessage className="static block" />
-                </FormItem>
-              )}
-            />
-            <DialogFooter className="flex-wrap">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                icon={<SendIcon />}
-                loading={verification.sending}
-                disabled={
-                  verification.coolingDown || form.formState.isSubmitting
-                }
-                onClick={() => verification.request()}
-              >
-                {verification.sendLabel}
-              </Button>
+              />
+            </DialogFormFields>
+            <DialogFormFooter
+              confirmDiscard
+              dirty={form.formState.isDirty}
+              pending={form.formState.isSubmitting || verification.sending}
+            >
               <Button
                 type="submit"
                 variant="solid"
-                size="sm"
-                level="success"
                 icon={<CheckIcon />}
                 loading={form.formState.isSubmitting}
                 disabled={verification.sending}
               >
                 {t("user:emails.actions.verify._")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </form>
         </Form>
       </DialogBody>

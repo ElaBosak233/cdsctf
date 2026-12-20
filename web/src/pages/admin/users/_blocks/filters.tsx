@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import type { ManagementAccess } from "@/api/management/users";
 import { Button } from "@/components/ui/button";
 import { Field, FieldIcon } from "@/components/ui/field";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import {
   Select,
@@ -158,10 +159,9 @@ export function UserListFilters({
         collapsible="none"
         className="hidden gap-4 overflow-y-auto px-4 py-5 xl:sticky xl:top-16 xl:flex xl:h-(--app-content-height) xl:w-64 xl:shrink-0 xl:flex-col xl:border-r xl:bg-card/30 xl:backdrop-blur-sm"
       >
-        <h1 className="flex shrink-0 items-center gap-2 px-2 text-sm font-medium text-muted-foreground">
-          <UserRoundIcon className="size-4" />
+        <PageTitle compact className="shrink-0" icon={<UserRoundIcon />}>
           {t("user:_")}
-        </h1>
+        </PageTitle>
         <Button
           icon={<PlusCircleIcon />}
           variant="solid"

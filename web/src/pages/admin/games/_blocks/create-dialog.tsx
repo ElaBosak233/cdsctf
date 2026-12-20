@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CalendarIcon, CheckIcon, FlagIcon, TypeIcon } from "lucide-react";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -9,7 +8,12 @@ import { createGame } from "@/api/management/games";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -33,11 +37,8 @@ function CreateDialog(props: CreateDialogProps) {
   const { t } = useTranslation();
 
   const sharedStore = useSharedStore();
-  const [loading, setLoading] = useState<boolean>(false);
   const formSchema = z.object({
-    title: z.string({
-      message: t("game:form.title.message"),
-    }),
+    title: z.string().trim().min(1, t("game:form.title.message")),
     started_at: z.date({
       message: t("game:form.started_at.message"),
     }),
@@ -48,11 +49,10 @@ function CreateDialog(props: CreateDialogProps) {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {},
+    defaultValues: { title: "", started_at: undefined, ended_at: undefined },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setLoading(true);
     try {
       const res = await createGame({
         ...values,
@@ -65,20 +65,18 @@ function CreateDialog(props: CreateDialogProps) {
       toast.success(
         t("game:actions.create.success", { title: res?.game?.title })
       );
+      sharedStore.setRefresh();
       onClose();
     } catch (error) {
       await notifyApiError(error);
-    } finally {
-      sharedStore.setRefresh();
-      setLoading(false);
     }
   }
   return (
     <Card
       className={cn([
+        "min-h-0",
         "w-full",
         "max-w-xl",
-        "min-h-64",
         "rounded-elevated",
         "shadow-lg",
         "overflow-hidden",
@@ -96,86 +94,90 @@ function CreateDialog(props: CreateDialogProps) {
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             autoComplete={"off"}
-            className={cn(["flex", "flex-col", "flex-1", "gap-5"])}
+            className="flex min-h-0 flex-1 flex-col gap-5"
           >
-            <FormField
-              control={form.control}
-              name={"title"}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("game:form.title._")}</FormLabel>
-                  <Field size={"sm"}>
-                    <FieldIcon>
-                      <TypeIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <TextField
-                        {...field}
-                        placeholder={t("game:form.title.placeholder")}
-                        value={field.value || ""}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                  </Field>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name={"started_at"}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("game:form.started_at._")}</FormLabel>
-                  <Field size={"sm"}>
-                    <FieldIcon>
-                      <CalendarIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <DateTimePicker
-                        {...field}
-                        clearable
-                        placeholder={t("game:form.started_at.placeholder")}
-                      />
-                    </FormControl>
-                  </Field>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name={"ended_at"}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("game:form.ended_at._")}</FormLabel>
-                  <Field size={"sm"}>
-                    <FieldIcon>
-                      <CalendarIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <DateTimePicker
-                        {...field}
-                        clearable
-                        placeholder={t("game:form.ended_at.placeholder")}
-                      />
-                    </FormControl>
-                  </Field>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter>
+            <DialogFormFields>
+              <FormField
+                control={form.control}
+                name={"title"}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("game:form.title._")}</FormLabel>
+                    <Field size={"sm"}>
+                      <FieldIcon>
+                        <TypeIcon />
+                      </FieldIcon>
+                      <FormControl>
+                        <TextField
+                          {...field}
+                          placeholder={t("game:form.title.placeholder")}
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                    </Field>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={"started_at"}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("game:form.started_at._")}</FormLabel>
+                    <Field size={"sm"}>
+                      <FieldIcon>
+                        <CalendarIcon />
+                      </FieldIcon>
+                      <FormControl>
+                        <DateTimePicker
+                          {...field}
+                          clearable
+                          placeholder={t("game:form.started_at.placeholder")}
+                        />
+                      </FormControl>
+                    </Field>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={"ended_at"}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("game:form.ended_at._")}</FormLabel>
+                    <Field size={"sm"}>
+                      <FieldIcon>
+                        <CalendarIcon />
+                      </FieldIcon>
+                      <FormControl>
+                        <DateTimePicker
+                          {...field}
+                          clearable
+                          placeholder={t("game:form.ended_at.placeholder")}
+                        />
+                      </FormControl>
+                    </Field>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </DialogFormFields>
+            <DialogFormFooter
+              dirty={form.formState.isDirty}
+              pending={form.formState.isSubmitting}
+            >
               <Button
-                type={"submit"}
-                variant={"solid"}
+                type="submit"
+                variant="solid"
                 icon={<CheckIcon />}
-                level={"success"}
-                loading={loading}
+                loading={form.formState.isSubmitting}
               >
-                {t("common:actions.confirm")}
+                {t("game:actions.create._")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </form>
         </Form>
       </DialogBody>

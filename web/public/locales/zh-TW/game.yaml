@@ -30,6 +30,7 @@ sketch: 簡述
 started_at: 開始時間
 ended_at: 結束時間
 enabled:
+  _: 啟用狀態
   "true": 啟用
   "false": 停用
   actions:
@@ -95,7 +96,9 @@ form:
     progress: "上傳進度 {{percent}}%"
     success: 海報上傳成功。
     error: 海報上傳失敗。
-    size_error: 海報大小超過 3 MB 限制。
+    size_error:
+      title: 海報過大
+      description: 請選擇不超過 3 MB 的圖片。
   poster_delete:
     success: 海報刪除成功。
   icon: 圖示
@@ -103,7 +106,9 @@ form:
     progress: "上傳進度 {{percent}}%"
     success: 圖示上傳成功。
     error: 圖示上傳失敗。
-    size_error: 圖示大小超過 5 MB 限制。
+    size_error:
+      title: 圖示過大
+      description: 請選擇不超過 5 MB 的圖片。
   icon_delete:
     success: 圖示刪除成功。
   public:
@@ -200,15 +205,15 @@ challenge:
     add_exists: 題目在該比賽中已存在。
     add:
       _: 新增題目
-      message: 請使用 ID 或題目名稱搜尋題目，列表僅顯示前 10 筆結果。選擇題目後點選確認即可加入比賽。
+      message: 請用 ID 或題目名稱搜尋，列表僅顯示前 10 筆結果。選擇題目後點選「新增題目」。
       success: "題目 {{title}} 已加入此比賽。"
     edit:
-      _: 編輯題目
+      _: 計分設定
       success: "題目 {{title}} 更新成功。"
     delete:
-      _: 刪除題目
-      message: "你確定要從本場比賽中刪除題目 <muted>{{title}}</muted> 嗎？"
-      success: "題目 {{title}} 已從此比賽移除。"
+      _: 從比賽移除
+      message: "確定要從本場比賽中移除題目 <muted>{{title}}</muted> 嗎？"
+      success: "已從本場比賽中移除題目 {{title}}。"
 team:
   empty: 目前尚無團隊。
   actions:
@@ -218,6 +223,7 @@ team:
     pass: 核准
     message: "團隊 {{name}} 狀態更新成功。"
 notice:
+  back_to_list: 返回公告列表
   _: 通知
   id: ID
   board: 公告欄
@@ -247,7 +253,7 @@ notice:
       message: 請輸入標題
       placeholder: 例如：Web 題附件已更新
     challenge:
-      _: 關聯題目（可選）
+      _: 關聯題目
       placeholder: 選擇關聯題目，或留空作為綜合公告
     content:
       _: 詳情
@@ -264,3 +270,5 @@ notice:
       _: 刪除通知
       message: "你確定要刪除通知 <muted>{{title}}</muted> 嗎？"
       success: "通知 {{title}} 刪除成功。"
+errors:
+  writeup_not_required: 這場比賽不需要提交解題報告。

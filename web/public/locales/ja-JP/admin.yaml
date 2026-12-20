@@ -25,7 +25,11 @@ platform:
     progress: "アップロードの進行状況: {{percent}}%"
     success: ロゴを更新しました。
     error: ロゴのアップロードに失敗しました。
+    size_error: 3 MB 以下の画像を選択してください。
   logo_reset:
+    action: デフォルトのロゴに戻す
+    title: デフォルトのロゴに戻しますか？
+    description: 現在のカスタムロゴはすぐに削除され、復元できません。
     success: ロゴをリセットしました。
   form:
     meta:
@@ -58,12 +62,12 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: メール機能
+      _: サービスの状態
       description:
         enabled: ユーザーは確認コードで新しいメールアドレスを確認し、メールでパスワードを再設定できます。
         disabled: メール認証とメールによるパスワード再設定は利用できません。管理者は基本権限を直接付与できます。
     host:
-      _: SMTPホスト
+      _: SMTP ホスト
       placeholder: smtp.example.com
     port:
       _: ポート
@@ -71,18 +75,18 @@ mailbox:
       _: TLS
     username:
       _: SMTP ユーザー名
-      placeholder: SMTP ユーザー名
+      placeholder: noreply@example.com
     password:
       _: パスワード
-      description: 任意。空欄の場合は現在のパスワードが保持されます。
+      description: 空欄の場合は現在のパスワードが保持されます。
     whitelist:
       _: "許可するメールドメイン"
       description: "すべての新しいメールアドレスにこのリストが適用されます。Enter キーでルールを追加できます。複数の場合は 1 行に 1 件ずつ貼り付けます。サブドメインには *.example.org を使用します。空の場合はすべてのドメインを許可します。"
       invalid: "有効なドメインを入力してください。*. はサブドメインルールの先頭にのみ使用できます。"
   actions:
     update:
-      _: メールサービス設定を更新
-      success: メールサービス設定を更新しました
+      _: メールサービスの設定を更新
+      success: メールサービスの設定を更新しました。
 captcha:
   _: CAPTCHA
   provider:
@@ -116,7 +120,6 @@ auth:
   external: 外部ログイン
   local: ローカルアカウント
   always_on: ログインは常に有効
-  configure: プロバイダー設定
   enable_service: このプロバイダーを有効にする
   inactive: プロバイダーは無効です
   service_help: 無効にすると、このサービスでのログイン、新規登録、アカウント連携ができなくなります。
@@ -143,8 +146,6 @@ auth:
   mail_unavailable: メール機能が無効なため、基本権限の取得には管理者への依頼が必要です。
   idp_mail_unavailable: メール機能が無効です。認証サービスで確認済みのアドレスを使う場合のみ、基本権限を自動的に付与します。それ以外の場合は管理者への依頼が必要です。
   grant_scope: すべてのログイン方法で、登録時または初回のメール認証時のルールを適用します。保存しても既存の権限は変わりません。
-  method_only: このログイン方法のみ変更
-  unsaved: 未保存の変更があります
   grant_saved: サイト全体の基本権限の付与ルールを保存しました。
   saved: 「{{name}}」のログイン設定を保存しました。
 idp:
@@ -153,7 +154,9 @@ idp:
     progress: "アップロードの進行状況: {{percent}}%"
     success: アバターをアップロードしました。
     error: アバターのアップロードに失敗しました。
-    size_error: アバターサイズが 5 MB の制限を超えています。
+    size_error:
+      title: アバターのサイズが大きすぎます
+      description: 5 MB 以下の画像を選択してください。
   avatar_delete:
     success: アバターを削除しました。
   form:

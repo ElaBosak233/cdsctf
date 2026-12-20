@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -140,37 +141,18 @@ export default function Index() {
         "xl:h-(--app-content-height)",
       ])}
     >
-      <div
-        className={cn([
-          "flex",
-          "justify-between",
-          "items-center",
-          "shrink-0",
-          "gap-6",
-        ])}
-      >
-        <h1
-          className={cn([
-            "text-2xl",
-            "font-bold",
-            "flex",
-            "gap-2",
-            "items-center",
-          ])}
-        >
-          <LibraryIcon />
-          {t("challenge:_")}
-        </h1>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:gap-5">
+        <PageTitle icon={<LibraryIcon />}>{t("challenge:_")}</PageTitle>
         <div
           className={cn([
             "flex",
-            "flex-1",
+            "flex-1 min-w-0 flex-wrap basis-80",
             "justify-center",
             "items-center",
             "gap-3",
           ])}
         >
-          <Field size={"sm"} className={cn(["flex-1"])}>
+          <Field size={"sm"} className="min-w-0 flex-1 basis-40">
             <FieldIcon>
               <HashIcon />
             </FieldIcon>
@@ -185,7 +167,7 @@ export default function Index() {
               }
             />
           </Field>
-          <Field size={"sm"} className={cn(["flex-1"])}>
+          <Field size={"sm"} className="min-w-0 flex-1 basis-40">
             <FieldIcon>
               <LibraryIcon />
             </FieldIcon>

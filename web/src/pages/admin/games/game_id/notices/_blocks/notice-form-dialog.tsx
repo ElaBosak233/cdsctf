@@ -6,8 +6,8 @@ import {
   SaveIcon,
   TypeIcon,
 } from "lucide-react";
-import { useContext, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useContext, useId, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { toast } from "sonner";
@@ -27,7 +27,12 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -37,7 +42,10 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { MarkdownEditor } from "@/components/ui/markdown-editor";
+import {
+  hasPendingImageUpload,
+  MarkdownEditor,
+} from "@/components/ui/markdown-editor";
 import { TextField } from "@/components/ui/text-field";
 import type { AdminGameNoticeView } from "@/models/game_notice";
 import { useSharedStore } from "@/storages/shared";
@@ -73,6 +81,7 @@ function ChallengeCategoryIcon({ categoryId }: { categoryId?: number | null }) {
 
 function NoticeFormDialog({ notice, onClose }: NoticeFormDialogProps) {
   const { t } = useTranslation();
+  const contentLabelId = useId();
   const isEditing = notice != null;
 
   const { game_id } = useParams<{ game_id: string }>();
@@ -165,8 +174,14 @@ function NoticeFormDialog({ notice, onClose }: NoticeFormDialogProps) {
     },
   });
 
+  const uploading = useWatch({
+    control: form.control,
+    name: "content",
+    compute: hasPendingImageUpload,
+  });
+
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (gid == null) return;
+    if (gid == null || hasPendingImageUpload(values.content)) return;
 
     try {
       if (isEditing) {
@@ -208,9 +223,9 @@ function NoticeFormDialog({ notice, onClose }: NoticeFormDialogProps) {
   return (
     <Card
       className={cn([
+        "min-h-0",
         "w-full",
         "max-w-2xl",
-        "min-h-64",
         "rounded-elevated",
         "shadow-lg",
         "overflow-hidden",
@@ -232,140 +247,158 @@ function NoticeFormDialog({ notice, onClose }: NoticeFormDialogProps) {
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             autoComplete="off"
-            className={cn(["flex", "flex-col", "flex-1", "gap-5"])}
+            className="flex min-h-0 flex-1 flex-col gap-5"
           >
-            <FormField
-              control={form.control}
-              name="title"
-              render={({ field }) => (
-                <FormItem className="w-full">
-                  <FormLabel>{t("game:notice.form.title._")}</FormLabel>
-                  <Field size="sm">
-                    <FieldIcon>
-                      <TypeIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <TextField
-                        {...field}
-                        placeholder={t("game:notice.form.title.placeholder")}
-                        value={field.value || ""}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                  </Field>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="challenge_id"
-              render={({ field }) => {
-                const selectedChallenge =
-                  allChallenges.find(
-                    (item) => item.challenge_id === field.value
-                  ) ?? null;
-
-                return (
+            <DialogFormFields>
+              <FormField
+                control={form.control}
+                name="title"
+                render={({ field }) => (
                   <FormItem className="w-full">
-                    <FormLabel>{t("game:notice.form.challenge._")}</FormLabel>
+                    <FormLabel>{t("game:notice.form.title._")}</FormLabel>
                     <Field size="sm">
                       <FieldIcon>
-                        <LibraryIcon />
+                        <TypeIcon />
                       </FieldIcon>
-                      <Combobox<ChallengeOption>
-                        value={selectedChallenge}
-                        options={filteredChallenges.map((challenge) => ({
-                          value: challenge,
-                          content: `#${challenge.challenge_id} ${challenge.challenge_title}`,
-                        }))}
-                        itemToStringLabel={(item) =>
-                          `#${item.challenge_id} ${item.challenge_title}`
-                        }
-                        isItemEqualToValue={(item, value) =>
-                          item.challenge_id === value.challenge_id
-                        }
-                        filter={null}
-                        onInputValueChange={(value, details) => {
-                          if (
-                            details.reason === "input-change" ||
-                            value === ""
-                          ) {
-                            setChallengeSearch(value);
-                          }
-                        }}
-                        onValueChange={(item) => {
-                          field.onChange(item?.challenge_id ?? null);
-                          setChallengeSearch("");
-                        }}
-                      >
-                        <ComboboxInput
-                          showClear
-                          placeholder={t("game:notice.challenge_none")}
-                          startContent={
-                            selectedChallenge ? (
-                              <ChallengeCategoryIcon
-                                categoryId={
-                                  selectedChallenge.challenge_category
-                                }
-                              />
-                            ) : undefined
-                          }
+                      <FormControl>
+                        <TextField
+                          {...field}
+                          placeholder={t("game:notice.form.title.placeholder")}
+                          value={field.value || ""}
+                          onChange={field.onChange}
                         />
-                        <ComboboxContent>
-                          <ComboboxEmpty>{t("challenge:empty")}</ComboboxEmpty>
-                          <ComboboxList>
-                            {filteredChallenges.map((gc) => (
-                              <ComboboxItem key={gc.challenge_id} value={gc}>
-                                <ChallengeCategoryIcon
-                                  categoryId={gc.challenge_category}
-                                />
-                                <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                                  #{gc.challenge_id}
-                                </span>
-                                <span className="min-w-0 truncate">
-                                  {gc.challenge_title}
-                                </span>
-                              </ComboboxItem>
-                            ))}
-                          </ComboboxList>
-                        </ComboboxContent>
-                      </Combobox>
+                      </FormControl>
                     </Field>
                     <FormMessage />
                   </FormItem>
-                );
-              }}
-            />
+                )}
+              />
 
-            <FormField
-              control={form.control}
-              name="content"
-              render={({ field }) => (
-                <FormItem className="w-full">
-                  <FormLabel>{t("game:notice.form.content._")}</FormLabel>
-                  <FormControl>
-                    <MarkdownEditor
-                      {...field}
-                      className={cn(["h-full", "min-h-64"])}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+              <FormField
+                control={form.control}
+                name="challenge_id"
+                render={({ field }) => {
+                  const selectedChallenge =
+                    allChallenges.find(
+                      (item) => item.challenge_id === field.value
+                    ) ?? null;
 
-            <DialogFooter>
+                  return (
+                    <FormItem className="w-full">
+                      <FormLabel optional>
+                        {t("game:notice.form.challenge._")}
+                      </FormLabel>
+                      <Field size="sm">
+                        <FieldIcon>
+                          <LibraryIcon />
+                        </FieldIcon>
+                        <Combobox<ChallengeOption>
+                          value={selectedChallenge}
+                          options={filteredChallenges.map((challenge) => ({
+                            value: challenge,
+                            content: `#${challenge.challenge_id} ${challenge.challenge_title}`,
+                          }))}
+                          itemToStringLabel={(item) =>
+                            `#${item.challenge_id} ${item.challenge_title}`
+                          }
+                          isItemEqualToValue={(item, value) =>
+                            item.challenge_id === value.challenge_id
+                          }
+                          filter={null}
+                          onInputValueChange={(value, details) => {
+                            if (
+                              details.reason === "input-change" ||
+                              value === ""
+                            ) {
+                              setChallengeSearch(value);
+                            }
+                          }}
+                          onValueChange={(item) => {
+                            field.onChange(item?.challenge_id ?? null);
+                            setChallengeSearch("");
+                          }}
+                        >
+                          <FormControl>
+                            <ComboboxInput
+                              showClear
+                              placeholder={t("game:notice.challenge_none")}
+                              startContent={
+                                selectedChallenge ? (
+                                  <ChallengeCategoryIcon
+                                    categoryId={
+                                      selectedChallenge.challenge_category
+                                    }
+                                  />
+                                ) : undefined
+                              }
+                            />
+                          </FormControl>
+                          <ComboboxContent>
+                            <ComboboxEmpty>
+                              {t("challenge:empty")}
+                            </ComboboxEmpty>
+                            <ComboboxList>
+                              {filteredChallenges.map((gc) => (
+                                <ComboboxItem key={gc.challenge_id} value={gc}>
+                                  <ChallengeCategoryIcon
+                                    categoryId={gc.challenge_category}
+                                  />
+                                  <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                                    #{gc.challenge_id}
+                                  </span>
+                                  <span className="min-w-0 truncate">
+                                    {gc.challenge_title}
+                                  </span>
+                                </ComboboxItem>
+                              ))}
+                            </ComboboxList>
+                          </ComboboxContent>
+                        </Combobox>
+                      </Field>
+                      <FormMessage />
+                    </FormItem>
+                  );
+                }}
+              />
+
+              <FormField
+                control={form.control}
+                name="content"
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormLabel id={contentLabelId}>
+                      {t("game:notice.form.content._")}
+                    </FormLabel>
+                    <FormControl>
+                      <MarkdownEditor
+                        aria-labelledby={contentLabelId}
+                        {...field}
+                        className="h-full min-h-64 min-w-0"
+                        toolbarClassName="flex-wrap"
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </DialogFormFields>
+            <DialogFormFooter
+              confirmDiscard={isEditing}
+              dirty={form.formState.isDirty}
+              pending={form.formState.isSubmitting}
+            >
               <Button
                 icon={<SaveIcon />}
                 variant="solid"
                 type="submit"
                 loading={form.formState.isSubmitting}
+                disabled={uploading || (isEditing && !form.formState.isDirty)}
               >
-                {t("common:actions.save")}
+                {isEditing
+                  ? t("common:actions.save")
+                  : t("game:notice.actions.create._")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </form>
         </Form>
       </DialogBody>

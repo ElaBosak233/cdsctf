@@ -12,6 +12,7 @@ import { getMyIdps, unbindMyIdp } from "@/api/users/me/idp";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import type { IdpSummary, UserIdpSummary } from "@/models/idp";
 import { useConfigStore } from "@/storages/config";
@@ -54,21 +55,9 @@ export default function Index() {
           "lg:mx-30",
         ])}
       >
-        <div className={cn(["flex", "items-center", "gap-3"])}>
-          <div
-            className={cn([
-              "flex items-center justify-center",
-              "size-10 rounded-badge",
-              "bg-primary/10",
-              "shrink-0",
-            ])}
-          >
-            <IdCardIcon className={cn(["size-5"])} />
-          </div>
-          <h2 className={cn(["text-base", "font-semibold"])}>
-            {t("user:idp._")}
-          </h2>
-        </div>
+        <PageTitle as="h2" icon={<IdCardIcon />}>
+          {t("user:idp._")}
+        </PageTitle>
         <Separator />
         {idps.length > 0 && (
           <div className={cn(["grid", "gap-3"])}>

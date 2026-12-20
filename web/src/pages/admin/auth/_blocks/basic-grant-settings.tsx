@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { PencilIcon, SaveIcon, ShieldCheckIcon, XIcon } from "lucide-react";
+import { PencilIcon, SaveIcon, ShieldCheckIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -10,7 +10,7 @@ import {
   Dialog,
   DialogBody,
   DialogContent,
-  DialogFooter,
+  DialogFormFooter,
   DialogHeader,
 } from "@/components/ui/dialog";
 import type { BasicGrantPolicy } from "@/models/config";
@@ -37,10 +37,9 @@ export function BasicGrantSettings({
   const [draft, setDraft] = useState<BasicGrantPolicy | null>(null);
   const [saving, setSaving] = useState(false);
   const verificationAvailable = emailEnabled || hasOpenProvider;
+  const dirty = draft !== null && draft !== policy;
   const canSave =
-    draft !== null &&
-    draft !== policy &&
-    (draft !== "email_verification" || verificationAvailable);
+    dirty && (draft !== "email_verification" || verificationAvailable);
 
   async function save() {
     if (!canSave || saving) return;
@@ -96,16 +95,6 @@ export function BasicGrantSettings({
               icon={<ShieldCheckIcon />}
               title={t("admin:auth.when")}
               description={t("admin:auth.grant_scope")}
-              trailing={
-                <Button
-                  square
-                  size="sm"
-                  icon={<XIcon />}
-                  aria-label={t("common:actions.close")}
-                  disabled={saving}
-                  onClick={() => setDraft(null)}
-                />
-              }
             />
             <DialogBody className="gap-3 overflow-y-auto p-5 pt-4">
               <fieldset className="grid gap-2.5" disabled={saving}>
@@ -156,7 +145,12 @@ export function BasicGrantSettings({
                 </p>
               )}
             </DialogBody>
-            <DialogFooter className="p-5 pt-0">
+            <DialogFormFooter
+              confirmDiscard
+              dirty={dirty}
+              pending={saving}
+              className="p-5 pt-0"
+            >
               <Button
                 variant="solid"
                 icon={<SaveIcon />}
@@ -166,7 +160,7 @@ export function BasicGrantSettings({
               >
                 {t("common:actions.save")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </Card>
         </DialogContent>
       </Dialog>

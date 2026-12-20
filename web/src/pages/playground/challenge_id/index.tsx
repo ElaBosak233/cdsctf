@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { ChevronLeftIcon, LightbulbIcon, LightbulbOffIcon } from "lucide-react";
 import { useQueryState } from "nuqs";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 import { getChallenge } from "@/api/challenges/challenge_id";
 import { Button } from "@/components/ui/button";
@@ -42,7 +42,6 @@ export default function Index() {
   const { challenge_id } = useParams<{ challenge_id: string }>();
   const location = useLocation();
   const navigate = useNavigate();
-  const [isExiting, setIsExiting] = useState(false);
 
   const from = (location.state as { from?: string } | null)?.from;
 
@@ -69,12 +68,7 @@ export default function Index() {
         <Button
           size={"sm"}
           square
-          onClick={() => {
-            setIsExiting(true);
-            setTimeout(() => {
-              navigate(from || "/playground", { replace: true });
-            }, 220);
-          }}
+          onClick={() => navigate(from || "/playground", { replace: true })}
         >
           <ChevronLeftIcon />
         </Button>
@@ -160,7 +154,7 @@ export default function Index() {
               "overflow-hidden",
             ])}
             initial={{ opacity: 0, y: 8 }}
-            animate={isExiting ? { opacity: 0, y: 8 } : { opacity: 1, y: 0 }}
+            animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
           >
             <div className={cn(["md:hidden", "flex", "flex-1", "min-h-0"])}>
@@ -242,7 +236,7 @@ export default function Index() {
                     <div
                       className={cn(["flex", "flex-col", "h-full", "min-h-0"])}
                     >
-                      <NoteSection />
+                      <NoteSection key={challenge_id} />
                     </div>
                   </ResizablePanel>
                 </ResizablePanelGroup>

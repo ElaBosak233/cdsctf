@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Outlet } from "react-router";
 import { getConfigs, getVersion } from "@/api/configs";
 import { RouteAccessBoundary } from "@/components/utils/route-access-boundary";
+import { UnsavedChangesProvider } from "@/components/utils/unsaved-changes";
 import { useConfigStore } from "@/storages/config";
 import { cn, stripIndent } from "@/utils";
 import { Background } from "./_blocks/background";
@@ -61,7 +62,9 @@ export default function RootLayout() {
       <Navbar />
       <div className={cn(["min-h-(--app-content-height)", "flex", "flex-col"])}>
         <RouteAccessBoundary>
-          <Outlet />
+          <UnsavedChangesProvider>
+            <Outlet />
+          </UnsavedChangesProvider>
         </RouteAccessBoundary>
       </div>
     </div>

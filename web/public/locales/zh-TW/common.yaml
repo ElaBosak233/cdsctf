@@ -5,26 +5,71 @@ loading: 載入中
 filter: 篩選
 all: 全部
 exit: 離開
+navigation: 導覽
+writeup: 解題報告
+form:
+  optional: "（選填）"
+  unsaved: 有未儲存的變更
+  saving: 儲存中…
+  conflict: 伺服器上的內容已更新，放棄變更可載入最新內容。
+image:
+  upload: "上傳{{label}}"
+  replace: "更換{{label}}"
+  delete: "刪除{{label}}"
+  delete_title: "刪除{{label}}？"
+  delete_description: 刪除後立即生效，即使放棄表單變更也無法復原。
+  invalid: 請選擇一張 PNG、JPEG 或 WebP 圖片。
+validation:
+  required: 請填寫此欄位。
+dialog:
+  unsaved: 未儲存
+  discard_title: 放棄未儲存的變更？
+  discard_message: 放棄後，將無法復原這次的變更。
 pagination:
   _: 分頁
   items: 筆
 actions:
+  upload: 上傳
+  replace: 更換
+  preview: 預覽
   add: 新增
   save: 儲存
   cancel: 取消
+  keep_editing: 繼續編輯
+  discard: 放棄變更
   confirm: 確認
   delete: 刪除
   edit: 編輯
   refresh: 重新整理
+  clear_datetime: 清除日期和時間
+  toggle_options: 展開或收合選項
+  clear_selection: 清除選取項目
   clear_cache: 清除快取
   close: 關閉
 tooltip:
   copy: 複製到剪貼簿
+editor:
+  toolbar:
+    heading: 標題
+    bold: 粗體
+    italic: 斜體
+    list: 項目符號清單
+    ordered-list: 編號清單
+    code: 行內程式碼
+    image: 插入圖片
+  image_upload:
+    progress: "正在上傳圖片（{{percent}}%）"
+    error: 圖片上傳失敗
+    size_error:
+      title: 圖片過大
+      description: 請選擇不超過 10 MB 的圖片。
 email_allowed_domains: "允許的電子郵件網域為 {{domains}}。"
 errors:
   email_domain_not_allowed: "此電子郵件網域不在白名單內，請改用允許的電子郵件地址。"
   invalid_email: "請輸入有效的電子郵件地址。"
-  default: 發生錯誤
+  default:
+    title: 暫時無法完成請求
+    description: 請重試，若問題持續發生，請聯絡管理員。
   unexpected: 發生錯誤
   network: 網路錯誤
   service_unavailable: 服務暫時無法使用

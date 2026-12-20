@@ -18,7 +18,6 @@ edit:
   checker: 檢查器
   attachment: 附件
   instance: 動態環境
-  writeup: 解題報告
 preview: 預覽題目
 note: 筆記
 note_placeholder: 在這裡記錄解題思路與方法…
@@ -121,7 +120,6 @@ form:
     "true": 是
     "false": 否
   writeup:
-    _: 解題報告
     message: 請輸入解題報告
     placeholder: 很久很久以前…
   has_instance:

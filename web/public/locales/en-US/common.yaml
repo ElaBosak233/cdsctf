@@ -5,22 +5,58 @@ loading: Loading
 filter: Filter
 all: All
 exit: Exit
+navigation: Navigation
+writeup: Write-up
+form:
+  optional: " (optional)"
+  unsaved: Unsaved changes
+  saving: Saving…
+  conflict: The server has newer data. Discard your changes to load it.
+image:
+  upload: "Upload {{label}}"
+  replace: "Replace {{label}}"
+  delete: "Delete {{label}}"
+  delete_title: "Delete {{label}}?"
+  delete_description: Deletion takes effect immediately. Discarding form changes won’t restore the image.
+  invalid: Choose a single PNG, JPEG, or WebP image.
+validation:
+  required: This field is required.
+dialog:
+  unsaved: Unsaved
+  discard_title: Discard unsaved changes?
+  discard_message: You can’t recover discarded changes.
 pagination:
   _: Pagination
   items: items
 actions:
+  upload: Upload
+  replace: Replace
+  preview: Preview
   add: Add
   save: Save
   cancel: Cancel
+  keep_editing: Keep editing
+  discard: Discard changes
   confirm: Confirm
   delete: Delete
   edit: Edit
   refresh: Refresh
+  clear_datetime: Clear date and time
+  toggle_options: Toggle options
+  clear_selection: Clear selection
   clear_cache: Clear Cache
   close: Close
 tooltip:
   copy: Copy to clipboard
 editor:
+  toolbar:
+    heading: Heading
+    bold: Bold
+    italic: Italic
+    list: Bulleted list
+    ordered-list: Numbered list
+    code: Inline code
+    image: Insert image
   image_upload:
     progress: "Uploading image ({{percent}}%)"
     error: Image upload failed

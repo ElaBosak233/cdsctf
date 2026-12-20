@@ -10,7 +10,7 @@ import {
 import { parseAsInteger, useQueryState } from "nuqs";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import {
   type ListChallengesRequest,
   listChallenges,
@@ -77,7 +77,7 @@ export default function Index() {
   const user = useAuthStore((state) => state.user);
   const { config } = useConfigStore();
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const { pathname, search, hash } = useLocation();
 
   const [doSearch, setDoSearch] = useState<number>(0);
   const [title, setTitle] = useQueryState("title");
@@ -349,12 +349,11 @@ export default function Index() {
                 key={challenge.id}
                 digest={challenge}
                 status={challengeStatus?.[challenge.id!]}
-                onClick={() =>
-                  navigate(`/playground/${challenge.id}`, {
-                    state: {
-                      from: `${window.location.pathname}${window.location.search}${window.location.hash}`,
-                    },
-                  })
+                render={
+                  <Link
+                    to={`/playground/${challenge.id}`}
+                    state={{ from: `${pathname}${search}${hash}` }}
+                  />
                 }
               />
             ))}

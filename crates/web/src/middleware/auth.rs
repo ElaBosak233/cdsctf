@@ -286,6 +286,45 @@ mod tests {
         assert!(!has_permissions(&user, &[Permission::ManagementConfig]));
     }
 
+    #[tokio::test]
+    async fn user_management_gate_checks_both_avatar_writes() {
+        use axum::{
+            Router,
+            body::Body,
+            http::{Method, StatusCode},
+            middleware::from_fn,
+            routing::post,
+        };
+        use tower::ServiceExt;
+
+        let allowed = async || StatusCode::NO_CONTENT;
+        let app = Router::new()
+            .route(
+                "/management/users/{user_id}/avatar",
+                post(allowed).delete(allowed),
+            )
+            .route_layer(from_fn(require_management_user));
+        for method in [Method::POST, Method::DELETE] {
+            for (permission, status) in [
+                (None, StatusCode::UNAUTHORIZED),
+                (Some(Permission::Basic), StatusCode::FORBIDDEN),
+                (Some(Permission::ManagementGame), StatusCode::FORBIDDEN),
+                (Some(Permission::ManagementUser), StatusCode::NO_CONTENT),
+            ] {
+                let request = Request::builder()
+                    .method(method.clone())
+                    .uri("/management/users/26/avatar")
+                    .extension(AuthPrincipal {
+                        operator: permission.map(|p| user_with_permissions(vec![p])),
+                        ..Default::default()
+                    })
+                    .body(Body::empty())
+                    .unwrap();
+                assert_eq!(app.clone().oneshot(request).await.unwrap().status(), status);
+            }
+        }
+    }
+
     #[test]
     fn any_management_permission_grants_management_access() {
         for permission in [

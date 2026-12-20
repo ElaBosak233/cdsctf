@@ -6,7 +6,6 @@ import {
   InfoIcon,
   RefreshCwIcon,
   RouteIcon,
-  SaveIcon,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { Trans, useTranslation } from "react-i18next";
@@ -28,7 +27,9 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { FormActions } from "@/components/ui/form-actions";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import {
   Select,
   SelectContent,
@@ -37,10 +38,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TextField } from "@/components/ui/text-field";
+import { useFormDraft } from "@/hooks/use-form-draft";
 import type { ClusterAccess } from "@/models/cluster";
 import { useConfigStore } from "@/storages/config";
 import { notifyApiError } from "@/utils/query";
-import { ClusterPageTitle } from "./_blocks/page-title";
 
 function previewHost(value: string) {
   const host = value.trim();
@@ -58,22 +59,23 @@ function previewHost(value: string) {
 function AccessForm({ config }: { config: ClusterAccess }) {
   const { t } = useTranslation();
   const client = useQueryClient();
-  const form = useForm<ClusterAccess>({ values: config });
-  const { isDirty, isSubmitting, dirtyFields } = form.formState;
+  const form = useForm<ClusterAccess>({ defaultValues: config });
+  const { dirty, discard, commit, conflict } = useFormDraft(form, config);
+  const { isSubmitting, dirtyFields } = form.formState;
   const [traffic, entry] = form.watch(["traffic", "public_entry"]);
   const expose = traffic === "expose";
   const host = previewHost(entry ?? "");
   const entryChanged = expose && dirtyFields.public_entry;
 
   async function save(values: ClusterAccess) {
-    if (!isDirty || (expose && !host)) return;
+    if (!dirty || isSubmitting || (expose && !host)) return;
     try {
       const response = await updateClusterAccess({
         traffic: values.traffic,
         public_entry: entryChanged ? values.public_entry?.trim() : undefined,
       });
       client.setQueryData(clusterAccessQueryKey, response);
-      form.reset(response);
+      commit(response);
       if (config.public_entry !== response.public_entry) {
         void client.invalidateQueries({
           queryKey: ["admin", "cluster", "network"],
@@ -95,10 +97,9 @@ function AccessForm({ config }: { config: ClusterAccess }) {
         className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6"
       >
         <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-5">
-          <ClusterPageTitle
-            icon={RouteIcon}
-            title={t("cluster:access.title")}
-          />
+          <PageTitle icon={<RouteIcon />}>
+            {t("cluster:access.title")}
+          </PageTitle>
           <span className="flex items-center gap-2 text-muted-foreground text-sm">
             <CheckCircle2Icon className="size-4" />
             {t("cluster:access.current", {
@@ -201,7 +202,7 @@ function AccessForm({ config }: { config: ClusterAccess }) {
                     </code>
                   </p>
                 ) : entry ? (
-                  <FormMessage role="alert" className="static text-error">
+                  <FormMessage role="alert" className="text-error">
                     {t("cluster:access.invalid")}
                   </FormMessage>
                 ) : null}
@@ -209,7 +210,14 @@ function AccessForm({ config }: { config: ClusterAccess }) {
             )}
           />
         )}
-        <footer className="mt-auto flex flex-col gap-3 border-t pt-5">
+        <FormActions
+          className="mt-auto"
+          dirty={dirty}
+          pending={isSubmitting}
+          onDiscard={discard}
+          conflict={conflict}
+          disabled={expose && !host}
+        >
           <p
             role="status"
             className="flex items-center gap-2 text-muted-foreground text-sm"
@@ -221,17 +229,7 @@ function AccessForm({ config }: { config: ClusterAccess }) {
                 : "cluster:access.change_method"
             )}
           </p>
-          <Button
-            type="submit"
-            size="lg"
-            variant="solid"
-            icon={<SaveIcon />}
-            loading={isSubmitting}
-            disabled={!isDirty || (expose && !host)}
-          >
-            {t("common:actions.save")}
-          </Button>
-        </footer>
+        </FormActions>
       </form>
     </Form>
   );

@@ -20,6 +20,7 @@ export type UpdateChallengeRequest = {
   has_attachment?: boolean | null;
   public?: boolean | null;
   has_instance?: boolean | null;
+  has_writeup?: boolean | null;
 };
 
 export async function updateChallenge(request: UpdateChallengeRequest) {

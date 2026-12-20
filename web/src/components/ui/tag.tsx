@@ -2,7 +2,6 @@ import { XIcon } from "lucide-react";
 import type * as React from "react";
 import { cn } from "@/utils";
 import { Button } from "./button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
 
 type TagProps = React.ComponentProps<"span"> &
   (
@@ -30,22 +29,15 @@ function Tag({
     >
       <span className="min-w-0 wrap-anywhere">{children}</span>
       {onRemove && (
-        <Tooltip>
-          <TooltipTrigger
-            render={
-              <Button
-                size="sm"
-                square
-                className="size-8 shrink-0 p-0"
-                icon={<XIcon />}
-                aria-label={removeLabel}
-                disabled={disabled}
-                onClick={onRemove}
-              />
-            }
-          />
-          <TooltipContent>{removeLabel}</TooltipContent>
-        </Tooltip>
+        <Button
+          size="sm"
+          square
+          className="size-8 shrink-0 p-0"
+          icon={<XIcon />}
+          aria-label={removeLabel}
+          disabled={disabled}
+          onClick={onRemove}
+        />
       )}
     </span>
   );

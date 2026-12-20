@@ -8,8 +8,8 @@ import {
   SaveIcon,
   StarIcon,
 } from "lucide-react";
-import { useContext, useEffect, useMemo } from "react";
-import { useForm } from "react-hook-form";
+import { useContext, useMemo } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from "recharts";
@@ -25,7 +25,12 @@ import {
   ChartTooltipContent,
 } from "@/components/ui/chart";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -35,9 +40,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
+import { OptionalMark } from "@/components/ui/label";
 import { NumberField } from "@/components/ui/number-field";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import type { GameChallengeView } from "@/models/game_challenge";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
@@ -49,23 +53,6 @@ import { Context } from "../../context";
 interface EditDialogProps {
   onClose: () => void;
   gameChallenge: GameChallengeView;
-}
-
-let nextFieldId = 0;
-
-function createFieldKey() {
-  return `field-${nextFieldId++}`;
-}
-
-function toFormValues(gameChallenge: GameChallengeView) {
-  return {
-    ...gameChallenge,
-    bonus_ratios: (gameChallenge.bonus_ratios ?? []).map((value) => ({
-      _key: createFieldKey(),
-      value,
-    })),
-    frozen_at: undefined,
-  };
 }
 
 function EditDialog(props: EditDialogProps) {
@@ -89,7 +76,6 @@ function EditDialog(props: EditDialogProps) {
     }),
     bonus_ratios: z.array(
       z.object({
-        _key: z.string(),
         value: z.number(),
       })
     ),
@@ -98,22 +84,23 @@ function EditDialog(props: EditDialogProps) {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: toFormValues(gameChallenge),
+    defaultValues: {
+      difficulty: gameChallenge.difficulty,
+      max_pts: gameChallenge.max_pts,
+      min_pts: gameChallenge.min_pts,
+      bonus_ratios: (gameChallenge.bonus_ratios ?? []).map((value) => ({
+        value,
+      })),
+      frozen_at: gameChallenge.frozen_at
+        ? parseTimestamp(gameChallenge.frozen_at)
+        : undefined,
+    },
   });
 
-  useEffect(() => {
-    form.reset(
-      {
-        ...toFormValues(gameChallenge),
-        frozen_at: gameChallenge.frozen_at
-          ? parseTimestamp(gameChallenge.frozen_at)
-          : undefined,
-      },
-      {
-        keepDefaultValues: false,
-      }
-    );
-  }, [gameChallenge, form]);
+  const { fields, append, remove } = useFieldArray({
+    control: form.control,
+    name: "bonus_ratios",
+  });
 
   const maxPts = form.watch("max_pts");
   const minPts = form.watch("min_pts");
@@ -134,22 +121,6 @@ function EditDialog(props: EditDialogProps) {
 
     return points;
   }, [maxPts, minPts, difficulty]);
-
-  function handleAddBonusRatio() {
-    const bonus_ratios = form.getValues("bonus_ratios") || [];
-    form.setValue("bonus_ratios", [
-      ...bonus_ratios,
-      { _key: createFieldKey(), value: 0 },
-    ]);
-  }
-
-  function handleRemoveBonusRatio(index: number) {
-    const bonus_ratios = form.getValues("bonus_ratios") || [];
-    form.setValue(
-      "bonus_ratios",
-      bonus_ratios.filter((_, i) => i !== index)
-    );
-  }
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     const gid = routeGameId ?? game?.id ?? gameChallenge.game_id;
@@ -179,9 +150,9 @@ function EditDialog(props: EditDialogProps) {
   return (
     <Card
       className={cn([
+        "min-h-0",
         "w-full",
         "max-w-2xl",
-        "min-h-64",
         "rounded-elevated",
         "shadow-lg",
         "overflow-hidden",
@@ -193,15 +164,16 @@ function EditDialog(props: EditDialogProps) {
         className="p-5 pb-0"
         icon={<LibraryIcon />}
         title={t("game:challenge.actions.edit._")}
+        description={gameChallenge.challenge_title}
       />
       <DialogBody className="p-5 pt-4">
-        <ScrollArea className={cn(["max-h-144", "overflow-y-auto"])}>
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              autoComplete={"off"}
-              className={cn(["flex", "flex-col", "flex-1", "gap-5"])}
-            >
+        <Form {...form}>
+          <form
+            onSubmit={form.handleSubmit(onSubmit)}
+            autoComplete={"off"}
+            className="flex min-h-0 flex-1 flex-col gap-5"
+          >
+            <DialogFormFields>
               <div
                 className={cn([
                   "grid",
@@ -227,8 +199,9 @@ function EditDialog(props: EditDialogProps) {
                             placeholder={t(
                               "game:challenge.form.max_pts.placeholder"
                             )}
+                            ref={field.ref}
                             value={field.value}
-                            onValueChange={(value) => field.onChange(value)}
+                            onValueChange={field.onChange}
                           />
                         </FormControl>
                       </Field>
@@ -253,8 +226,9 @@ function EditDialog(props: EditDialogProps) {
                             placeholder={t(
                               "game:challenge.form.min_pts.placeholder"
                             )}
+                            ref={field.ref}
                             value={field.value}
-                            onValueChange={(value) => field.onChange(value)}
+                            onValueChange={field.onChange}
                           />
                         </FormControl>
                       </Field>
@@ -279,8 +253,9 @@ function EditDialog(props: EditDialogProps) {
                             placeholder={t(
                               "game:challenge.form.difficulty.placeholder"
                             )}
+                            ref={field.ref}
                             value={field.value}
-                            onValueChange={(value) => field.onChange(value)}
+                            onValueChange={field.onChange}
                           />
                         </FormControl>
                       </Field>
@@ -294,7 +269,9 @@ function EditDialog(props: EditDialogProps) {
                 name={"frozen_at"}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t("game:challenge.form.frozen_at")}</FormLabel>
+                    <FormLabel optional>
+                      {t("game:challenge.form.frozen_at")}
+                    </FormLabel>
                     <Field size={"sm"}>
                       <FieldIcon>
                         <ClockFadingIcon />
@@ -313,8 +290,11 @@ function EditDialog(props: EditDialogProps) {
                   </FormItem>
                 )}
               />
-              <div className={cn(["flex", "flex-col", "gap-2"])}>
-                <Label>{t("game:challenge.form.bonus_ratio")}</Label>
+              <fieldset className="min-w-0">
+                <legend className="mb-2 font-medium text-sm">
+                  {t("game:challenge.form.bonus_ratio")}
+                  <OptionalMark />
+                </legend>
                 <div
                   className={cn([
                     "grid",
@@ -324,45 +304,47 @@ function EditDialog(props: EditDialogProps) {
                     "gap-3",
                   ])}
                 >
-                  {form.watch("bonus_ratios").map((ratio, ratioIndex) => (
+                  {fields.map((ratio, ratioIndex) => (
                     <FormField
-                      key={ratio._key}
+                      key={ratio.id}
                       control={form.control}
                       name={`bonus_ratios.${ratioIndex}.value`}
                       render={({ field }) => (
                         <FormItem
                           className={cn(["flex-1", "flex", "flex-col"])}
                         >
-                          <FormControl>
-                            <div
-                              className={cn(["flex", "items-center", "gap-3"])}
-                            >
-                              <Field size={"sm"} className={cn(["flex-1"])}>
-                                <FieldIcon>
-                                  <StarIcon />
-                                </FieldIcon>
+                          <div
+                            className={cn(["flex", "items-center", "gap-3"])}
+                          >
+                            <Field size={"sm"} className={cn(["flex-1"])}>
+                              <FieldIcon>
+                                <StarIcon />
+                              </FieldIcon>
+                              <FormControl>
                                 <NumberField
+                                  ref={field.ref}
+                                  aria-label={t(
+                                    "game:challenge.form.bonus_ratio_item",
+                                    { index: ratioIndex + 1 }
+                                  )}
                                   placeholder={t(
                                     "game:challenge.form.bonus_ratio_item",
                                     { index: ratioIndex + 1 }
                                   )}
                                   value={field.value}
-                                  onValueChange={(value) =>
-                                    field.onChange(value)
-                                  }
+                                  onValueChange={field.onChange}
                                 />
-                              </Field>
-                              <Button
-                                type={"button"}
-                                icon={<MinusIcon />}
-                                size={"sm"}
-                                square
-                                onClick={() =>
-                                  handleRemoveBonusRatio(ratioIndex)
-                                }
-                              />
-                            </div>
-                          </FormControl>
+                              </FormControl>
+                            </Field>
+                            <Button
+                              type={"button"}
+                              icon={<MinusIcon />}
+                              aria-label={`${t("common:actions.delete")} ${t("game:challenge.form.bonus_ratio_item", { index: ratioIndex + 1 })}`}
+                              size={"sm"}
+                              square
+                              onClick={() => remove(ratioIndex)}
+                            />
+                          </div>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -372,12 +354,13 @@ function EditDialog(props: EditDialogProps) {
                     type={"button"}
                     size={"sm"}
                     icon={<PlusIcon />}
+                    aria-label={`${t("common:actions.add")} ${t("game:challenge.form.bonus_ratio")}`}
                     className={cn(["self-center"])}
                     square
-                    onClick={() => handleAddBonusRatio()}
+                    onClick={() => append({ value: 0 })}
                   />
                 </div>
-              </div>
+              </fieldset>
               <ChartContainer
                 config={{} satisfies ChartConfig}
                 className={cn(["h-50", "w-full"])}
@@ -411,14 +394,24 @@ function EditDialog(props: EditDialogProps) {
                   />
                 </AreaChart>
               </ChartContainer>
-              <DialogFooter>
-                <Button type={"submit"} variant={"solid"} icon={<SaveIcon />}>
-                  {t("common:actions.save")}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </ScrollArea>
+            </DialogFormFields>
+            <DialogFormFooter
+              confirmDiscard
+              dirty={form.formState.isDirty}
+              pending={form.formState.isSubmitting}
+            >
+              <Button
+                type="submit"
+                variant="solid"
+                icon={<SaveIcon />}
+                disabled={!form.formState.isDirty}
+                loading={form.formState.isSubmitting}
+              >
+                {t("common:actions.save")}
+              </Button>
+            </DialogFormFooter>
+          </form>
+        </Form>
       </DialogBody>
     </Card>
   );

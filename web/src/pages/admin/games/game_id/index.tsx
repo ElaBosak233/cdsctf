@@ -1,17 +1,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   ClockAlertIcon,
   ClockFadingIcon,
   ClockIcon,
   FileCheck2Icon,
   LockOpenIcon,
-  SaveIcon,
-  TrashIcon,
   TypeIcon,
-  UploadCloudIcon,
   UsersRoundIcon,
 } from "lucide-react";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useContext, useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { useParams } from "react-router";
@@ -20,8 +18,6 @@ import { z } from "zod";
 import { updateGame } from "@/api/management/games/game_id";
 import { deleteGameIcon } from "@/api/management/games/game_id/icon";
 import { deleteGamePoster } from "@/api/management/games/game_id/poster";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { DateTimePicker } from "@/components/ui/datetime-picker";
 import { Editor } from "@/components/ui/editor";
 import { Field, FieldIcon } from "@/components/ui/field";
@@ -33,8 +29,11 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
-import { MarkdownEditor } from "@/components/ui/markdown-editor";
+import { FormActions } from "@/components/ui/form-actions";
+import {
+  hasPendingImageUpload,
+  MarkdownEditor,
+} from "@/components/ui/markdown-editor";
 import { NumberField } from "@/components/ui/number-field";
 import {
   Select,
@@ -44,37 +43,52 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TextField } from "@/components/ui/text-field";
+import { AvatarField } from "@/components/widgets/avatar-field";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import type { GameDetail } from "@/models/game";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { uploadFile } from "@/utils/file";
 import { notifyApiError, parseRouteNumericId } from "@/utils/query";
 import { parseTimestamp } from "@/utils/time";
-import { Context } from "./context";
+import { Context, gameKey } from "./context";
+
+// Poster, icon, pause and blackout are independent of this save operation.
+function gameFields(game: GameDetail) {
+  return {
+    title: game.title,
+    sketch: game.sketch ?? "",
+    description: game.description ?? "",
+    public: game.public,
+    writeup_required: game.writeup_required,
+    member_limit_min: game.member_limit_min,
+    member_limit_max: game.member_limit_max,
+    started_at: parseTimestamp(game.started_at)!,
+    frozen_at: parseTimestamp(game.frozen_at)!,
+    ended_at: parseTimestamp(game.ended_at)!,
+  };
+}
 
 export default function Index() {
   const { t } = useTranslation();
 
   const { game_id } = useParams<{ game_id: string }>();
   const routeGameId = parseRouteNumericId(game_id);
-  const { game } = useContext(Context);
+  const { game: current } = useContext(Context);
+  const game = current?.id === routeGameId ? current : undefined;
   const sharedStore = useSharedStore();
+  const client = useQueryClient();
 
-  const resolvedGameId = routeGameId ?? game?.id;
+  const resolvedGameId = game?.id;
 
-  const [loading, setLoading] = useState<boolean>(false);
-
-  const iconInput = useRef<HTMLInputElement>(null);
-  const [hasIcon, setHasIcon] = useState<boolean>(false);
-
-  const posterInput = useRef<HTMLInputElement>(null);
-  const [hasPoster, setHasPoster] = useState<boolean>(false);
+  const sketchLabelId = useId();
+  const descriptionLabelId = useId();
+  const [pendingImage, setPendingImage] = useState<"poster" | "icon">();
 
   const formSchema = z.object({
-    title: z.string({
-      message: t("game:form.title.message"),
-    }),
-    sketch: z.string().nullable(),
-    description: z.string().nullable(),
+    title: z.string().trim().min(1, t("game:form.title.message")),
+    sketch: z.string(),
+    description: z.string(),
     public: z.boolean(),
     writeup_required: z.boolean(),
     member_limit_min: z.number({
@@ -96,175 +110,103 @@ export default function Index() {
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: {
-      ...game,
-      started_at: undefined,
-      frozen_at: undefined,
-      ended_at: undefined,
-    },
   });
-
-  useEffect(() => {
-    if (!game) return;
-
-    form.reset(
-      {
-        ...game,
-        started_at: parseTimestamp(game?.started_at),
-        frozen_at: parseTimestamp(game?.frozen_at),
-        ended_at: parseTimestamp(game?.ended_at),
-      },
-      {
-        keepDefaultValues: false,
-      }
-    );
-  }, [game, form]);
-
-  useEffect(() => {
-    if (!game) return;
-
-    setHasIcon(game.icon_hash != null);
-    setHasPoster(game.poster_hash != null);
-  }, [game]);
+  const { ready, dirty, discard, commit, conflict, resetKey } = useFormDraft(
+    form,
+    game && gameFields(game),
+    routeGameId
+  );
+  const { isSubmitting, dirtyFields } = form.formState;
+  const uploading = hasPendingImageUpload(form.watch("description") ?? "");
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (resolvedGameId == null) return;
-
-    setLoading(true);
+    if (
+      resolvedGameId == null ||
+      !dirty ||
+      isSubmitting ||
+      uploading ||
+      pendingImage
+    )
+      return;
     try {
       const res = await updateGame({
-        ...values,
         id: resolvedGameId,
-        started_at: values.started_at?.toISOString(),
-        frozen_at: values.frozen_at?.toISOString(),
-        ended_at: values.ended_at?.toISOString(),
+        title: dirtyFields.title ? values.title : undefined,
+        sketch: dirtyFields.sketch ? values.sketch : undefined,
+        description: dirtyFields.description ? values.description : undefined,
+        public: dirtyFields.public ? values.public : undefined,
+        writeup_required: dirtyFields.writeup_required
+          ? values.writeup_required
+          : undefined,
+        member_limit_min: dirtyFields.member_limit_min
+          ? values.member_limit_min
+          : undefined,
+        member_limit_max: dirtyFields.member_limit_max
+          ? values.member_limit_max
+          : undefined,
+        started_at: dirtyFields.started_at
+          ? values.started_at.toISOString()
+          : undefined,
+        frozen_at: dirtyFields.frozen_at
+          ? values.frozen_at.toISOString()
+          : undefined,
+        ended_at: dirtyFields.ended_at
+          ? values.ended_at.toISOString()
+          : undefined,
       });
+      commit(gameFields(res.game));
+      client.setQueryData(gameKey(res.game.id), res.game);
+      sharedStore.setRefresh();
       toast.success(
         t("game:actions.update.success", { title: res?.game?.title })
       );
     } catch (error) {
       await notifyApiError(error);
-    } finally {
-      sharedStore.setRefresh();
-      setLoading(false);
     }
   }
 
-  async function handlePosterUpload(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = event.target.files?.[0];
-    if (!file || resolvedGameId == null) return;
-
-    if (file.size > 3 * 1024 * 1024) {
-      toast.error(t("game:form.poster_upload.size_error.title"), {
-        description: t("game:form.poster_upload.size_error.description"),
+  async function uploadImage(kind: "poster" | "icon", file: File) {
+    if (resolvedGameId == null || pendingImage) return;
+    const limit = kind === "poster" ? 3 : 5;
+    const key = `game:form.${kind}_upload`;
+    if (file.size > limit * 1024 * 1024) {
+      toast.error(t(`${key}.size_error.title`), {
+        description: t(`${key}.size_error.description`),
       });
-      event.target.value = "";
       return;
     }
-
-    toast.loading(t("game:form.poster_upload.progress", { percent: "0" }), {
-      id: "game-poster-upload",
-    });
-
+    setPendingImage(kind);
+    const id = `game-${kind}-upload`;
+    toast.loading(t(`${key}.progress`, { percent: "0" }), { id });
     try {
       await uploadFile(
-        `/api/management/games/${resolvedGameId}/poster`,
+        `/api/management/games/${resolvedGameId}/${kind}`,
         [file],
         ({ percent }) => {
-          toast.loading(
-            t("game:form.poster_upload.progress", {
-              percent: percent.toFixed(0),
-            }),
-            { id: "game-poster-upload" }
-          );
+          toast.loading(t(`${key}.progress`, { percent: percent.toFixed(0) }), {
+            id,
+          });
         }
       );
-      toast.success(t("game:form.poster_upload.success"), {
-        id: "game-poster-upload",
-      });
+      toast.success(t(`${key}.success`), { id });
+      await client.invalidateQueries({ queryKey: gameKey(resolvedGameId) });
     } catch (error) {
-      await notifyApiError(error, {
-        id: "game-poster-upload",
-        title: t("game:form.poster_upload.error"),
-      });
-      return;
-    }
-
-    event.target.value = "";
-    sharedStore.setRefresh();
-  }
-
-  async function handlePosterDelete() {
-    if (resolvedGameId == null) return;
-
-    try {
-      await deleteGamePoster({
-        game_id: resolvedGameId,
-      });
-
-      toast.success(t("game:form.poster_delete.success"));
+      await notifyApiError(error, { id, title: t(`${key}.error`) });
     } finally {
-      sharedStore.setRefresh();
+      setPendingImage(undefined);
     }
   }
 
-  async function handleIconUpload(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file || resolvedGameId == null) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error(t("game:form.icon_upload.size_error.title"), {
-        description: t("game:form.icon_upload.size_error.description"),
-      });
-      event.target.value = "";
-      return;
-    }
-
-    toast.loading(t("game:form.icon_upload.progress", { percent: "0" }), {
-      id: "game-icon-upload",
-    });
-
+  async function deleteImage(kind: "poster" | "icon") {
+    if (resolvedGameId == null || pendingImage) return;
+    setPendingImage(kind);
     try {
-      await uploadFile(
-        `/api/management/games/${resolvedGameId}/icon`,
-        [file],
-        ({ percent }) => {
-          toast.loading(
-            t("game:form.icon_upload.progress", {
-              percent: percent.toFixed(0),
-            }),
-            { id: "game-icon-upload" }
-          );
-        }
-      );
-      toast.success(t("game:form.icon_upload.success"), {
-        id: "game-icon-upload",
-      });
-    } catch (error) {
-      await notifyApiError(error, {
-        id: "game-icon-upload",
-        title: t("game:form.icon_upload.error"),
-      });
-      return;
-    }
-
-    event.target.value = "";
-    sharedStore.setRefresh();
-  }
-
-  async function handleIconDelete() {
-    if (resolvedGameId == null) return;
-
-    try {
-      await deleteGameIcon({
-        game_id: resolvedGameId,
-      });
-
-      toast.success(t("game:form.icon_delete.success"));
+      const remove = kind === "poster" ? deleteGamePoster : deleteGameIcon;
+      await remove({ game_id: resolvedGameId });
+      toast.success(t(`game:form.${kind}_delete.success`));
+      await client.invalidateQueries({ queryKey: gameKey(resolvedGameId) });
     } finally {
-      sharedStore.setRefresh();
+      setPendingImage(undefined);
     }
   }
 
@@ -272,6 +214,7 @@ export default function Index() {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
+        inert={!ready || isSubmitting}
         autoComplete={"off"}
         className={cn([
           "flex",
@@ -333,9 +276,13 @@ export default function Index() {
               name={"sketch"}
               render={({ field }) => (
                 <FormItem className={cn(["w-full"])}>
-                  <FormLabel>{t("game:form.sketch._")}</FormLabel>
+                  <FormLabel optional id={sketchLabelId}>
+                    {t("game:form.sketch._")}
+                  </FormLabel>
                   <FormControl>
                     <Editor
+                      key={resetKey}
+                      aria-labelledby={sketchLabelId}
                       {...field}
                       placeholder={t("game:form.sketch.placeholder")}
                       value={field.value || ""}
@@ -351,157 +298,40 @@ export default function Index() {
             className={cn([
               "grid",
               "w-full",
-              "grid-cols-[minmax(0,16fr)_minmax(0,9fr)]",
-              "gap-3",
-              "sm:gap-6",
-              "sm:w-108",
+              "grid-cols-[minmax(0,16fr)_minmax(7.75rem,9fr)]",
+              "gap-x-3",
+              "sm:gap-x-6",
+              "sm:w-112",
               "sm:self-center",
               "xl:self-auto",
-              "xl:gap-8",
+              "xl:gap-x-8",
               "shrink-0",
             ])}
           >
-            <div className={cn(["flex", "min-w-0", "flex-col", "gap-3"])}>
-              <div
-                className={cn([
-                  "flex",
-                  "gap-3",
-                  "items-center",
-                  "justify-between",
-                ])}
-              >
-                <Label className="py-1.5">{t("game:form.poster")}</Label>
-              </div>
-              <div className={cn(["w-full", "aspect-video"])}>
-                <Avatar
-                  aspect="video"
-                  className={cn([
-                    "h-full",
-                    "w-full",
-                    "rounded-lg",
-                    "border",
-                    "select-none",
-                  ])}
-                  src={
-                    game?.poster_hash
-                      ? `/api/media?hash=${game?.poster_hash}`
-                      : undefined
-                  }
-                  onLoadingStatusChange={(status) =>
-                    setHasPoster(status === "loaded")
-                  }
-                >
-                  <Button
-                    className={cn([
-                      "absolute",
-                      "top-0",
-                      "left-0",
-                      "w-full",
-                      "h-full",
-                      "opacity-100",
-                      "backdrop-blur-xs",
-                      "transition-all",
-                      "focus-visible:opacity-100",
-                      "[@media(hover:hover)]:opacity-0",
-                      "[@media(hover:hover)]:hover:opacity-100",
-                    ])}
-                    aria-label={t("game:form.poster")}
-                    onClick={() => {
-                      if (hasPoster) {
-                        handlePosterDelete();
-                      } else {
-                        posterInput?.current?.click();
-                      }
-                    }}
-                  >
-                    <input
-                      type={"file"}
-                      className={"hidden"}
-                      ref={posterInput}
-                      accept={".png,.jpg,.jpeg,.webp"}
-                      onChange={handlePosterUpload}
-                    />
-
-                    {hasPoster ? (
-                      <TrashIcon className={cn(["shrink-0", "text-error"])} />
-                    ) : (
-                      <UploadCloudIcon className="shrink-0" />
-                    )}
-                  </Button>
-                </Avatar>
-              </div>
-            </div>
-            <div className={cn(["flex", "min-w-0", "flex-col", "gap-3"])}>
-              <div
-                className={cn([
-                  "flex",
-                  "gap-3",
-                  "items-center",
-                  "justify-between",
-                ])}
-              >
-                <Label className="py-1.5">{t("game:form.icon")}</Label>
-              </div>
-              <div className={cn(["w-full", "aspect-square"])}>
-                <Avatar
-                  fit="contain"
-                  className={cn([
-                    "h-full",
-                    "w-full",
-                    "rounded-lg",
-                    "border",
-                    "p-5",
-                    "select-none",
-                  ])}
-                  src={
-                    game?.icon_hash
-                      ? `/api/media?hash=${game?.icon_hash}`
-                      : undefined
-                  }
-                  onLoadingStatusChange={(status) =>
-                    setHasIcon(status === "loaded")
-                  }
-                >
-                  <Button
-                    className={cn([
-                      "absolute",
-                      "top-0",
-                      "left-0",
-                      "w-full",
-                      "h-full",
-                      "opacity-100",
-                      "backdrop-blur-xs",
-                      "transition-all",
-                      "focus-visible:opacity-100",
-                      "[@media(hover:hover)]:opacity-0",
-                      "[@media(hover:hover)]:hover:opacity-100",
-                    ])}
-                    aria-label={t("game:form.icon")}
-                    onClick={() => {
-                      if (hasIcon) {
-                        handleIconDelete();
-                      } else {
-                        iconInput?.current?.click();
-                      }
-                    }}
-                  >
-                    <input
-                      type={"file"}
-                      className={"hidden"}
-                      ref={iconInput}
-                      accept={".png,.jpg,.jpeg,.webp"}
-                      onChange={handleIconUpload}
-                    />
-
-                    {hasIcon ? (
-                      <TrashIcon className={cn(["shrink-0", "text-error"])} />
-                    ) : (
-                      <UploadCloudIcon className="shrink-0" />
-                    )}
-                  </Button>
-                </Avatar>
-              </div>
-            </div>
+            <AvatarField
+              label={t("game:form.poster")}
+              className="w-full"
+              square
+              aspect="video"
+              avatarClassName="my-auto w-full rounded-lg"
+              src={game?.poster_hash && `/api/media?hash=${game.poster_hash}`}
+              pending={pendingImage === "poster"}
+              disabled={!!pendingImage}
+              onUpload={(file) => uploadImage("poster", file)}
+              onDelete={() => deleteImage("poster")}
+            />
+            <AvatarField
+              label={t("game:form.icon")}
+              className="w-full"
+              square
+              fit="contain"
+              avatarClassName="w-full rounded-lg p-5"
+              src={game?.icon_hash && `/api/media?hash=${game.icon_hash}`}
+              pending={pendingImage === "icon"}
+              disabled={!!pendingImage}
+              onUpload={(file) => uploadImage("icon", file)}
+              onDelete={() => deleteImage("icon")}
+            />
           </div>
         </div>
         <div
@@ -706,9 +536,14 @@ export default function Index() {
           name={"description"}
           render={({ field }) => (
             <FormItem className={cn(["flex-1", "flex", "flex-col"])}>
-              <FormLabel>{t("game:form.description._")}</FormLabel>
+              <FormLabel optional id={descriptionLabelId}>
+                {t("game:form.description._")}
+              </FormLabel>
               <FormControl>
                 <MarkdownEditor
+                  toolbarClassName="flex-wrap"
+                  key={resetKey}
+                  aria-labelledby={descriptionLabelId}
                   {...field}
                   placeholder={t("game:form.description.placeholder")}
                   value={field.value || ""}
@@ -724,17 +559,14 @@ export default function Index() {
             </FormItem>
           )}
         />
-        <Button
-          variant={"solid"}
-          level={"primary"}
-          type={"submit"}
-          size={"lg"}
-          className={cn(["w-full"])}
-          icon={<SaveIcon />}
-          loading={loading}
-        >
-          {t("common:actions.save")}
-        </Button>
+        <FormActions
+          dirty={dirty}
+          pending={isSubmitting}
+          disabled={!ready || uploading || !!pendingImage}
+          onDiscard={discard}
+          conflict={conflict}
+          confirmDiscard={!!dirtyFields.description || !!dirtyFields.sketch}
+        />
       </form>
     </Form>
   );

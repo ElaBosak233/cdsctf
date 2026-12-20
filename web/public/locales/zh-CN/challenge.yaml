@@ -18,13 +18,12 @@ edit:
   checker: 检查器
   attachment: 附件
   instance: 动态环境
-  writeup: 题解
 preview: 预览题目
 note: 笔记
 note_placeholder: 在此记录你的思路与解法…
 note_save_success: 笔记保存成功。
-writeup_official: 官方题解
-writeup_empty: 暂无题解
+writeup_official: 官方解题思路
+writeup_empty: 暂无解题思路
 note_empty: 暂无笔记
 title: 标题
 description: 描述
@@ -117,12 +116,11 @@ form:
     "true": 启用
     "false": 禁用
   has_writeup:
-    _: 是否提供题解
+    _: 是否提供解题思路
     "true": 是
     "false": 否
   writeup:
-    _: 题解
-    message: 请输入题解
+    message: 请输入解题思路
     placeholder: 很久很久以前…
   has_instance:
     _: 动态性
@@ -188,7 +186,7 @@ actions:
   update:
     success: "题目 {{title}} 更新成功。"
   writeup_update:
-    success: "题目 {{title}} 题解更新成功。"
+    success: "题目 {{title}} 的解题思路已更新。"
   instance_update:
     success: "题目 {{title}} 动态环境更新成功。"
   delete:

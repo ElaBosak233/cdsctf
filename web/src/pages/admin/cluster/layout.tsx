@@ -11,6 +11,7 @@ import { Link, Outlet, useLocation } from "react-router";
 import { useClusterAccess, useClusterOverview } from "@/api/management/cluster";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import { Sidebar } from "@/components/ui/sidebar";
 import { cn } from "@/utils";
@@ -106,10 +107,14 @@ export default function Layout() {
         collapsible="none"
         className="sticky top-16 hidden h-(--app-content-height) w-64 shrink-0 flex-col gap-1 border-r bg-card/30 px-4 py-5 lg:flex"
       >
-        <div className="mb-3 flex items-center gap-2 px-2 font-medium text-muted-foreground text-sm">
-          <NetworkIcon className="size-4" />
+        <PageTitle
+          as="h2"
+          compact
+          className="mb-3 shrink-0"
+          icon={<NetworkIcon />}
+        >
           {t("_")}
-        </div>
+        </PageTitle>
         <nav aria-label={t("_")} className="flex flex-col gap-1">
           {navigation(false)}
         </nav>

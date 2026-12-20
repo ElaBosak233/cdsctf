@@ -15,11 +15,13 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
+  FormControl,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { FormFooter } from "@/components/ui/form-actions";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import { Typography } from "@/components/ui/typography";
@@ -128,7 +130,7 @@ export default function Index() {
             autoComplete={"off"}
             className={cn(["flex", "flex-col", "gap-5"])}
           >
-            <div className={cn(["flex", "gap-5"])}>
+            <div className="grid gap-5 sm:grid-cols-2">
               <FormField
                 name={"username"}
                 render={({ field }) => (
@@ -140,7 +142,9 @@ export default function Index() {
                       <FieldIcon>
                         <UserRoundIcon />
                       </FieldIcon>
-                      <TextField {...field} placeholder={user?.username} />
+                      <FormControl>
+                        <TextField {...field} placeholder={user?.username} />
+                      </FormControl>
                     </Field>
                     <FormMessage />
                   </FormItem>
@@ -157,7 +161,9 @@ export default function Index() {
                       <FieldIcon>
                         <LockIcon />
                       </FieldIcon>
-                      <TextField {...field} type={"password"} />
+                      <FormControl>
+                        <TextField {...field} type="password" />
+                      </FormControl>
                     </Field>
                     <FormMessage />
                   </FormItem>
@@ -177,15 +183,18 @@ export default function Index() {
                 )}
               />
             )}
-            <Button
-              variant={"solid"}
-              size={"lg"}
-              level={"error"}
-              icon={<CheckCheckIcon />}
-              type={"submit"}
-            >
-              {t("common:actions.confirm")}
-            </Button>
+            <FormFooter>
+              <Button
+                variant={"solid"}
+                size={"lg"}
+                level={"error"}
+                icon={<CheckCheckIcon />}
+                loading={form.formState.isSubmitting}
+                type={"submit"}
+              >
+                {t("common:actions.confirm")}
+              </Button>
+            </FormFooter>
           </form>
         </Form>
       </div>

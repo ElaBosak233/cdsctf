@@ -16,6 +16,8 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { FormFooter } from "@/components/ui/form-actions";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import { useConfigStore } from "@/storages/config";
@@ -88,21 +90,9 @@ export default function Index() {
           "lg:mx-30",
         ])}
       >
-        <div className={cn(["flex", "items-center", "gap-3"])}>
-          <div
-            className={cn([
-              "flex items-center justify-center",
-              "size-10 rounded-badge",
-              "bg-primary/10",
-              "shrink-0",
-            ])}
-          >
-            <LockIcon className={cn(["size-5"])} />
-          </div>
-          <h2 className={cn(["text-base", "font-semibold"])}>
-            {t("user:settings.password")}
-          </h2>
-        </div>
+        <PageTitle as="h2" icon={<LockIcon />}>
+          {t("user:settings.password")}
+        </PageTitle>
         <Separator />
         <Form {...form}>
           <form
@@ -195,18 +185,18 @@ export default function Index() {
               )}
             />
 
-            <div className={cn(["flex-1"])} />
-
-            <Button
-              size={"lg"}
-              type={"submit"}
-              level={"primary"}
-              variant={"solid"}
-              icon={<SaveIcon />}
-              loading={loading}
-            >
-              {t("common:actions.save")}
-            </Button>
+            <FormFooter className="mt-auto">
+              <Button
+                size={"lg"}
+                type={"submit"}
+                level={"primary"}
+                variant={"solid"}
+                icon={<SaveIcon />}
+                loading={loading}
+              >
+                {t("user:change_password.actions.self_update._")}
+              </Button>
+            </FormFooter>
           </form>
         </Form>
       </div>

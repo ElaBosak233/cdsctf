@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldIcon } from "@/components/ui/field";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
 import { useRefresh } from "@/hooks/use-refresh";
@@ -60,21 +61,9 @@ export default function Index() {
           "gap-5",
         ])}
       >
-        <div className={cn(["flex", "items-center", "gap-3"])}>
-          <div
-            className={cn([
-              "flex items-center justify-center",
-              "size-10 rounded-badge",
-              "bg-primary/10",
-              "shrink-0",
-            ])}
-          >
-            <UsersRoundIcon className={cn(["size-5"])} />
-          </div>
-          <h2 className={cn(["text-base", "font-semibold"])}>
-            {t("team:members")}
-          </h2>
-        </div>
+        <PageTitle as="h2" icon={<UsersRoundIcon />}>
+          {t("team:members")}
+        </PageTitle>
         <Separator />
         {!disabled && (
           <div
@@ -112,32 +101,25 @@ export default function Index() {
         )}
         <div className={cn(["grid", "grid-cols-1", "sm:grid-cols-2", "gap-5"])}>
           {members?.map((user) => (
-            <Link key={user?.id} to={`/users/${user?.id}`}>
-              <Card
-                className={cn([
-                  "p-3",
-                  "flex",
-                  "gap-3",
-                  "items-center",
-                  "shadow-sm",
-                  "hover:shadow-md",
-                  "transition-shadow",
-                ])}
-              >
-                <Avatar
-                  src={
-                    user?.avatar_hash && `/api/media?hash=${user?.avatar_hash}`
-                  }
-                  fallback={user?.name?.charAt(0)}
-                />
-                <div>
-                  <p className={cn(["text-md"])}>{user?.name}</p>
-                  <p
-                    className={cn(["text-sm", "text-secondary-foreground"])}
-                  >{`# ${user?.username}`}</p>
-                </div>
-              </Card>
-            </Link>
+            <Card
+              key={user.id}
+              interactive
+              render={<Link to={`/users/${user.id}`} />}
+              className="flex min-w-0 items-center gap-3 p-3"
+            >
+              <Avatar
+                src={
+                  user?.avatar_hash && `/api/media?hash=${user?.avatar_hash}`
+                }
+                fallback={user?.name?.charAt(0)}
+              />
+              <div className="min-w-0 wrap-anywhere">
+                <p className="font-medium">{user.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  # {user.username}
+                </p>
+              </div>
+            </Card>
           ))}
         </div>
       </div>

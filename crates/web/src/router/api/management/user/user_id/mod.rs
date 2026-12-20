@@ -1,6 +1,8 @@
 //! HTTP routing for `user_id` — Axum router wiring and OpenAPI route
 //! registration.
 
+mod avatar;
+
 /// Defines the `email` submodule (see sibling `*.rs` files).
 mod email;
 
@@ -36,6 +38,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(update_user).with_state(state.clone()))
         .routes(routes!(delete_user).with_state(state.clone()))
         .nest("/emails", email::router(state.clone()))
+        .nest("/avatar", avatar::router().with_state(state))
 }
 
 /// Returns user.

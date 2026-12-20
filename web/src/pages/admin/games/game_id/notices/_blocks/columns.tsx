@@ -13,21 +13,14 @@ import { toast } from "sonner";
 import { deleteGameNotice } from "@/api/management/games/game_id/notices";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/dialog";
 import { ContentDialog } from "@/components/widgets/content-dialog";
 import type { ColumnDef, Row } from "@/hooks/use-data-table";
 import type { AdminGameNoticeView } from "@/models/game_notice";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { getCategory } from "@/utils/category";
-import { notifyApiError, parseRouteNumericId } from "@/utils/query";
+import { parseRouteNumericId } from "@/utils/query";
 import { parseTimestamp } from "@/utils/time";
 import { Context } from "../../context";
 import { NoticeFormDialog } from "./notice-form-dialog";
@@ -43,6 +36,7 @@ function ActionsCell({ row }: { row: Row<AdminGameNoticeView> }) {
 
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const deleteLabel = t("game:notice.actions.delete._");
 
   async function handleDelete() {
     const gid = routeGameId ?? game?.id ?? row.original.game_id;
@@ -62,8 +56,6 @@ function ActionsCell({ row }: { row: Row<AdminGameNoticeView> }) {
       await queryClient.invalidateQueries({
         queryKey: ["game_notices", gid],
       });
-    } catch (error) {
-      await notifyApiError(error);
     } finally {
       sharedStore?.setRefresh();
     }
@@ -98,58 +90,35 @@ function ActionsCell({ row }: { row: Row<AdminGameNoticeView> }) {
         </DialogContent>
       </Dialog>
 
-      <Button
-        level="error"
-        variant="ghost"
-        size="sm"
-        square
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        trigger={
+          <Button
+            level="error"
+            variant="ghost"
+            size="sm"
+            square
+            icon={<TrashIcon />}
+            aria-label={deleteLabel}
+          />
+        }
         icon={<TrashIcon />}
-        aria-label={t("game:notice.actions.delete._")}
-        onClick={() => setDeleteDialogOpen(true)}
-      />
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <Card
-            className={cn([
-              "w-full",
-              "max-w-xl",
-              "rounded-elevated",
-              "shadow-lg",
-              "overflow-hidden",
-              "flex",
-              "flex-col",
-            ])}
-          >
-            <DialogHeader
-              className="p-5 pb-0"
-              icon={<TrashIcon />}
-              level="error"
-              title={t("game:notice.actions.delete._")}
-            />
-            <DialogBody className="px-5 py-5">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                <Trans
-                  i18nKey="game:notice.actions.delete.message"
-                  values={{ title: row.original.title }}
-                  components={{
-                    muted: <span className={cn(["text-muted-foreground"])} />,
-                  }}
-                />
-              </p>
-            </DialogBody>
-            <DialogFooter className="p-5 pt-0">
-              <Button
-                level="error"
-                variant="tonal"
-                size="sm"
-                onClick={handleDelete}
-              >
-                {t("common:actions.confirm")}
-              </Button>
-            </DialogFooter>
-          </Card>
-        </DialogContent>
-      </Dialog>
+        level="error"
+        title={deleteLabel}
+        confirmLabel={deleteLabel}
+        onConfirm={handleDelete}
+      >
+        <Trans
+          i18nKey="game:notice.actions.delete.message"
+          values={{ title: row.original.title }}
+          components={{
+            muted: (
+              <span className="wrap-anywhere font-medium text-foreground" />
+            ),
+          }}
+        />
+      </ConfirmDialog>
     </div>
   );
 }

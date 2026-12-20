@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 import { getChallenge } from "@/api/challenges/challenge_id";
 import { getChallenge as getChallengeDebug } from "@/api/management/challenges/challenge_id";
 import { Card } from "@/components/ui/card";
+import { DialogFooter, DialogHeader } from "@/components/ui/dialog";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import { MarkdownRender } from "@/components/ui/markdown-render";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -57,6 +58,7 @@ function ChallengeDialog(props: ChallengeDialogProps) {
     notices,
     debug = false,
     cheated = false,
+    className,
     ...rest
   } = props;
 
@@ -74,89 +76,35 @@ function ChallengeDialog(props: ChallengeDialogProps) {
       value={{ challenge: challenge ?? digest, team: gameTeam, debug, cheated }}
     >
       <Card
-        className={cn([
-          "w-full",
-          "max-w-4xl",
-          "rounded-elevated",
-          "shadow-lg",
-          "overflow-hidden",
-          "flex",
-          "flex-col",
-          "min-h-128",
-        ])}
+        className={cn(
+          "flex min-h-[min(32rem,calc(100dvh-2rem))] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-elevated shadow-lg",
+          "[@media(max-height:18rem)]:overflow-y-auto",
+          className
+        )}
         {...rest}
       >
-        {/* Header */}
-        <div
-          className={cn([
-            "p-6",
-            "pb-4",
-            "flex",
-            "flex-col",
-            "gap-3",
-            "shrink-0",
-          ])}
-        >
-          <div
-            className={cn(["flex", "items-start", "justify-between", "gap-3"])}
-          >
-            <div className={cn(["flex", "items-start", "gap-3.5"])}>
-              <div
-                className={cn([
-                  "flex items-center justify-center",
-                  "size-10 rounded-badge",
-                  "shrink-0",
-                  "bg-(--badge-color)/10 text-(--badge-color)",
-                ])}
-                style={
-                  { "--badge-color": category?.color } as React.CSSProperties
-                }
-              >
-                <CategoryIcon className={cn(["size-5"])} />
-              </div>
-              <div className={cn(["flex", "flex-col", "gap-1", "pt-0.5"])}>
-                <h3
-                  className={cn([
-                    "text-sm",
-                    "font-semibold",
-                    "text-foreground",
-                  ])}
-                >
-                  {digest?.title}
-                </h3>
-                <span
-                  className={cn([
-                    "text-xs",
-                    "text-muted-foreground/80",
-                    "uppercase",
-                  ])}
-                >
-                  {category?.name}
-                </span>
-              </div>
-            </div>
-            {frozenAt && (
-              <div className={cn(["shrink-0", "pt-1"])}>
-                <FrozenBadge frozenAt={frozenAt} />
-              </div>
-            )}
-          </div>
+        <div className="flex shrink-0 flex-col gap-3 p-4 sm:px-6 sm:pt-6">
+          <DialogHeader
+            title={digest?.title || t("challenge:_")}
+            titleClassName="line-clamp-2 wrap-anywhere"
+            icon={<CategoryIcon />}
+            style={{ "--badge-color": category.color } as React.CSSProperties}
+            iconClassName="bg-(--badge-color)/10 text-(--badge-color)"
+            description={
+              <>
+                <span className="uppercase">{category.name}</span>
+                {frozenAt && <FrozenBadge frozenAt={frozenAt} />}
+              </>
+            }
+            descriptionClassName="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs [&_[data-slot=badge]]:max-w-full"
+          />
           <Separator />
         </div>
 
-        {/* Description */}
-        <div className={cn(["px-6", "flex-1", "flex", "flex-col", "min-h-0"])}>
-          <ScrollArea
-            className={cn([
-              "flex-1",
-              "max-h-144",
-              "overflow-auto",
-              "-mx-2",
-              "px-2",
-            ])}
-          >
-            <LoadingOverlay loading={isLoading} />
-            <div className={cn(["pb-6"])}>
+        <ScrollArea className="mx-2 min-h-0 max-h-144 flex-1 px-2 sm:mx-4 [@media(max-height:18rem)]:max-h-none [@media(max-height:18rem)]:flex-none">
+          <LoadingOverlay loading={isLoading} />
+          <div className="flex min-h-full flex-col gap-4 pb-4">
+            <div className="mb-auto">
               {notices && notices.length > 0 && (
                 <section
                   className="mb-5 overflow-hidden rounded-lg border border-warning/30 bg-[color-mix(in_oklab,var(--warning)_7%,var(--card))]"
@@ -180,7 +128,7 @@ function ChallengeDialog(props: ChallengeDialogProps) {
                     {notices.map((notice) => (
                       <article key={notice.id} className="px-4 py-3">
                         <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-2">
-                          <h4 className="text-sm font-semibold text-foreground">
+                          <h4 className="wrap-anywhere text-sm font-semibold text-foreground">
                             {notice.title}
                           </h4>
                           <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
@@ -203,37 +151,15 @@ function ChallengeDialog(props: ChallengeDialogProps) {
                 <MarkdownRender src={challenge?.description} />
               </Typography>
             </div>
-          </ScrollArea>
-        </div>
-
-        {/* Attachment section */}
-        {challenge?.has_attachment && (
-          <div className={cn(["px-6", "pb-4", "shrink-0"])}>
-            <AttachmentSection />
+            {challenge?.has_attachment && <AttachmentSection />}
+            {challenge?.has_instance && <InstanceSection />}
           </div>
-        )}
+        </ScrollArea>
 
-        {/* Instance section */}
-        {challenge?.has_instance && (
-          <div className={cn(["px-6", "pb-4", "shrink-0"])}>
-            <InstanceSection />
-          </div>
-        )}
-
-        {/* Submit section */}
-        <div
-          className={cn([
-            "px-6",
-            "pb-6",
-            "flex",
-            "flex-col",
-            "gap-3",
-            "shrink-0",
-          ])}
-        >
+        <DialogFooter className="flex-col flex-nowrap gap-3 px-4 pb-4 sm:px-6 sm:pb-6">
           <Separator />
           <SubmitSection />
-        </div>
+        </DialogFooter>
       </Card>
     </Context.Provider>
   );

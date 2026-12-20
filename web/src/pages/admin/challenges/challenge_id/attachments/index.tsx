@@ -14,6 +14,7 @@ import { getChallengeAttachments } from "@/api/management/challenges/challenge_i
 import { Button } from "@/components/ui/button";
 import { DropZoneArea, Dropzone, useDropzone } from "@/components/ui/dropzone";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Table,
@@ -121,10 +122,10 @@ export default function Index() {
       aria-labelledby={headingId}
       className="flex min-h-0 min-w-0 flex-1 flex-col gap-4"
     >
-      <div className="flex shrink-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h1 id={headingId} className="text-xl font-semibold">
+      <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
+        <PageTitle id={headingId} icon={<FolderOpenIcon />}>
           {t("challenge:edit.attachment")}
-        </h1>
+        </PageTitle>
         {attachments && (
           <span className="text-sm text-muted-foreground tabular-nums">
             {t("challenge:attachment.count", { count: attachments.length })}

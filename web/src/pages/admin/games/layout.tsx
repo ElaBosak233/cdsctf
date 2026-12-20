@@ -17,6 +17,7 @@ import { Outlet, useLocation } from "react-router";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, FieldIcon } from "@/components/ui/field";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import {
   Select,
@@ -71,7 +72,7 @@ function FilterFields({
             onChange({ enabled: value === "all" ? null : value === "true" })
           }
         >
-          <SelectTrigger aria-label={t("game:form.enabled._")}>
+          <SelectTrigger aria-label={t("game:enabled._")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -148,21 +149,9 @@ export default function Layout() {
             "overflow-y-auto",
           ])}
         >
-          <div
-            className={cn([
-              "flex",
-              "items-center",
-              "gap-2",
-              "px-2",
-              "text-sm",
-              "font-medium",
-              "text-muted-foreground",
-              "shrink-0",
-            ])}
-          >
-            <FlagIcon className="size-4" />
+          <PageTitle compact className="shrink-0" icon={<FlagIcon />}>
             {t("game:_")}
-          </div>
+          </PageTitle>
           <Button
             icon={<PlusCircleIcon className="size-4" />}
             variant="solid"
