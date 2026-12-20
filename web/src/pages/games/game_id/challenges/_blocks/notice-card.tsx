@@ -23,6 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { Typography } from "@/components/ui/typography";
+import { ChallengeChip } from "@/components/widgets/challenge-chip";
 import type { GameNoticeView } from "@/models/game_notice";
 import { isNoticeEdited } from "@/storages/notice";
 import { cn } from "@/utils";
@@ -90,35 +91,6 @@ function NoticeTypeIcon({
       aria-hidden="true"
     >
       <MegaphoneIcon className="size-4" />
-    </span>
-  );
-}
-
-function NoticeChallengeChip({
-  title,
-  categoryId,
-}: {
-  title: string;
-  categoryId: number | null;
-}) {
-  const category = getCategory(categoryId ?? 1);
-  const Icon = category.icon!;
-
-  return (
-    <span
-      className={cn(
-        "inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
-        "bg-[color-mix(in_oklab,var(--color-cat)_10%,var(--card))]",
-        "border-[color-mix(in_oklab,var(--color-cat)_24%,transparent)]",
-        "text-[color-mix(in_oklab,var(--color-cat)_88%,var(--foreground))]",
-        "dark:bg-[color-mix(in_oklab,var(--color-cat)_20%,var(--card))]",
-        "dark:border-[color-mix(in_oklab,var(--color-cat)_38%,transparent)]",
-        "dark:text-[color-mix(in_oklab,var(--color-cat)_62%,white)]"
-      )}
-      style={{ "--color-cat": category.color } as CSSProperties}
-    >
-      <Icon className="size-3 shrink-0" aria-hidden="true" />
-      <span className="truncate">{title}</span>
     </span>
   );
 }
@@ -336,9 +308,9 @@ function NoticeCard({
                               <div className="min-w-0 flex-1">
                                 {notice.challenge_id != null &&
                                 notice.challenge_title ? (
-                                  <NoticeChallengeChip
+                                  <ChallengeChip
                                     title={notice.challenge_title}
-                                    categoryId={notice.challenge_category}
+                                    categoryId={notice.challenge_category ?? 1}
                                   />
                                 ) : (
                                   <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground/85">
@@ -394,9 +366,11 @@ function NoticeCard({
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground">
                           {selectedNotice.challenge_id != null &&
                           selectedNotice.challenge_title ? (
-                            <NoticeChallengeChip
+                            <ChallengeChip
                               title={selectedNotice.challenge_title}
-                              categoryId={selectedNotice.challenge_category}
+                              categoryId={
+                                selectedNotice.challenge_category ?? 1
+                              }
                             />
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">

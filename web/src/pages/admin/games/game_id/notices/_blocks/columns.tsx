@@ -14,6 +14,7 @@ import { deleteGameNotice } from "@/api/management/games/game_id/notices";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog, Dialog, DialogContent } from "@/components/ui/dialog";
+import { ChallengeChip } from "@/components/widgets/challenge-chip";
 import { ContentDialog } from "@/components/widgets/content-dialog";
 import type { ColumnDef, Row } from "@/hooks/use-data-table";
 import type { AdminGameNoticeView } from "@/models/game_notice";
@@ -193,25 +194,12 @@ function useColumns() {
                   <span className="font-mono text-xs text-muted-foreground">
                     #{notice.id}
                   </span>
-                  {notice.challenge_id != null &&
-                  notice.challenge_title &&
-                  cat &&
-                  CatIcon ? (
-                    <span
-                      className={cn(
-                        "inline-flex max-w-48 items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium",
-                        "bg-[color-mix(in_oklab,var(--color-cat)_10%,var(--card))]",
-                        "border-[color-mix(in_oklab,var(--color-cat)_24%,transparent)]",
-                        "text-[color-mix(in_oklab,var(--color-cat)_88%,var(--foreground))]",
-                        "dark:bg-[color-mix(in_oklab,var(--color-cat)_20%,var(--card))]",
-                        "dark:border-[color-mix(in_oklab,var(--color-cat)_38%,transparent)]",
-                        "dark:text-[color-mix(in_oklab,var(--color-cat)_62%,white)]"
-                      )}
-                      style={{ "--color-cat": cat.color } as CSSProperties}
-                    >
-                      <CatIcon className="size-3 shrink-0" aria-hidden="true" />
-                      <span className="truncate">{notice.challenge_title}</span>
-                    </span>
+                  {notice.challenge_id != null && notice.challenge_title ? (
+                    <ChallengeChip
+                      title={notice.challenge_title}
+                      categoryId={notice.challenge_category ?? 1}
+                      className="max-w-48"
+                    />
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-md bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">
                       <MegaphoneIcon

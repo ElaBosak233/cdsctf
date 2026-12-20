@@ -191,15 +191,14 @@ idp:
       message: "Are you sure you want to delete <muted>{{name}}</muted>?"
       success: "{{name}} deleted successfully."
 notes:
-  _: User Notes
+  _: Notes
   search: "Author, title, text or #ID"
   search_placeholder: "Author, title, or #ID"
   visibility: Visibility
   all: All notes
-  subject: Challenge and note
+  subject: Note excerpt
   author: Author
   actions: Actions
-  private_summary: Private content hidden
   more_label: "More actions for note #{{id}}"
   result_count_one: "{{count}} note"
   result_count_other: "{{count}} notes"
@@ -213,6 +212,6 @@ notes:
   delete_body: "This will permanently delete {{author}}’s note on “{{challenge}}”. This action cannot be undone."
   deleted: Note deleted.
   unavailable: This note no longer exists or its visibility has changed. Refresh and try again.
-  empty: No user notes yet.
+  empty: No notes yet.
   no_results: No notes match your filters.
-  load_error: Could not load user notes.
+  load_error: Could not load notes.

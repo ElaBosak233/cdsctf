@@ -28,14 +28,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { TextField } from "@/components/ui/text-field";
+import { ChallengeChip } from "@/components/widgets/challenge-chip";
 import { useDebounce } from "@/hooks/use-debounce";
 import type { NoteView } from "@/models/note";
 import { useAuthStore } from "@/storages/auth";
 import { useConfigStore } from "@/storages/config";
-import { getCategory } from "@/utils/category";
+import { cn } from "@/utils";
 import { noteExcerpt } from "@/utils/note";
 import { parseTimestamp } from "@/utils/time";
 import { AdminList, pageSizes } from "../_blocks/admin-list";
+import { CopyableId } from "../_blocks/copyable-id";
 import { NoteActions, NoteVisibility } from "./review";
 
 const maxPage = 0xffff_ffff; // The management API accepts an unsigned 32-bit page number.
@@ -47,38 +49,33 @@ const filters = {
 
 function NoteRow({ note }: { note: NoteView }) {
   const { t, i18n } = useTranslation();
-  const category = getCategory(note.challenge_category ?? 1);
-  const Icon = category.icon!;
+  const excerpt = noteExcerpt(note.content);
   const name = note.user_name || `#${note.user_id}`;
   const updated = parseTimestamp(note.updated_at);
   return (
     <TableRow className="[&>td]:py-3 @max-[48rem]:grid @max-[48rem]:grid-cols-[minmax(0,1fr)_auto] @max-[48rem]:items-center @max-[48rem]:gap-3 @max-[48rem]:p-4 @max-[48rem]:[&>td]:p-0">
       <TableCell className="min-w-0 @max-[48rem]:col-span-2">
         <div className="flex min-w-0 items-center gap-3">
-          <span
-            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-(--badge-color)/10 text-(--badge-color)"
-            style={{ "--badge-color": category.color } as React.CSSProperties}
-          >
-            <Icon
-              className="size-4"
-              aria-label={category.name?.toUpperCase()}
-            />
-          </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-semibold">
-                {note.challenge_title || `#${note.challenge_id}`}
-              </span>
-              <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                #{note.id}
-              </span>
-            </div>
-            <p className="mt-1 truncate text-xs text-muted-foreground">
-              {note.public
-                ? noteExcerpt(note.content) ||
-                  t("challenge:notes_panel.no_preview")
-                : t("admin:notes.private_summary")}
+          <NotebookTextIcon
+            aria-hidden
+            className="size-8 shrink-0 rounded-lg bg-primary/10 p-2 text-primary"
+          />
+          <div className="min-w-0 flex-1">
+            <p
+              className={cn(
+                "line-clamp-2 wrap-anywhere text-[13px] leading-5 @min-[64rem]:line-clamp-1",
+                excerpt ? "text-foreground/90" : "text-muted-foreground"
+              )}
+            >
+              {excerpt || t("challenge:notes_panel.no_preview")}
             </p>
+            <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+              <CopyableId id={note.id} />
+              <ChallengeChip
+                categoryId={note.challenge_category}
+                title={note.challenge_title || `#${note.challenge_id}`}
+              />
+            </div>
           </div>
         </div>
       </TableCell>
