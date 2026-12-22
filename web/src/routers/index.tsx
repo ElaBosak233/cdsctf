@@ -4,10 +4,12 @@ import { HydrateFallback } from "@/components/utils/hydrate-fallback";
 import type { AccessPolicy } from "@/components/utils/route-access-boundary";
 import {
   BASIC_PERMISSION,
+  MANAGEMENT_BULLETIN_PERMISSION,
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
+  MANAGEMENT_NOTE_PERMISSION,
   MANAGEMENT_PERMISSIONS,
   MANAGEMENT_USER_PERMISSION,
 } from "@/models/user";
@@ -299,7 +301,7 @@ const router = createBrowserRouter([
             path: "bulletins",
             handle: {
               access: {
-                permissions: [MANAGEMENT_CONFIG_PERMISSION],
+                permissions: [MANAGEMENT_BULLETIN_PERMISSION],
               } satisfies AccessPolicy,
             },
             children: [
@@ -327,7 +329,7 @@ const router = createBrowserRouter([
             path: "notes",
             handle: {
               access: {
-                permissions: [MANAGEMENT_USER_PERMISSION],
+                permissions: [MANAGEMENT_NOTE_PERMISSION],
               } satisfies AccessPolicy,
             },
             lazy: async () => ({

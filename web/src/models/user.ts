@@ -31,6 +31,8 @@ export const MANAGEMENT_CLUSTER_PERMISSION = "management:cluster" as const;
 export const MANAGEMENT_CHALLENGE_PERMISSION = "management:challenge" as const;
 export const MANAGEMENT_GAME_PERMISSION = "management:game" as const;
 export const MANAGEMENT_USER_PERMISSION = "management:user" as const;
+export const MANAGEMENT_BULLETIN_PERMISSION = "management:bulletin" as const;
+export const MANAGEMENT_NOTE_PERMISSION = "management:note" as const;
 
 export const MANAGEMENT_PERMISSIONS = [
   MANAGEMENT_CONFIG_PERMISSION,
@@ -38,6 +40,8 @@ export const MANAGEMENT_PERMISSIONS = [
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
+  MANAGEMENT_BULLETIN_PERMISSION,
+  MANAGEMENT_NOTE_PERMISSION,
 ] as const;
 
 export const PERMISSIONS = [
@@ -54,6 +58,8 @@ export const PERMISSION_OPTIONS = [
   { value: MANAGEMENT_CHALLENGE_PERMISSION, key: "challenge" },
   { value: MANAGEMENT_GAME_PERMISSION, key: "game" },
   { value: MANAGEMENT_USER_PERMISSION, key: "user" },
+  { value: MANAGEMENT_BULLETIN_PERMISSION, key: "bulletin" },
+  { value: MANAGEMENT_NOTE_PERMISSION, key: "note" },
 ] as const satisfies ReadonlyArray<{ value: Permission; key: string }>;
 
 export function hasPermission(

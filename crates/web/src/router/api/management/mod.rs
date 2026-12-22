@@ -35,8 +35,8 @@ use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
     middleware::auth::{
-        require_management_challenge, require_management_cluster, require_management_config,
-        require_management_game, require_management_user,
+        require_management_bulletin, require_management_challenge, require_management_cluster,
+        require_management_config, require_management_game, require_management_user,
     },
     traits::AppState,
 };
@@ -47,7 +47,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
         .nest(
             "/bulletins",
-            bulletin::router().route_layer(from_fn(require_management_config)),
+            bulletin::router().route_layer(from_fn(require_management_bulletin)),
         )
         .nest("/instances", instance::router(state.clone()))
         .nest(

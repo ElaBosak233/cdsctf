@@ -31,6 +31,7 @@ import { TextField } from "@/components/ui/text-field";
 import { ChallengeChip } from "@/components/widgets/challenge-chip";
 import { useDebounce } from "@/hooks/use-debounce";
 import type { NoteView } from "@/models/note";
+import { hasPermission, MANAGEMENT_USER_PERMISSION } from "@/models/user";
 import { useAuthStore } from "@/storages/auth";
 import { useConfigStore } from "@/storages/config";
 import { cn } from "@/utils";
@@ -49,6 +50,9 @@ const filters = {
 
 function NoteRow({ note }: { note: NoteView }) {
   const { t, i18n } = useTranslation();
+  const canManageUsers = useAuthStore((state) =>
+    hasPermission(state.user?.permissions, MANAGEMENT_USER_PERMISSION)
+  );
   const excerpt = noteExcerpt(note.content);
   const name = note.user_name || `#${note.user_id}`;
   const updated = parseTimestamp(note.updated_at);
@@ -81,7 +85,11 @@ function NoteRow({ note }: { note: NoteView }) {
       </TableCell>
       <TableCell className="min-w-0">
         <Link
-          to={`/admin/users/${note.user_id}`}
+          to={
+            canManageUsers
+              ? `/admin/users/${note.user_id}`
+              : `/users/${note.user_id}`
+          }
           className="inline-flex max-w-full items-center gap-2 rounded-md align-middle hover:underline focus-visible:ring-2"
         >
           <Avatar

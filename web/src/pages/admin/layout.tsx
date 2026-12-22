@@ -29,10 +29,12 @@ import {
 } from "@/components/ui/sidebar";
 import {
   hasPermission,
+  MANAGEMENT_BULLETIN_PERMISSION,
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
+  MANAGEMENT_NOTE_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
 } from "@/models/user";
 import { useAuthStore } from "@/storages/auth";
@@ -66,7 +68,7 @@ export default function Layout() {
       link: "/admin/bulletins",
       name: t("bulletin:_"),
       icon: <MegaphoneIcon />,
-      permission: MANAGEMENT_CONFIG_PERMISSION,
+      permission: MANAGEMENT_BULLETIN_PERMISSION,
     },
     {
       link: "/admin/cluster",
@@ -96,7 +98,7 @@ export default function Layout() {
       link: "/admin/notes",
       name: t("admin:notes._"),
       icon: <NotebookTextIcon />,
-      permission: MANAGEMENT_USER_PERMISSION,
+      permission: MANAGEMENT_NOTE_PERMISSION,
     },
     {
       link: "/admin/auth",

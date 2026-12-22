@@ -42,6 +42,7 @@ impl MigratorTrait for Migrator {
             Box::new(migrations::m20261215_000001_registration_policy::Migration),
             Box::new(migrations::m20261218_000001_cluster_permission::Migration),
             Box::new(migrations::m20261220_000001_create_bulletin::Migration),
+            Box::new(migrations::m20261220_000002_bulletin_note_permissions::Migration),
         ]
     }
 }

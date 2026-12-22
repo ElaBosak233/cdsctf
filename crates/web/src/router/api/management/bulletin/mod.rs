@@ -1,5 +1,4 @@
-//! Publication, pinning and editing for administrators with configuration
-//! access.
+//! Publication, pinning and editing for bulletin managers.
 
 use std::sync::Arc;
 
@@ -103,7 +102,7 @@ fn mutation_error(err: DbError) -> WebError {
         (status = 200, description = "Matching bulletins", body = ListBulletinsResponse),
         (status = 400, description = "Invalid filters", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "Configuration access required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Bulletin management required", body = crate::traits::ErrorResponse),
     )
 )]
 #[tracing::instrument(skip_all, fields(handler = "list_admin_bulletins"))]
@@ -128,7 +127,7 @@ async fn list_admin_bulletins(
     responses(
         (status = 200, description = "Draft or published bulletin", body = BulletinResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "Configuration access required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Bulletin management required", body = crate::traits::ErrorResponse),
         (status = 404, description = "Bulletin not found", body = crate::traits::ErrorResponse),
     )
 )]
@@ -150,7 +149,7 @@ async fn get_admin_bulletin(
         (status = 201, description = "Draft bulletin created", body = BulletinResponse),
         (status = 400, description = "Invalid bulletin", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "Configuration access required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Bulletin management required", body = crate::traits::ErrorResponse),
     )
 )]
 #[tracing::instrument(skip_all, fields(handler = "create_bulletin"))]
@@ -185,7 +184,7 @@ async fn create_bulletin(
         (status = 200, description = "Bulletin updated", body = BulletinResponse),
         (status = 400, description = "Invalid changes", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "Configuration access required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Bulletin management required", body = crate::traits::ErrorResponse),
         (status = 404, description = "Bulletin not found", body = crate::traits::ErrorResponse),
         (status = 409, description = "Bulletin changed", body = crate::traits::ErrorResponse),
     )
@@ -237,7 +236,7 @@ async fn update_bulletin(
         (status = 200, description = "Bulletin deleted", body = EmptyJson),
         (status = 400, description = "Invalid version", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "Configuration access required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Bulletin management required", body = crate::traits::ErrorResponse),
         (status = 404, description = "Bulletin not found", body = crate::traits::ErrorResponse),
         (status = 409, description = "Bulletin changed", body = crate::traits::ErrorResponse),
     )

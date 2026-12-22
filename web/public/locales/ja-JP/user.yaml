@@ -93,6 +93,12 @@ permissions:
     user:
       _: ユーザー管理
       description: ユーザーアカウントと権限を管理します。
+    bulletin:
+      _: お知らせ管理
+      description: サイト全体のお知らせを編集、公開、非公開、固定、削除できます。
+    note:
+      _: メモ管理
+      description: 公開・非公開のメモを閲覧し、非公開への変更や削除ができます。
 avatar: アバター
 description: 自己紹介
 description_empty: この人はとても怠け者で、何も残していません。

@@ -11,7 +11,7 @@ use utoipa_axum::{router::OpenApiRouter, routes};
 
 use crate::{
     extract::{Json as ReqJson, Path, Query},
-    middleware::auth::require_management_user,
+    middleware::auth::require_management_note,
     router::api::note::ListNotesResponse,
     traits::{EmptyJson, WebError},
 };
@@ -20,7 +20,7 @@ pub(super) fn router() -> OpenApiRouter<DatabaseConnection> {
     OpenApiRouter::new()
         .routes(routes!(list_admin_notes))
         .routes(routes!(make_note_private, delete_note))
-        .route_layer(from_fn(require_management_user))
+        .route_layer(from_fn(require_management_note))
 }
 
 #[derive(Deserialize, utoipa::IntoParams)]
@@ -58,7 +58,7 @@ impl From<ListAdminNotesRequest> for FindNotesOptions {
         (status = 200, description = "Matching notes", body = ListNotesResponse),
         (status = 400, description = "Invalid filters", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "User management required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Note management required", body = crate::traits::ErrorResponse),
     )
 )]
 #[tracing::instrument(skip_all, fields(handler = "list_admin_notes"))]
@@ -95,7 +95,7 @@ struct MakeNotePrivateRequest {
         (status = 200, description = "Note made private", body = EmptyJson),
         (status = 400, description = "Invalid version or visibility", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "User management required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Note management required", body = crate::traits::ErrorResponse),
         (status = 404, description = "Note not found", body = crate::traits::ErrorResponse),
         (status = 409, description = "Note changed or already private", body = crate::traits::ErrorResponse),
     )
@@ -123,7 +123,7 @@ async fn make_note_private(
         (status = 200, description = "Note deleted", body = EmptyJson),
         (status = 400, description = "Invalid version", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
-        (status = 403, description = "User management required", body = crate::traits::ErrorResponse),
+        (status = 403, description = "Note management required", body = crate::traits::ErrorResponse),
         (status = 404, description = "Note not found", body = crate::traits::ErrorResponse),
         (status = 409, description = "Note changed", body = crate::traits::ErrorResponse),
     )
@@ -218,7 +218,7 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn every_note_management_route_requires_user_management() {
+    async fn every_note_management_route_requires_note_management() {
         for method in [Method::GET, Method::PATCH, Method::DELETE] {
             let uri = if method == Method::GET {
                 "/notes"
@@ -229,6 +229,8 @@ mod tests {
                 (None, StatusCode::UNAUTHORIZED),
                 (Some(Permission::Basic), StatusCode::FORBIDDEN),
                 (Some(Permission::ManagementChallenge), StatusCode::FORBIDDEN),
+                (Some(Permission::ManagementUser), StatusCode::FORBIDDEN),
+                (Some(Permission::ManagementBulletin), StatusCode::FORBIDDEN),
             ] {
                 assert_eq!(
                     status(method.clone(), uri, permission, r#"{"public":false}"#).await,
@@ -246,7 +248,7 @@ mod tests {
                     status(
                         method.clone(),
                         uri,
-                        Some(Permission::ManagementUser),
+                        Some(Permission::ManagementNote),
                         r#"{"public":false}"#
                     )
                     .await,
@@ -267,7 +269,7 @@ mod tests {
                 status(
                     Method::PATCH,
                     REVIEWED,
-                    Some(Permission::ManagementUser),
+                    Some(Permission::ManagementNote),
                     body
                 )
                 .await,

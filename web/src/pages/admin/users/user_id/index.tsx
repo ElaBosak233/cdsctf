@@ -31,7 +31,11 @@ import { TextField } from "@/components/ui/text-field";
 import { AvatarField } from "@/components/widgets/avatar-field";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { PERMISSIONS, type UserAccountView } from "@/models/user";
-import { patchAuthenticatedUser, useAuthStore } from "@/storages/auth";
+import {
+  patchAuthenticatedUser,
+  setAuthenticatedUser,
+  useAuthStore,
+} from "@/storages/auth";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { notifyApiError } from "@/utils/query";
@@ -147,6 +151,9 @@ export default function Index() {
       });
       commit(profileValues(res.user));
       client.setQueryData(userKey(res.user.id), res.user);
+      if (useAuthStore.getState().user?.id === res.user.id) {
+        setAuthenticatedUser(res.user);
+      }
       sharedStore.setRefresh();
       toast.success(
         t("user:actions.update.success", { username: res.user?.username })
