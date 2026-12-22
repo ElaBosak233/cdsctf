@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { SaveIcon } from "lucide-react";
-import { useId, useRef } from "react";
+import { lazy, Suspense, useId, useRef } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -19,12 +19,14 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  hasPendingImageUpload,
-  MarkdownEditor,
-} from "@/components/ui/markdown-editor";
+import { Skeleton } from "@/components/ui/skeleton";
+import { hasPendingImageUpload } from "@/utils/markdown-upload";
 import { notifyApiError } from "@/utils/query";
 import { BulletinTitleField } from "./title-field";
+
+const MarkdownEditor = lazy(async () => ({
+  default: (await import("@/components/ui/markdown-editor")).MarkdownEditor,
+}));
 
 export default function CreateForm({ onCreated }: { onCreated: () => void }) {
   const { t } = useTranslation();
@@ -71,15 +73,21 @@ export default function CreateForm({ onCreated }: { onCreated: () => void }) {
                 <FormLabel id={labelId} optional>
                   {t("bulletin:editor.content")}
                 </FormLabel>
-                <FormControl>
-                  <MarkdownEditor
-                    {...field}
-                    className="h-64 min-w-0"
-                    toolbarClassName="flex-wrap"
-                    aria-labelledby={labelId}
-                    placeholder={t("bulletin:editor.placeholder")}
-                  />
-                </FormControl>
+                <Suspense
+                  fallback={
+                    <Skeleton aria-busy className="h-64 border bg-input" />
+                  }
+                >
+                  <FormControl>
+                    <MarkdownEditor
+                      {...field}
+                      className="h-64 min-w-0"
+                      toolbarClassName="flex-wrap"
+                      aria-labelledby={labelId}
+                      placeholder={t("bulletin:editor.placeholder")}
+                    />
+                  </FormControl>
+                </Suspense>
                 <FormMessage />
               </FormItem>
             )}

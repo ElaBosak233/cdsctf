@@ -17,17 +17,14 @@ import { Button } from "@/components/ui/button";
 import { Editor, type EditorProps } from "@/components/ui/editor";
 import { cn } from "@/utils";
 import { uploadFile } from "@/utils/file";
+import { uploadMarkerPattern } from "@/utils/markdown-upload";
 import { notifyApiError } from "@/utils/query";
+
+export { hasPendingImageUpload } from "@/utils/markdown-upload";
 
 type MarkdownEditorProps = Omit<EditorProps, "lang"> & {
   toolbarClassName?: string;
 };
-
-const uploadMarkerPattern = /!\[Uploading\]\(upload:[\w-]{10}\)/g;
-
-export function hasPendingImageUpload(content: string) {
-  return content.search(uploadMarkerPattern) !== -1;
-}
 
 function replaceUploadMarker(view: EditorView, marker: string, insert: string) {
   // The user may have moved, copied or removed the marker during the upload.
