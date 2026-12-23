@@ -15,7 +15,12 @@ import z from "zod";
 import { addEmail, sendBindEmail } from "@/api/users/me/emails";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldButton, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -123,7 +128,7 @@ export function CreateDialog({ onClose, bump }: CreateDialogProps) {
   }
 
   return (
-    <Card className="flex w-full max-w-xl flex-col overflow-hidden rounded-elevated shadow-lg">
+    <Card className="flex min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-elevated shadow-lg">
       <DialogHeader
         className="p-5 pb-0"
         icon={<MailPlusIcon />}
@@ -134,105 +139,112 @@ export function CreateDialog({ onClose, bump }: CreateDialogProps) {
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             autoComplete="off"
-            className="flex flex-col gap-4"
+            className="flex min-h-0 flex-1 flex-col gap-5"
           >
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("user:emails.form.email._")}</FormLabel>
-                  <Field
-                    size="sm"
-                    disabled={verification.sending || submitting}
-                  >
-                    <FieldIcon>
-                      <MailIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <TextField
-                        {...field}
-                        inputMode="email"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        placeholder={t("user:emails.form.email.placeholder")}
-                        onChange={(event) => {
-                          if (
-                            event.target.value.toLowerCase() !==
-                            field.value.toLowerCase()
-                          ) {
-                            form.resetField("code");
-                          }
-                          field.onChange(event);
-                        }}
-                      />
-                    </FormControl>
-                  </Field>
-                  <EmailDomainHint whitelist={emailValidation.whitelist} />
-                  <FormMessage className="static block" />
-                </FormItem>
-              )}
-            />
-            {requiresVerification && (
+            <DialogFormFields>
               <FormField
                 control={form.control}
-                name="code"
+                name="email"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>{t("user:emails.verify_code_label")}</FormLabel>
-                    <Field size="sm">
+                    <FormLabel>{t("user:emails.form.email._")}</FormLabel>
+                    <Field
+                      size="sm"
+                      disabled={verification.sending || submitting}
+                    >
                       <FieldIcon>
-                        <KeyRoundIcon />
+                        <MailIcon />
                       </FieldIcon>
                       <FormControl>
                         <TextField
                           {...field}
-                          autoComplete="one-time-code"
+                          inputMode="email"
                           autoCapitalize="none"
                           spellCheck={false}
-                          placeholder={t("user:emails.verify_code_placeholder")}
+                          placeholder={t("user:emails.form.email.placeholder")}
+                          onChange={(event) => {
+                            if (
+                              event.target.value.toLowerCase() !==
+                              field.value.toLowerCase()
+                            ) {
+                              form.resetField("code");
+                            }
+                            field.onChange(event);
+                          }}
                         />
                       </FormControl>
-                      <FieldButton
-                        icon={<SendIcon />}
-                        className="aspect-auto shrink-0"
-                        onClick={requestCode}
-                        loading={verification.sending}
-                        disabled={
-                          submitting ||
-                          verification.coolingDown ||
-                          !emailValidation.schema.safeParse(email).success
-                        }
-                      >
-                        {verification.sendLabel}
-                      </FieldButton>
                     </Field>
-                    {verification.feedback && (
-                      <FormDescription
-                        role="status"
-                        className={cn(verification.failed && "text-error")}
-                      >
-                        {verification.feedback}
-                      </FormDescription>
-                    )}
-                    <FormMessage className="static block" />
+                    <EmailDomainHint whitelist={emailValidation.whitelist} />
+                    <FormMessage />
                   </FormItem>
                 )}
               />
-            )}
-            <DialogFooter>
+              {requiresVerification && (
+                <FormField
+                  control={form.control}
+                  name="code"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>
+                        {t("user:emails.verify_code_label")}
+                      </FormLabel>
+                      <Field size="sm">
+                        <FieldIcon>
+                          <KeyRoundIcon />
+                        </FieldIcon>
+                        <FormControl>
+                          <TextField
+                            {...field}
+                            autoComplete="one-time-code"
+                            autoCapitalize="none"
+                            spellCheck={false}
+                            placeholder={t(
+                              "user:emails.verify_code_placeholder"
+                            )}
+                          />
+                        </FormControl>
+                        <FieldButton
+                          icon={<SendIcon />}
+                          className="aspect-auto shrink-0"
+                          onClick={requestCode}
+                          loading={verification.sending}
+                          disabled={
+                            submitting ||
+                            verification.coolingDown ||
+                            !emailValidation.schema.safeParse(email).success
+                          }
+                        >
+                          {verification.sendLabel}
+                        </FieldButton>
+                      </Field>
+                      {verification.feedback && (
+                        <FormDescription
+                          role="status"
+                          className={cn(verification.failed && "text-error")}
+                        >
+                          {verification.feedback}
+                        </FormDescription>
+                      )}
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
+            </DialogFormFields>
+            <DialogFormFooter
+              dirty={form.formState.isDirty}
+              pending={submitting || verification.sending}
+            >
               <Button
                 icon={<CheckIcon />}
-                level="success"
                 variant="solid"
-                size="sm"
                 type="submit"
                 loading={submitting}
                 disabled={verification.sending}
               >
                 {t("user:emails.actions.create._")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </form>
         </Form>
       </DialogBody>

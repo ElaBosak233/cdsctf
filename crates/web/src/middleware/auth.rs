@@ -26,10 +26,12 @@ use crate::{
 /// Permissions that grant access to the management area.
 pub const MANAGEMENT_PERMISSIONS: &[Permission] = &[
     Permission::ManagementConfig,
+    Permission::ManagementBulletin,
     Permission::ManagementCluster,
     Permission::ManagementChallenge,
     Permission::ManagementGame,
     Permission::ManagementUser,
+    Permission::ManagementNote,
 ];
 
 /// Returns whether an account has every requested permission.
@@ -245,6 +247,7 @@ macro_rules! define_permission_middleware {
 }
 
 define_permission_middleware!(require_management_config, Permission::ManagementConfig);
+define_permission_middleware!(require_management_bulletin, Permission::ManagementBulletin);
 define_permission_middleware!(require_management_cluster, Permission::ManagementCluster);
 define_permission_middleware!(
     require_management_challenge,
@@ -252,6 +255,7 @@ define_permission_middleware!(
 );
 define_permission_middleware!(require_management_game, Permission::ManagementGame);
 define_permission_middleware!(require_management_user, Permission::ManagementUser);
+define_permission_middleware!(require_management_note, Permission::ManagementNote);
 
 #[cfg(test)]
 mod tests {
@@ -286,14 +290,98 @@ mod tests {
         assert!(!has_permissions(&user, &[Permission::ManagementConfig]));
     }
 
+    #[tokio::test]
+    async fn bulletin_and_note_management_require_separate_grants() {
+        use axum::{Router, body::Body, http::StatusCode, middleware::from_fn, routing::get};
+        use tower::ServiceExt;
+
+        let allowed = async || StatusCode::NO_CONTENT;
+        let app = Router::new()
+            .route(
+                "/bulletins",
+                get(allowed).route_layer(from_fn(require_management_bulletin)),
+            )
+            .route(
+                "/notes",
+                get(allowed).route_layer(from_fn(require_management_note)),
+            )
+            .route_layer(from_fn(require_management));
+        for (uri, required) in [
+            ("/bulletins", Permission::ManagementBulletin),
+            ("/notes", Permission::ManagementNote),
+        ] {
+            for &permission in MANAGEMENT_PERMISSIONS {
+                let request = Request::builder()
+                    .uri(uri)
+                    .extension(AuthPrincipal {
+                        operator: Some(user_with_permissions(vec![permission])),
+                        ..Default::default()
+                    })
+                    .body(Body::empty())
+                    .unwrap();
+                let expected = if permission == required {
+                    StatusCode::NO_CONTENT
+                } else {
+                    StatusCode::FORBIDDEN
+                };
+                assert_eq!(
+                    app.clone().oneshot(request).await.unwrap().status(),
+                    expected,
+                    "{uri} {permission:?}"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn user_management_gate_checks_both_avatar_writes() {
+        use axum::{
+            Router,
+            body::Body,
+            http::{Method, StatusCode},
+            middleware::from_fn,
+            routing::post,
+        };
+        use tower::ServiceExt;
+
+        let allowed = async || StatusCode::NO_CONTENT;
+        let app = Router::new()
+            .route(
+                "/management/users/{user_id}/avatar",
+                post(allowed).delete(allowed),
+            )
+            .route_layer(from_fn(require_management_user));
+        for method in [Method::POST, Method::DELETE] {
+            for (permission, status) in [
+                (None, StatusCode::UNAUTHORIZED),
+                (Some(Permission::Basic), StatusCode::FORBIDDEN),
+                (Some(Permission::ManagementGame), StatusCode::FORBIDDEN),
+                (Some(Permission::ManagementUser), StatusCode::NO_CONTENT),
+            ] {
+                let request = Request::builder()
+                    .method(method.clone())
+                    .uri("/management/users/26/avatar")
+                    .extension(AuthPrincipal {
+                        operator: permission.map(|p| user_with_permissions(vec![p])),
+                        ..Default::default()
+                    })
+                    .body(Body::empty())
+                    .unwrap();
+                assert_eq!(app.clone().oneshot(request).await.unwrap().status(), status);
+            }
+        }
+    }
+
     #[test]
     fn any_management_permission_grants_management_access() {
         for permission in [
             Permission::ManagementConfig,
+            Permission::ManagementBulletin,
             Permission::ManagementCluster,
             Permission::ManagementChallenge,
             Permission::ManagementGame,
             Permission::ManagementUser,
+            Permission::ManagementNote,
         ] {
             let user = user_with_permissions(vec![permission]);
             assert!(has_any_permissions(&user, MANAGEMENT_PERMISSIONS));

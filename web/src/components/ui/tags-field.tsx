@@ -29,6 +29,8 @@ type TagsFieldProps = React.ComponentProps<"div"> & {
   minItems?: number;
   parsePaste?: (text: string) => string[];
   commitOnBlur?: boolean;
+  inputValue?: string;
+  onInputValueChange?: (value: string) => void;
   inputRef?: React.Ref<HTMLInputElement>;
 };
 
@@ -36,7 +38,7 @@ type TagsFieldContextProps = {
   value: Array<string>;
   onValueChange: (value: Array<string>) => void;
   inputValue: string;
-  setInputValue: React.Dispatch<React.SetStateAction<string>>;
+  setInputValue: (value: string) => void;
   activeIndex: number;
   setActiveIndex: React.Dispatch<React.SetStateAction<number>>;
 };
@@ -52,6 +54,8 @@ function TagsField(props: TagsFieldProps) {
     minItems,
     parsePaste = parsePastedTags,
     commitOnBlur,
+    inputValue: controlledInput,
+    onInputValueChange,
     inputRef,
     id,
     "aria-label": ariaLabel,
@@ -72,7 +76,15 @@ function TagsField(props: TagsFieldProps) {
   const { size, disabled, hasIcon, hasExtraButton } = context;
 
   const [activeIndex, setActiveIndex] = useState(-1);
-  const [inputValue, setInputValue] = useState("");
+  const [localInput, setLocalInput] = useState("");
+  const inputValue = controlledInput ?? localInput;
+  const setInputValue = useCallback(
+    (value: string) => {
+      if (controlledInput === undefined) setLocalInput(value);
+      onInputValueChange?.(value);
+    },
+    [controlledInput, onInputValueChange]
+  );
   const [disableInput, setDisableInput] = useState(false);
   const [disableButton, setDisableButton] = useState(false);
   const [isValueSelected, setIsValueSelected] = useState(false);
@@ -91,10 +103,10 @@ function TagsField(props: TagsFieldProps) {
   );
 
   const commitInput = useCallback(() => {
-    if (!inputValue.trim()) return;
-    onValueChangeHandler(inputValue);
+    const tag = inputValue.trim();
+    if (tag) onValueChangeHandler(tag);
     setInputValue("");
-  }, [inputValue, onValueChangeHandler]);
+  }, [inputValue, onValueChangeHandler, setInputValue]);
 
   const RemoveValue = useCallback(
     (val: string) => {
@@ -123,7 +135,7 @@ function TagsField(props: TagsFieldProps) {
       onValueChange(newValue);
       setInputValue("");
     },
-    [value, onValueChange, parseMaxItems, parsePaste]
+    [value, onValueChange, parseMaxItems, parsePaste, setInputValue]
   );
 
   const handleSelect = React.useCallback(
@@ -170,6 +182,7 @@ function TagsField(props: TagsFieldProps) {
   const handleKeyDown = useCallback(
     async (e: React.KeyboardEvent<HTMLInputElement>) => {
       e.stopPropagation();
+      if (e.nativeEvent.isComposing) return;
 
       const moveNext = () => {
         const nextIndex =
@@ -268,7 +281,7 @@ function TagsField(props: TagsFieldProps) {
     (e: React.ChangeEvent<HTMLInputElement>) => {
       setInputValue(e.currentTarget.value);
     },
-    []
+    [setInputValue]
   );
 
   return (
@@ -308,7 +321,7 @@ function TagsField(props: TagsFieldProps) {
           <Badge
             tabIndex={activeIndex !== -1 ? 0 : activeIndex}
             key={item}
-            aria-disabled={disableButton}
+            aria-disabled={disableButton || disabled}
             data-active={activeIndex === index}
             className={cn([
               "h-6",
@@ -330,7 +343,7 @@ function TagsField(props: TagsFieldProps) {
               type="button"
               aria-label={`Remove ${item} option`}
               aria-roledescription="button to remove option"
-              disabled={disableButton}
+              disabled={disableButton || disabled}
               onMouseDown={mousePreventDefault}
               onClick={() => RemoveValue(item)}
               className={cn([

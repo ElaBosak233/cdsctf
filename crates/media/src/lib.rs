@@ -47,7 +47,8 @@ pub enum SaveIfAbsent {
     AlreadyExists,
 }
 
-/// Connects to S3-compatible storage from `env.media` and ensures the bucket exists.
+/// Connects to S3-compatible storage from `env.media` and ensures the bucket
+/// exists.
 pub async fn init(env: &Env) -> Result<Media, MediaError> {
     let region = Region::Custom {
         region: env.media.region.clone(),
@@ -143,6 +144,15 @@ pub async fn init(env: &Env) -> Result<Media, MediaError> {
 }
 
 impl Media {
+    /// Check an uploaded object without downloading its contents.
+    pub async fn exists(&self, path: &str, filename: &str) -> Result<bool, MediaError> {
+        let key = self.build_key(path, filename, true)?;
+        self.bucket
+            .object_exists(key)
+            .await
+            .map_err(|err| map_s3_error(err, false))
+    }
+
     /// Downloads object bytes from the bucket using the normalized
     /// `{path}/{filename}` key.
     pub async fn get(&self, path: String, filename: String) -> Result<Vec<u8>, MediaError> {

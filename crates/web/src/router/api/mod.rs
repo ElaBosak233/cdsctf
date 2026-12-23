@@ -4,6 +4,8 @@
 //! [`openapi_documented_under_api`] is the **single** OpenAPI-aware tree merged
 //! into the top-level [`crate::docs::ApiDoc`] in [`crate::router::router`].
 
+mod bulletin;
+
 /// Defines the management submodule (see sibling `*.rs` files).
 pub mod management;
 
@@ -50,6 +52,7 @@ use crate::traits::AppState;
 pub fn openapi_documented_under_api(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
         .routes(routes!(index).with_state(state.clone()))
+        .nest("/bulletins", bulletin::router())
         .nest("/configs", config::router(state.clone()))
         .nest("/users", user::router(state.clone()))
         .nest("/challenges", challenge::router(state.clone()))

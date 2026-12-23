@@ -4,22 +4,8 @@ import { Trans, useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { deleteChallengeAttachment } from "@/api/management/challenges/challenge_id/attachments/filename";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import { useSharedStore } from "@/storages/shared";
-import { notifyApiError } from "@/utils/query";
 import { Context } from "../context";
 
 export function AttachmentActions({ filename }: { filename: string }) {
@@ -29,82 +15,49 @@ export function AttachmentActions({ filename }: { filename: string }) {
   const { challenge } = useContext(Context);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState<boolean>(false);
-  const [deleting, setDeleting] = useState(false);
   const deleteLabel = t("challenge:attachment.actions.delete._");
+  const disabled = challenge?.id == null;
 
   async function handleDelete() {
-    setDeleting(true);
-    try {
-      await deleteChallengeAttachment(challenge?.id, filename);
-      toast.success(
-        t("challenge:attachment.actions.delete.success", {
-          filename,
-        })
-      );
-      setDeleteDialogOpen(false);
-      sharedStore.setRefresh();
-    } catch (error) {
-      await notifyApiError(error);
-    } finally {
-      setDeleting(false);
-    }
+    await deleteChallengeAttachment(challenge?.id, filename);
+    toast.success(
+      t("challenge:attachment.actions.delete.success", {
+        filename,
+      })
+    );
+    setDeleteDialogOpen(false);
+    sharedStore.setRefresh();
   }
 
   return (
-    <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <DialogTrigger
-              render={
-                <Button
-                  aria-label={deleteLabel}
-                  level="error"
-                  variant="ghost"
-                  size="sm"
-                  square
-                  icon={<TrashIcon />}
-                />
-              }
-            />
-          }
+    <ConfirmDialog
+      open={deleteDialogOpen}
+      onOpenChange={setDeleteDialogOpen}
+      trigger={
+        <Button
+          size="sm"
+          square
+          level="error"
+          variant="ghost"
+          icon={<TrashIcon />}
+          aria-label={deleteLabel}
+          disabled={disabled}
         />
-        <TooltipContent>{deleteLabel}</TooltipContent>
-      </Tooltip>
-      <DialogContent slotProps={{ title: { children: deleteLabel } }}>
-        <Card className="flex w-full max-w-xl flex-col overflow-hidden rounded-elevated shadow-lg">
-          <DialogHeader
-            className="p-5 pb-0"
-            icon={<TrashIcon />}
-            level="error"
-            title={deleteLabel}
-          />
-          <DialogBody className="px-5 py-5">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              <Trans
-                i18nKey="challenge:attachment.actions.delete.message"
-                values={{ filename }}
-                components={{
-                  muted: (
-                    <span className="wrap-anywhere font-medium text-foreground" />
-                  ),
-                }}
-              />
-            </p>
-          </DialogBody>
-          <DialogFooter className="p-5 pt-0">
-            <Button
-              level={"error"}
-              variant={"tonal"}
-              size={"sm"}
-              loading={deleting}
-              onClick={handleDelete}
-            >
-              {t("common:actions.confirm")}
-            </Button>
-          </DialogFooter>
-        </Card>
-      </DialogContent>
-    </Dialog>
+      }
+      icon={<TrashIcon />}
+      level="error"
+      title={deleteLabel}
+      confirmLabel={deleteLabel}
+      disabled={disabled}
+      onConfirm={handleDelete}
+    >
+      <Trans
+        i18nKey="challenge:attachment.actions.delete.message"
+        values={{ filename }}
+        components={{
+          muted: <span className="wrap-anywhere font-medium text-foreground" />,
+        }}
+      />
+    </ConfirmDialog>
   );
 }

@@ -1,4 +1,4 @@
-import { Maximize2Icon, XIcon } from "lucide-react";
+import { ChartLineIcon, Maximize2Icon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { PageTitle } from "@/components/ui/page-title";
 import { useTickerTime } from "@/hooks/use-ticker-time";
 import type { ScoreboardEntry } from "@/models/game";
 import { useGameStore } from "@/storages/game";
@@ -69,7 +70,9 @@ function ScoreTooltip({
                   className="size-2 shrink-0 rounded-full"
                   style={{ backgroundColor: item.color }}
                 />
-                <span className="max-w-44 truncate">{item.name}</span>
+                <span className="max-w-24 truncate @min-[22rem]:max-w-44">
+                  {item.name}
+                </span>
               </span>
               <span className="font-mono font-semibold tabular-nums">
                 {item.value?.toLocaleString()}
@@ -176,7 +179,7 @@ function ChampionChart({ scoreboard }: { scoreboard?: ScoreboardEntry[] }) {
     });
   const visible = lines.filter((line) => !hidden.has(line.id));
   const legend = () => (
-    <div className="grid grid-cols-2 gap-2 @min-[36rem]:grid-cols-3 @min-[64rem]:grid-cols-5">
+    <div className="grid grid-cols-1 gap-2 @min-[19rem]:grid-cols-2 @min-[36rem]:grid-cols-3 @min-[64rem]:grid-cols-5">
       {lines.map((line) => {
         const isHidden = hidden.has(line.id);
         return (
@@ -240,7 +243,7 @@ function ChampionChart({ scoreboard }: { scoreboard?: ScoreboardEntry[] }) {
       className={cn(
         "aspect-auto w-full",
         large
-          ? "min-h-0 flex-1"
+          ? "min-h-52 flex-1"
           : "h-56 sm:h-64 2xl:h-auto 2xl:min-h-0 2xl:flex-1"
       )}
     >
@@ -320,10 +323,10 @@ function ChampionChart({ scoreboard }: { scoreboard?: ScoreboardEntry[] }) {
       aria-labelledby="progression-heading"
     >
       <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-3">
-          <h2 id="progression-heading" className="text-base font-semibold">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          <PageTitle as="h2" id="progression-heading" icon={<ChartLineIcon />}>
             {t("game:scoreboard.chart.progression")}
-          </h2>
+          </PageTitle>
           <span className="text-xs text-muted-foreground">
             {t("game:scoreboard.chart.top_teams", { count: lines.length })}
           </span>
@@ -336,25 +339,12 @@ function ChampionChart({ scoreboard }: { scoreboard?: ScoreboardEntry[] }) {
           >
             {t("game:scoreboard.chart.expand")}
           </DialogTrigger>
-          <DialogContent
-            className="@container flex h-[calc(100dvh-2rem)] max-w-none flex-col gap-4 overflow-hidden rounded-elevated border bg-card p-4 shadow-lg sm:p-6 motion-reduce:animate-none"
-            slotProps={{
-              title: { children: t("game:scoreboard.chart.progression") },
-            }}
-          >
+          <DialogContent className="@container flex h-[calc(100dvh-2rem)] max-w-none flex-col gap-4 overflow-y-auto rounded-elevated border bg-card p-4 shadow-lg sm:p-6 motion-reduce:animate-none">
             <DialogHeader
+              icon={<ChartLineIcon />}
               title={t("game:scoreboard.chart.progression")}
               description={currentGame?.title}
-              trailing={
-                <Button
-                  size="sm"
-                  square
-                  icon={<XIcon />}
-                  aria-label={t("game:scoreboard.chart.close")}
-                  title={t("game:scoreboard.chart.close")}
-                  onClick={() => setExpanded(false)}
-                />
-              }
+              descriptionClassName="line-clamp-2 wrap-anywhere"
             />
             {expanded && chart(true)}
             <div className="max-h-[40dvh] shrink-0 overflow-y-auto border-t pt-3">

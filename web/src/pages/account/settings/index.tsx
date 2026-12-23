@@ -1,21 +1,12 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  InfoIcon,
-  SaveIcon,
-  TrashIcon,
-  TypeIcon,
-  UploadCloudIcon,
-  UserRoundIcon,
-} from "lucide-react";
-import { useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { InfoIcon, TypeIcon, UserRoundIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { z } from "zod";
 import { updateUserProfile } from "@/api/users/me";
 import { deleteUserAvatar } from "@/api/users/me/avatar";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -25,10 +16,16 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
-import { MarkdownEditor } from "@/components/ui/markdown-editor";
+import { FormActions } from "@/components/ui/form-actions";
+import {
+  hasPendingImageUpload,
+  MarkdownEditor,
+} from "@/components/ui/markdown-editor";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
+import { AvatarField } from "@/components/widgets/avatar-field";
+import { useFormDraft } from "@/hooks/use-form-draft";
 import type { UserAccountView } from "@/models/user";
 import {
   patchAuthenticatedUser,
@@ -41,59 +38,71 @@ import { cn } from "@/utils";
 import { uploadFile } from "@/utils/file";
 import { notifyApiError } from "@/utils/query";
 
+function profileValues(user: UserAccountView) {
+  return {
+    username: user.username,
+    name: user.name,
+    description: user.description ?? "",
+  };
+}
+
 export default function Index() {
   const { t } = useTranslation();
 
   const user = useAuthStore((state) => state.user);
+  const editorLabelId = useId();
   const sharedStore = useSharedStore();
   const configStore = useConfigStore();
-  const [loading, setLoading] = useState<boolean>(false);
-
-  const avatarInput = useRef<HTMLInputElement>(null);
-  const [hasAvatar, setHasAvatar] = useState<boolean>(false);
+  const [avatarPending, setAvatarPending] = useState(false);
 
   const formSchema = z.object({
-    username: z.string().nullish(),
-    name: z.string({
-      message: t("user:form.name.messages._"),
-    }),
-    description: z.string().nullish(),
+    username: z.string(),
+    name: z.string().trim().min(1, t("user:form.name.messages._")),
+    description: z.string(),
   });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: user ?? undefined,
+    defaultValues: { username: "", name: "", description: "" },
   });
+  const { dirty, ready, commit, discard, conflict, resetKey } = useFormDraft(
+    form,
+    user && profileValues(user),
+    user?.id
+  );
+  const description = useWatch({ control: form.control, name: "description" });
+  const { isSubmitting: pending, dirtyFields } = form.formState;
+  const disabled =
+    !ready || avatarPending || hasPendingImageUpload(description);
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setLoading(true);
+    if (!dirty || disabled || pending) return;
     try {
       const res = await updateUserProfile({
-        ...values,
+        name: dirtyFields.name ? values.name : undefined,
+        description: dirtyFields.description ? values.description : undefined,
       });
 
-      setAuthenticatedUser(res.user);
+      commit(profileValues(res.user));
+      if (useAuthStore.getState().user?.id === res.user.id)
+        setAuthenticatedUser(res.user);
       toast.success(t("user:settings.profile_update_success"));
-    } finally {
-      setLoading(false);
+    } catch (error) {
+      await notifyApiError(error);
     }
   }
 
-  async function handleAvatarUpload(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
+  async function handleAvatarUpload(file: File) {
+    if (pending || avatarPending) return;
 
     if (file.size > 5 * 1024 * 1024) {
       toast.error(t("user:settings.avatar_upload.size_error.title"), {
         description: t("user:settings.avatar_upload.size_error.description"),
       });
-      event.target.value = "";
       return;
     }
 
+    setAvatarPending(true);
     toast.loading(
       t("user:settings.avatar_upload.progress", {
         percent: "0",
@@ -118,7 +127,8 @@ export default function Index() {
           );
         }
       );
-      setAuthenticatedUser(res.user);
+      if (useAuthStore.getState().user?.id === res.user.id)
+        setAuthenticatedUser(res.user);
       toast.success(t("user:settings.avatar_upload.success"), {
         id: "user-avatar-upload",
       });
@@ -127,19 +137,24 @@ export default function Index() {
         id: "user-avatar-upload",
         title: t("user:settings.avatar_upload.error"),
       });
+    } finally {
+      setAvatarPending(false);
     }
-
-    event.target.value = "";
   }
 
   async function handleAvatarDelete() {
-    if (!user) return;
+    if (!user || pending || avatarPending) return;
 
-    await deleteUserAvatar();
-    patchAuthenticatedUser({ avatar_hash: null });
-    setHasAvatar(false);
-    toast.success(t("user:settings.avatar_delete_success"));
-    sharedStore.setRefresh();
+    setAvatarPending(true);
+    try {
+      await deleteUserAvatar();
+      if (useAuthStore.getState().user?.id === user.id)
+        patchAuthenticatedUser({ avatar_hash: null });
+      toast.success(t("user:settings.avatar_delete_success"));
+      sharedStore.setRefresh();
+    } finally {
+      setAvatarPending(false);
+    }
   }
 
   return (
@@ -158,21 +173,9 @@ export default function Index() {
           "gap-5",
         ])}
       >
-        <div className={cn(["flex", "items-center", "gap-3"])}>
-          <div
-            className={cn([
-              "flex items-center justify-center",
-              "size-10 rounded-badge",
-              "bg-primary/10",
-              "shrink-0",
-            ])}
-          >
-            <InfoIcon className={cn(["size-5"])} />
-          </div>
-          <h2 className={cn(["text-base", "font-semibold"])}>
-            {t("user:settings.info")}
-          </h2>
-        </div>
+        <PageTitle as="h2" icon={<InfoIcon />}>
+          {t("user:settings.info")}
+        </PageTitle>
         <Separator />
         <Form {...form}>
           <form
@@ -181,11 +184,12 @@ export default function Index() {
             className={cn(["flex", "flex-col", "flex-1", "gap-8"])}
           >
             <div
+              inert={!ready || pending}
               className={cn([
                 "flex",
                 "flex-col",
                 "lg:flex-row",
-                "flex-wrap-reverse",
+                "lg:flex-wrap-reverse",
                 "gap-5",
                 "items-stretch",
                 "lg:items-center",
@@ -251,79 +255,32 @@ export default function Index() {
                   )}
                 />
               </div>
-              <div className={cn(["flex", "flex-col", "gap-3"])}>
-                <div
-                  className={cn([
-                    "flex",
-                    "gap-3",
-                    "items-center",
-                    "justify-between",
-                  ])}
-                >
-                  <Label>{t("user:form.avatar")}</Label>
-                </div>
-                <Avatar
-                  className={cn([
-                    "h-30",
-                    "w-30",
-                    "transition-all",
-                    "duration-300",
-                    "border",
-                  ])}
-                  src={
-                    user?.avatar_hash && `/api/media?hash=${user.avatar_hash}`
-                  }
-                  onLoadingStatusChange={(status) =>
-                    setHasAvatar(status === "loaded")
-                  }
-                  fallback={user?.name?.charAt(0)}
-                >
-                  <Button
-                    className={cn([
-                      "absolute",
-                      "top-0",
-                      "left-0",
-                      "w-full",
-                      "h-full",
-                      "opacity-0",
-                      "backdrop-blur-xs",
-                      "transition-all",
-                      "hover:opacity-100",
-                    ])}
-                    onClick={() => {
-                      if (hasAvatar) {
-                        handleAvatarDelete();
-                      } else {
-                        avatarInput?.current?.click();
-                      }
-                    }}
-                  >
-                    <input
-                      type={"file"}
-                      className={"hidden"}
-                      ref={avatarInput}
-                      accept={".png,.jpg,.jpeg,.webp"}
-                      onChange={handleAvatarUpload}
-                    />
-
-                    {hasAvatar ? (
-                      <TrashIcon className={cn(["shrink-0", "text-error"])} />
-                    ) : (
-                      <UploadCloudIcon className="shrink-0" />
-                    )}
-                  </Button>
-                </Avatar>
-              </div>
+              <AvatarField
+                label={t("user:form.avatar")}
+                src={user?.avatar_hash && `/api/media?hash=${user.avatar_hash}`}
+                fallback={user?.name?.charAt(0)}
+                pending={avatarPending}
+                onUpload={handleAvatarUpload}
+                onDelete={handleAvatarDelete}
+              />
             </div>
             <FormField
               control={form.control}
               name={"description"}
               render={({ field }) => (
-                <FormItem className={cn(["flex-1", "flex", "flex-col"])}>
-                  <FormLabel>{t("user:form.description._")}</FormLabel>
+                <FormItem
+                  inert={!ready || pending}
+                  className={cn(["flex-1", "flex", "flex-col"])}
+                >
+                  <FormLabel optional id={editorLabelId}>
+                    {t("user:form.description._")}
+                  </FormLabel>
                   <FormControl>
                     <MarkdownEditor
+                      key={resetKey}
                       {...field}
+                      aria-labelledby={editorLabelId}
+                      toolbarClassName="flex-wrap"
                       placeholder={t("user:form.description.placeholder")}
                       className={cn(["h-full", "min-h-64"])}
                       value={field.value || ""}
@@ -333,16 +290,14 @@ export default function Index() {
                 </FormItem>
               )}
             />
-            <Button
-              size={"lg"}
-              type={"submit"}
-              level={"primary"}
-              variant={"solid"}
-              icon={<SaveIcon />}
-              loading={loading}
-            >
-              {t("common:actions.save")}
-            </Button>
+            <FormActions
+              dirty={dirty}
+              conflict={conflict}
+              disabled={disabled}
+              pending={pending}
+              onDiscard={discard}
+              confirmDiscard={dirtyFields.description}
+            />
           </form>
         </Form>
       </div>

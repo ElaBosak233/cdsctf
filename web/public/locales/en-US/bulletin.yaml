@@ -1,0 +1,50 @@
+_: Bulletins
+pinned: Pinned
+edited: Edited
+empty: No bulletins yet
+failed: Could not load bulletins
+retry: Try again
+unavailable: This bulletin is no longer available.
+conflict: This bulletin has changed or was deleted. Check the latest version.
+content_required: Add some content before publishing this bulletin.
+editor:
+  new: New bulletin
+  edit: Edit bulletin
+  back: Back to bulletins
+  title: Title
+  cover: Cover image
+  cover_crop: Crop cover image (16:9)
+  cover_position: Adjust crop position
+  cover_description: Saving will remove the cover image from this bulletin.
+  content: Body
+  placeholder: Write your bulletin in Markdown…
+  empty: No content yet
+  save_draft: Save draft
+  saved: Bulletin saved
+list:
+  all: All statuses
+  status: Status
+  published: Published
+  draft: Draft
+  time: Time
+  actions: Actions
+  edit_label: "Edit bulletin #{{id}}"
+  more_label: "More actions for bulletin #{{id}}"
+  view: View bulletin
+  pin: Pin
+  unpin: Unpin
+  publish: Publish
+  withdraw: Unpublish
+  delete_title: Delete this bulletin?
+  delete_body: "This permanently deletes “{{title}}”. You can’t undo this action."
+  success:
+    publish: Bulletin published.
+    withdraw: Bulletin unpublished.
+    pin: Bulletin pinned.
+    unpin: Bulletin unpinned.
+    delete: Bulletin deleted.
+  result_count_one: "{{count}} bulletin"
+  result_count_other: "{{count}} bulletins"
+  empty: No bulletins yet.
+  no_results: No bulletins match your filters.
+  load_error: Could not load bulletins.

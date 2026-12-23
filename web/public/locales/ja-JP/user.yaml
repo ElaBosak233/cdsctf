@@ -26,7 +26,9 @@ settings:
     progress: アップロードの進行状況 {{percent}}%
     success: アバターが正常にアップロードされました。
     error: アバターのアップロードに失敗しました。
-    size_error: アバターサイズが 5 MB の制限を超えています。
+    size_error:
+      title: アバターのサイズが大きすぎます
+      description: 5 MB 以下の画像を選択してください。
   avatar_delete_success: アバターが正常に削除されました。
 personal_access_tokens:
   _: パーソナルアクセストークン
@@ -91,6 +93,12 @@ permissions:
     user:
       _: ユーザー管理
       description: ユーザーアカウントと権限を管理します。
+    bulletin:
+      _: お知らせ管理
+      description: サイト全体のお知らせを編集、公開、非公開、固定、削除できます。
+    note:
+      _: メモ管理
+      description: 公開・非公開のメモを閲覧し、非公開への変更や削除ができます。
 avatar: アバター
 description: 自己紹介
 description_empty: この人はとても怠け者で、何も残していません。

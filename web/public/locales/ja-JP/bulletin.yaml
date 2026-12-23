@@ -1,0 +1,49 @@
+_: お知らせ
+pinned: 固定
+edited: 編集日時
+empty: お知らせはまだありません
+failed: お知らせを読み込めませんでした
+retry: 再試行
+unavailable: このお知らせは非公開になったか、存在しません。
+conflict: お知らせが変更または削除されました。最新の状態を確認してください。
+content_required: 公開する前に本文を入力してください。
+editor:
+  new: お知らせを作成
+  edit: お知らせを編集
+  back: お知らせ一覧に戻る
+  title: タイトル
+  cover: カバー画像
+  cover_crop: カバー画像を切り抜く（16:9）
+  cover_position: 切り抜き位置の調整
+  cover_description: 保存すると、このお知らせのカバー画像が削除されます。
+  content: 本文
+  placeholder: Markdown でお知らせを作成…
+  empty: 本文はありません
+  save_draft: 下書きを保存
+  saved: お知らせを保存しました
+list:
+  all: すべての状態
+  status: 公開状態
+  published: 公開済み
+  draft: 下書き
+  time: 日時
+  actions: 操作
+  edit_label: "お知らせ #{{id}} を編集"
+  more_label: "お知らせ #{{id}} のその他の操作"
+  view: お知らせを表示
+  pin: 固定
+  unpin: 固定を解除
+  publish: 公開
+  withdraw: 公開を取り消す
+  delete_title: このお知らせを削除しますか？
+  delete_body: "「{{title}}」を完全に削除します。この操作は元に戻せません。"
+  success:
+    publish: お知らせを公開しました。
+    withdraw: お知らせの公開を取り消しました。
+    pin: お知らせを固定しました。
+    unpin: 固定を解除しました。
+    delete: お知らせを削除しました。
+  result_count: "{{count}} 件のお知らせ"
+  empty: お知らせはまだありません。
+  no_results: 条件に一致するお知らせはありません。
+  load_error: お知らせの一覧を読み込めませんでした。

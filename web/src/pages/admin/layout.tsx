@@ -5,7 +5,9 @@ import {
   GaugeIcon,
   LibraryIcon,
   MailCheckIcon,
+  MegaphoneIcon,
   NetworkIcon,
+  NotebookTextIcon,
   PencilLineIcon,
   UserRoundIcon,
 } from "lucide-react";
@@ -27,10 +29,12 @@ import {
 } from "@/components/ui/sidebar";
 import {
   hasPermission,
+  MANAGEMENT_BULLETIN_PERMISSION,
   MANAGEMENT_CHALLENGE_PERMISSION,
   MANAGEMENT_CLUSTER_PERMISSION,
   MANAGEMENT_CONFIG_PERMISSION,
   MANAGEMENT_GAME_PERMISSION,
+  MANAGEMENT_NOTE_PERMISSION,
   MANAGEMENT_USER_PERMISSION,
 } from "@/models/user";
 import { useAuthStore } from "@/storages/auth";
@@ -61,6 +65,12 @@ export default function Layout() {
       permission: MANAGEMENT_CONFIG_PERMISSION,
     },
     {
+      link: "/admin/bulletins",
+      name: t("bulletin:_"),
+      icon: <MegaphoneIcon />,
+      permission: MANAGEMENT_BULLETIN_PERMISSION,
+    },
+    {
       link: "/admin/cluster",
       name: t("cluster:_"),
       icon: <NetworkIcon />,
@@ -83,6 +93,12 @@ export default function Layout() {
       name: t("user:_"),
       icon: <UserRoundIcon />,
       permission: MANAGEMENT_USER_PERMISSION,
+    },
+    {
+      link: "/admin/notes",
+      name: t("admin:notes._"),
+      icon: <NotebookTextIcon />,
+      permission: MANAGEMENT_NOTE_PERMISSION,
     },
     {
       link: "/admin/auth",
@@ -120,6 +136,7 @@ export default function Layout() {
                 <SidebarMenuItem key={option.link}>
                   <SidebarMenuButton
                     render={<Link to={option.link} />}
+                    aria-label={option.name}
                     isActive={isSubRoute(option.link, pathname, "/admin")}
                     className="h-9 justify-start px-2.5 [&>span]:group-data-[collapsible=icon]:hidden"
                   >

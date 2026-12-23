@@ -30,6 +30,7 @@ sketch: 概要
 started_at: 開始日時
 ended_at: 終了日時
 enabled:
+  _: 有効化の状態
   "true": 有効
   "false": 無効
   actions:
@@ -95,7 +96,9 @@ form:
     progress: アップロードの進行状況 {{percent}}%
     success: ポスターが正常にアップロードされました。
     error: ポスターのアップロードに失敗しました。
-    size_error: ポスターのサイズが3 MBの制限を超えています。
+    size_error:
+      title: ポスターのサイズが大きすぎます
+      description: 3 MB 以下の画像を選択してください。
   poster_delete:
     success: ポスターが正常に削除されました。
   icon: アイコン
@@ -103,7 +106,9 @@ form:
     progress: アップロードの進行状況 {{percent}}%
     success: アイコンをアップロードしました。
     error: アップロードに失敗しました。
-    size_error: アイコンのサイズが5 MBの制限を超えています。
+    size_error:
+      title: アイコンのサイズが大きすぎます
+      description: 5 MB 以下の画像を選択してください。
   icon_delete:
     success: アイコンを削除しました。
   public:
@@ -200,15 +205,15 @@ challenge:
     add_exists: この課題はすでにこの大会に存在します。
     add:
       _: 課題を追加
-      message: IDまたは課題名で課題を検索してください。一覧には最初の10件のみ表示されます。課題を選択して確認をクリックすると大会に追加できます。
+      message: ID または課題名で検索してください。先頭の 10 件が表示されます。課題を選択して「課題を追加」をクリックしてください。
       success: 課題 {{title}} をこの大会に追加しました。
     edit:
-      _: 課題を編集
+      _: 採点設定
       success: 課題 {{title}} を更新しました。
     delete:
-      _: 課題を削除
-      message: この大会から課題 <muted>{{title}}</muted> を削除してもよろしいですか？
-      success: 課題 {{title}} をこの大会から削除しました。
+      _: 大会から外す
+      message: "この大会から課題 <muted>{{title}}</muted> を外しますか？"
+      success: "課題 {{title}} をこの大会から外しました。"
 team:
   empty: 参加チームはありません。
   actions:
@@ -218,6 +223,7 @@ team:
     pass: 承認
     message: チーム {{name}} の状態を更新しました。
 notice:
+  back_to_list: お知らせ一覧に戻る
   _: お知らせ
   id: ID
   board: 掲示板
@@ -247,7 +253,7 @@ notice:
       message: タイトルを入力してください
       placeholder: 例：Web問題の添付ファイルを更新しました
     challenge:
-      _: 関連問題（任意）
+      _: 関連問題
       placeholder: 問題を選択、または空欄で大会全体のお知らせ
     content:
       _: 内容
@@ -264,3 +270,5 @@ notice:
       _: お知らせを削除
       message: お知らせ <muted>{{title}}</muted> を削除してもよろしいですか？
       success: お知らせ {{title}} を削除しました。
+errors:
+  writeup_not_required: この大会では解答レポートの提出は不要です。

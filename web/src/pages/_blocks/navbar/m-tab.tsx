@@ -16,7 +16,7 @@ function MobileTab() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className={cn(["lg:hidden", "mr-1", "sm:mr-3"])}
+        className={cn(["lg:hidden", "shrink-0", "mr-1", "sm:mr-3"])}
         render={
           <Button
             square

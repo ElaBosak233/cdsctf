@@ -53,9 +53,12 @@ function RegisterForm() {
         })
         .regex(/^[a-z]/, t("account:register.form.username.start_lower"))
         .regex(/^[a-z0-9]*$/, t("account:register.form.username.chars")),
-      name: z.string({
-        message: t("account:register.form.name.message"),
-      }),
+      name: z
+        .string({
+          message: t("account:register.form.name.message"),
+        })
+        .trim()
+        .min(1, t("account:register.form.name.message")),
       email: emailValidation.schema,
       password: z
         .string({
@@ -182,7 +185,7 @@ function RegisterForm() {
                   </FormControl>
                 </Field>
                 <EmailDomainHint whitelist={emailValidation.whitelist} />
-                <FormMessage className="static block" />
+                <FormMessage />
               </FormItem>
             )}
           />

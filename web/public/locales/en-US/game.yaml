@@ -30,6 +30,7 @@ sketch: Sketch
 started_at: Started At
 ended_at: Ended At
 enabled:
+  _: Game status
   "true": Enabled
   "false": Disabled
   actions:
@@ -206,20 +207,15 @@ challenge:
     add_exists: This challenge already exists in this game.
     add:
       _: Add Challenge
-      message: >-
-        Please search for the challenge using ID or the challenge title. The
-        list will only display the first 10 results. Select a challenge and
-        click confirm to add it.
+      message: Search by ID or title. Only the first 10 results are shown. Select a challenge and click “Add Challenge”.
       success: "Challenge {{title}} added to this game successfully."
     edit:
-      _: Edit Challenge
+      _: Scoring settings
       success: "Challenge {{title}} updated successfully."
     delete:
-      _: Delete Challenge
-      message: >-
-        Are you sure you want to delete the challenge <muted>{{title}}</muted>
-        from this game?
-      success: "Challenge {{title}} removed from this game successfully."
+      _: Remove from game
+      message: "Remove <muted>{{title}}</muted> from this game?"
+      success: "Removed {{title}} from this game."
 team:
   empty: But nobody came.
   actions:
@@ -229,6 +225,7 @@ team:
     pass: Pass
     message: "Team {{name}} states updated successfully."
 notice:
+  back_to_list: Back to notices
   _: Notice
   id: ID
   board: Notice Board
@@ -258,7 +255,7 @@ notice:
       message: Please enter a title
       placeholder: "e.g. Web challenge attachment updated"
     challenge:
-      _: Related Challenge (Optional)
+      _: Related Challenge
       placeholder: Select a challenge or leave empty for a general notice
     content:
       _: Content

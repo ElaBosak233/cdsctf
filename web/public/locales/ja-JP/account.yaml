@@ -61,9 +61,8 @@ forget:
       _: メールアドレス
       message: メールアドレスを入力してください
     code:
-      _: 認証コード
+      _: メール認証コード
       message: 認証コードを入力してください。
-      request: 認証コードを送信
     password:
       _: 新しいパスワード
       message: 新しいパスワードを入力してください
@@ -75,7 +74,6 @@ forget:
       _: パスワードのリセットに成功しました
       desc: ログインしてください
     not_found: メールアドレスが見つかりません
-    code_sent: 認証コードを送信しました
 logout: ログアウト
 setting: アカウント設定
 idp:
@@ -108,6 +106,17 @@ captcha:
   please_refresh: CAPTCHA を更新してください
   expired: CAPTCHA の有効期限が切れています
 errors:
+  email_code_incorrect: メール認証コードが正しくありません。
+  email_code_expired:
+    title: メール認証コードの有効期限が切れました
+    description: 新しい認証コードをリクエストしてください。
+  email_disabled: メールサービスは現在利用できません。
+  email_send_too_frequently:
+    title: 短時間に複数の送信リクエストがありました
+    description: 少し待ってからもう一度お試しください。
+  captcha_invalid:
+    title: 認証コードが無効です
+    description: もう一度認証してください。
   email_already_exists: このメールアドレスはすでに使用されています。
   email_not_verified: 認証済みのメールアドレスでパスワードを再設定してください。
   username_already_exists: このユーザー名はすでに使用されています。

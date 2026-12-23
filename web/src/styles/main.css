@@ -142,6 +142,11 @@
     text-autospace: normal;
   }
 
+  /* History navigation can replay a previous full-page transition over the card animation. */
+  :root:has([data-playground]) {
+    view-transition-name: none;
+  }
+
   *,
   ::after,
   ::before,

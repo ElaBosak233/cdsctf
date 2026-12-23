@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon, LibraryIcon, TypeIcon } from "lucide-react";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,7 +7,12 @@ import { z } from "zod";
 import { createChallenge } from "@/api/management/challenges";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -41,12 +45,8 @@ function CreateDialog(props: CreateDialogProps) {
 
   const sharedStore = useSharedStore();
 
-  const [loading, setLoading] = useState<boolean>(false);
-
   const formSchema = z.object({
-    title: z.string({
-      message: t("challenge:form.title.message"),
-    }),
+    title: z.string().trim().min(1, t("challenge:form.title.message")),
     category: z.number({
       message: t("challenge:form.category.message"),
     }),
@@ -55,12 +55,12 @@ function CreateDialog(props: CreateDialogProps) {
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      title: "",
       category: 1,
     },
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setLoading(true);
     try {
       const res = await createChallenge({
         ...values,
@@ -72,21 +72,19 @@ function CreateDialog(props: CreateDialogProps) {
       toast.success(
         t("challenge:actions.create.success", { title: res.challenge?.title })
       );
+      sharedStore.setRefresh();
       onClose();
     } catch (error) {
       await notifyApiError(error);
-    } finally {
-      sharedStore.setRefresh();
-      setLoading(false);
     }
   }
 
   return (
     <Card
       className={cn([
+        "min-h-0",
         "w-full",
         "max-w-xl",
-        "min-h-64",
         "rounded-elevated",
         "shadow-lg",
         "overflow-hidden",
@@ -104,92 +102,96 @@ function CreateDialog(props: CreateDialogProps) {
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             autoComplete={"off"}
-            className={cn(["flex", "flex-col", "flex-1", "gap-5"])}
+            className="flex min-h-0 flex-1 flex-col gap-5"
           >
-            <FormField
-              control={form.control}
-              name={"title"}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("challenge:form.title._")}</FormLabel>
-                  <Field size={"sm"}>
-                    <FieldIcon>
-                      <TypeIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <TextField
-                        {...field}
-                        placeholder={t("challenge:form.title.placeholder")}
-                        value={field.value || ""}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                  </Field>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name={"category"}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("challenge:form.category._")}</FormLabel>
-                  <Field size={"sm"}>
-                    <FieldIcon>
-                      <LibraryIcon />
-                    </FieldIcon>
-                    <Select
-                      {...field}
-                      onValueChange={(value) => {
-                        field.onChange(Number(value));
-                      }}
-                      value={String(field.value)}
-                    >
+            <DialogFormFields>
+              <FormField
+                control={form.control}
+                name={"title"}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("challenge:form.title._")}</FormLabel>
+                    <Field size={"sm"}>
+                      <FieldIcon>
+                        <TypeIcon />
+                      </FieldIcon>
                       <FormControl>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
+                        <TextField
+                          {...field}
+                          placeholder={t("challenge:form.title.placeholder")}
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                        />
                       </FormControl>
-                      <SelectContent>
-                        {categories?.map((category) => {
-                          const Icon = category.icon!;
-                          return (
-                            <SelectItem
-                              key={category.id}
-                              value={String(category.id)}
-                            >
-                              <span
-                                className={cn([
-                                  "flex",
-                                  "gap-2",
-                                  "items-center",
-                                ])}
+                    </Field>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name={"category"}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("challenge:form.category._")}</FormLabel>
+                    <Field size={"sm"}>
+                      <FieldIcon>
+                        <LibraryIcon />
+                      </FieldIcon>
+                      <Select
+                        {...field}
+                        onValueChange={(value) => {
+                          field.onChange(Number(value));
+                        }}
+                        value={String(field.value)}
+                      >
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {categories?.map((category) => {
+                            const Icon = category.icon!;
+                            return (
+                              <SelectItem
+                                key={category.id}
+                                value={String(category.id)}
                               >
-                                <Icon />
-                                {category.name?.toUpperCase()}
-                              </span>
-                            </SelectItem>
-                          );
-                        })}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter>
+                                <span
+                                  className={cn([
+                                    "flex",
+                                    "gap-2",
+                                    "items-center",
+                                  ])}
+                                >
+                                  <Icon />
+                                  {category.name?.toUpperCase()}
+                                </span>
+                              </SelectItem>
+                            );
+                          })}
+                        </SelectContent>
+                      </Select>
+                    </Field>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </DialogFormFields>
+            <DialogFormFooter
+              dirty={form.formState.isDirty}
+              pending={form.formState.isSubmitting}
+            >
               <Button
-                variant={"solid"}
+                variant="solid"
                 icon={<CheckIcon />}
-                level={"success"}
-                loading={loading}
-                type={"submit"}
+                loading={form.formState.isSubmitting}
+                type="submit"
               >
-                {t("common:actions.confirm")}
+                {t("challenge:actions.create._")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </form>
         </Form>
       </DialogBody>

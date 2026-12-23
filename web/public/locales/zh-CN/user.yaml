@@ -93,6 +93,12 @@ permissions:
     user:
       _: 用户管理
       description: 管理用户账号和权限。
+    bulletin:
+      _: 公告管理
+      description: 编辑、发布、撤回、置顶和删除全站公告。
+    note:
+      _: 笔记管理
+      description: 查看公开和私密笔记，可将笔记转为私密或删除。
 avatar: 头像
 description: 个人简介
 description_empty: 这个人很懒，什么都没留下。

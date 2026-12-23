@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckIcon, IdCardIcon, TypeIcon } from "lucide-react";
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -8,7 +7,12 @@ import { z } from "zod";
 import { createAdminIdp } from "@/api/management/idps";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -32,7 +36,6 @@ interface CreateDialogProps {
 function CreateDialog(props: CreateDialogProps) {
   const { onCreated } = props;
   const { t } = useTranslation();
-  const [loading, setLoading] = useState(false);
 
   const formSchema = z.object({
     name: z.string().min(1, {
@@ -48,7 +51,6 @@ function CreateDialog(props: CreateDialogProps) {
   });
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    setLoading(true);
     try {
       const res = await createAdminIdp({
         name: values.name,
@@ -62,17 +64,15 @@ function CreateDialog(props: CreateDialogProps) {
       onCreated(res.idp);
     } catch (error) {
       await notifyApiError(error);
-    } finally {
-      setLoading(false);
     }
   }
 
   return (
     <Card
       className={cn([
+        "min-h-0",
         "w-full",
         "max-w-xl",
-        "min-h-48",
         "rounded-elevated",
         "shadow-lg",
         "overflow-hidden",
@@ -90,42 +90,46 @@ function CreateDialog(props: CreateDialogProps) {
           <form
             onSubmit={form.handleSubmit(onSubmit)}
             autoComplete="off"
-            className={cn(["flex", "flex-col", "flex-1", "gap-5"])}
+            className="flex min-h-0 flex-1 flex-col gap-5"
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("admin:idp.form.name._")}</FormLabel>
-                  <Field size="sm">
-                    <FieldIcon>
-                      <TypeIcon />
-                    </FieldIcon>
-                    <FormControl>
-                      <TextField
-                        {...field}
-                        placeholder={t("admin:idp.form.name.placeholder")}
-                        value={field.value || ""}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                  </Field>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <DialogFooter>
+            <DialogFormFields>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("admin:idp.form.name._")}</FormLabel>
+                    <Field size="sm">
+                      <FieldIcon>
+                        <TypeIcon />
+                      </FieldIcon>
+                      <FormControl>
+                        <TextField
+                          {...field}
+                          placeholder={t("admin:idp.form.name.placeholder")}
+                          value={field.value || ""}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                    </Field>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </DialogFormFields>
+            <DialogFormFooter
+              dirty={form.formState.isDirty}
+              pending={form.formState.isSubmitting}
+            >
               <Button
                 variant="solid"
                 icon={<CheckIcon />}
-                level="success"
-                loading={loading}
+                loading={form.formState.isSubmitting}
                 type="submit"
               >
-                {t("common:actions.confirm")}
+                {t("admin:idp.actions.create._")}
               </Button>
-            </DialogFooter>
+            </DialogFormFooter>
           </form>
         </Form>
       </DialogBody>

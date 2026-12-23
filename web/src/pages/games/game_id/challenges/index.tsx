@@ -10,16 +10,17 @@ import {
   FilePenIcon,
   LibraryIcon,
 } from "lucide-react";
-import { useQueryState } from "nuqs";
+import { parseAsBoolean, useQueryState } from "nuqs";
 import {
   type CSSProperties,
   useCallback,
+  useContext,
   useEffect,
   useMemo,
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate } from "react-router";
+import { useNavigate, useParams } from "react-router";
 import { toast } from "sonner";
 import { queryChallengeStatus } from "@/api/challenges";
 import { getGameChallenges } from "@/api/games/game_id/challenges";
@@ -44,7 +45,10 @@ import {
 } from "@/storages/notice";
 import { cn } from "@/utils";
 import { getCategory } from "@/utils/category";
-import { getGamePhase, isGameActive, secondsUntil } from "@/utils/time";
+import { parseRouteNumericId } from "@/utils/query";
+import { getGamePhase, secondsUntil } from "@/utils/time";
+import { WriteupDialog } from "../_blocks/writeup-dialog";
+import { Context } from "../context";
 import { NoticeCard } from "./_blocks/notice-card";
 import { TeamCard } from "./_blocks/team-card";
 
@@ -336,14 +340,26 @@ export default function Index() {
     return "border-success/25 bg-success/10";
   }, [statusKey]);
 
-  const showWriteupAction =
-    Boolean(selfGameTeam) &&
-    currentGame != null &&
-    Boolean(currentGame.writeup_required) &&
-    isGameActive(currentGame);
-  const writeupLabel = selfGameTeam?.has_writeup
-    ? t("team:write_up.actions.submit.done")
-    : t("team:write_up.actions.submit._");
+  const routeGameId = parseRouteNumericId(useParams().game_id);
+  const { gtLoaded } = useContext(Context);
+  const writeupTeam =
+    currentGame?.writeup_required &&
+    !currentGame.paused &&
+    currentGame.id === routeGameId &&
+    selfGameTeam?.game_id === routeGameId &&
+    (statusKey === "ongoing" || statusKey === "frozen")
+      ? selfGameTeam
+      : undefined;
+  const [writeupOpen, setWriteupOpen] = useQueryState(
+    "writeup",
+    parseAsBoolean.withDefault(false)
+  );
+  // Legacy links may open before either the game or the team has loaded.
+  useEffect(() => {
+    if (writeupOpen && gtLoaded && gameId === routeGameId && !writeupTeam) {
+      void setWriteupOpen(false);
+    }
+  }, [writeupOpen, gtLoaded, gameId, routeGameId, writeupTeam, setWriteupOpen]);
 
   const hasActiveFilters = hideSolved || (category && category !== "all");
   const showGroupedSections = !category || category === "all";
@@ -490,20 +506,21 @@ export default function Index() {
               </div>
 
               <div className="flex items-center gap-1.5">
-                {showWriteupAction && (
+                {writeupTeam && (
                   <Button
                     size="sm"
                     variant="tonal"
-                    level={selfGameTeam?.has_writeup ? "success" : "warning"}
+                    level={writeupTeam.has_writeup ? "success" : "warning"}
                     icon={<FilePenIcon />}
                     className="h-9 gap-1.5 px-3 text-xs"
-                    render={
-                      <Link
-                        to={`/games/${selfGameTeam?.game_id}/team/writeup`}
-                      />
-                    }
+                    aria-haspopup="dialog"
+                    onClick={() => void setWriteupOpen(true)}
                   >
-                    {writeupLabel}
+                    {t(
+                      writeupTeam.has_writeup
+                        ? "team:write_up.actions.submit.done"
+                        : "team:write_up.actions.submit._"
+                    )}
                   </Button>
                 )}
                 <NoticeCard
@@ -516,6 +533,13 @@ export default function Index() {
             </div>
           </div>
         </section>
+        {writeupTeam && (
+          <WriteupDialog
+            team={writeupTeam}
+            open={writeupOpen}
+            onOpenChange={setWriteupOpen}
+          />
+        )}
 
         {/* Challenge workspace */}
         <main className="mx-auto flex min-w-0 w-full max-w-[1720px] flex-1 flex-col gap-5 px-4 pt-2 pb-8 sm:px-6 lg:px-8 lg:pt-3 lg:pb-10">

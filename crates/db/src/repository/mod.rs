@@ -4,6 +4,7 @@
 //! `cds_db::user::find_by_id`; new code may also use the explicit
 //! `cds_db::repository::user` path.
 
+pub mod bulletin;
 pub mod challenge;
 pub mod config;
 pub mod email;

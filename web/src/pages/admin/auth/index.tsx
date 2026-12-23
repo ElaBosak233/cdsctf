@@ -1,52 +1,56 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { RefreshCwIcon } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOutlet, useSearchParams } from "react-router";
-import { toast } from "sonner";
-import { getConfigs, updateConfig } from "@/api/management/configs";
-import { getAdminIdps, updateAdminIdp } from "@/api/management/idps";
+import { getConfigs } from "@/api/management/configs";
+import { getAdminIdps } from "@/api/management/idps";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
 import type { IdpView } from "@/models/idp";
 import { useConfigStore } from "@/storages/config";
-import { notifyApiError } from "@/utils/query";
 import { BasicGrantSettings } from "./_blocks/basic-grant-settings";
 import { CreateDialog } from "./_blocks/create-dialog";
 import { MethodSelector } from "./_blocks/login-methods";
 import {
   type LoginMethod,
-  type RegistrationDraft,
+  type MethodStatus,
   RegistrationRule,
 } from "./_blocks/registration-rule";
 
 export default function Index() {
+  return useOutlet() ?? <LoginMethods />;
+}
+
+function LoginMethods() {
   const { t } = useTranslation();
   const title = useConfigStore((state) => state.config?.meta?.title);
-  const outlet = useOutlet();
   const [params, setParams] = useSearchParams();
   const [creating, setCreating] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [drafts, setDrafts] = useState<
-    Record<string, RegistrationDraft | undefined>
-  >({});
+  const [status, setStatus] = useState<Record<string, MethodStatus>>({});
+  const reportStatus = useCallback((key: string, next: MethodStatus) => {
+    setStatus((previous) => {
+      if (!previous[key] && !next.dirty && !next.saving) return previous;
+      return { ...previous, [key]: next };
+    });
+  }, []);
   const client = useQueryClient();
   const configQuery = useQuery({
     queryKey: ["admin", "config"],
     queryFn: getConfigs,
     select: (response) => response.config,
-    enabled: !outlet,
   });
   const idpsQuery = useQuery({
     queryKey: ["admin", "idps"],
     queryFn: getAdminIdps,
     select: (response) => response.idps,
-    enabled: !outlet,
   });
 
-  if (outlet) return outlet;
-  if (configQuery.isError || idpsQuery.isError) {
+  if (
+    (configQuery.isError && !configQuery.data) ||
+    (idpsQuery.isError && !idpsQuery.data)
+  ) {
     return (
       <div className="m-auto space-y-4 text-center">
         <p>{t("common:errors.default.title")}</p>
@@ -75,16 +79,12 @@ export default function Index() {
   const { local_registration_enabled, basic_grant_policy } = config.auth;
   function method(idp?: IdpView): LoginMethod {
     const key = idp ? String(idp.id) : "local";
-    const enabled = idp?.enabled ?? true;
-    const allow = idp?.registration_enabled ?? local_registration_enabled;
-    const draft = drafts[key] ?? { enabled, allow };
     return {
       key,
       idp,
       name: idp?.name ?? t("admin:auth.local"),
-      draft,
-      dirty:
-        draft.enabled !== enabled || (draft.enabled && draft.allow !== allow),
+      allow: idp?.registration_enabled ?? local_registration_enabled,
+      dirty: status[key]?.dirty ?? false,
     };
   }
   const local = method();
@@ -92,12 +92,11 @@ export default function Index() {
   const selected =
     methods.find((item) => item.key === params.get("idp")) ?? local;
 
+  const hasDrafts = methods.some((method) => method.dirty);
+  const saving = methods.some((method) => status[method.key]?.saving);
+
   function select(key: string) {
     setParams(key === "local" ? {} : { idp: key }, { replace: true });
-  }
-
-  function edit(draft?: RegistrationDraft) {
-    setDrafts((current) => ({ ...current, [selected.key]: draft }));
   }
 
   function cacheIdp(idp: IdpView) {
@@ -109,40 +108,6 @@ export default function Index() {
           : [...list, idp],
       };
     });
-  }
-
-  async function save() {
-    if (!selected.dirty) return;
-    setSaving(true);
-    try {
-      if (selected.idp) {
-        const { draft, idp: current } = selected;
-        const { idp } = await updateAdminIdp(current.id, {
-          enabled:
-            draft.enabled !== current.enabled ? draft.enabled : undefined,
-          registration_enabled:
-            draft.enabled && draft.allow !== current.registration_enabled
-              ? draft.allow
-              : undefined,
-        });
-        cacheIdp(idp);
-        client.setQueryData(["admin", "idp", idp.id], idp);
-        void client.invalidateQueries({ queryKey: ["idps"] });
-        void client.invalidateQueries({ queryKey: ["idp", idp.id] });
-      } else {
-        const response = await updateConfig({
-          auth: { local_registration_enabled: selected.draft.allow },
-        });
-        client.setQueryData(["admin", "config"], response);
-        void client.invalidateQueries({ queryKey: ["configs"] });
-      }
-      edit();
-      toast.success(t("admin:auth.saved", { name: selected.name }));
-    } catch (error) {
-      await notifyApiError(error);
-    } finally {
-      setSaving(false);
-    }
   }
 
   return (
@@ -163,15 +128,20 @@ export default function Index() {
         <MethodSelector
           methods={methods}
           selected={selected.key}
+          disabled={saving}
           onSelect={select}
           onAdd={() => setCreating(true)}
         />
-        <RegistrationRule
-          method={selected}
-          saving={saving}
-          onChange={edit}
-          onSave={save}
-        />
+        {methods.map((method) => (
+          <RegistrationRule
+            key={method.key}
+            method={method}
+            active={selected.key === method.key}
+            hasDrafts={hasDrafts}
+            onStatusChange={reportStatus}
+            onUpdated={cacheIdp}
+          />
+        ))}
         <BasicGrantSettings
           policy={basic_grant_policy}
           emailEnabled={config.email?.enabled === true}

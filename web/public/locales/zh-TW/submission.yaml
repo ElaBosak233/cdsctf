@@ -15,6 +15,7 @@ empty: 尚無送出紀錄。
 cheated: 此題目已有作弊紀錄，無法再送出答案。
 actions:
   _: 操作
+  debug_submit: 偵錯提交
   submit: 送出
   mark_cheat: 標記為作弊
   mark_incorrect: 標記為不正確

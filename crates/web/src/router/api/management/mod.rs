@@ -1,6 +1,8 @@
 //! HTTP routing for `management` — Axum router wiring and OpenAPI route
 //! registration.
 
+mod bulletin;
+
 /// Defines the `challenge` submodule (see sibling `*.rs` files).
 mod challenge;
 
@@ -18,6 +20,8 @@ mod instance;
 /// Defines the `idp` submodule (see sibling `*.rs` files).
 mod idp;
 
+mod note;
+
 /// Defines the `submission` submodule (see sibling `*.rs` files).
 mod submission;
 
@@ -31,8 +35,8 @@ use utoipa_axum::router::OpenApiRouter;
 
 use crate::{
     middleware::auth::{
-        require_management_challenge, require_management_cluster, require_management_config,
-        require_management_game, require_management_user,
+        require_management_bulletin, require_management_challenge, require_management_cluster,
+        require_management_config, require_management_game, require_management_user,
     },
     traits::AppState,
 };
@@ -41,6 +45,10 @@ use crate::{
 
 pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
+        .nest(
+            "/bulletins",
+            bulletin::router().route_layer(from_fn(require_management_bulletin)),
+        )
         .nest("/instances", instance::router(state.clone()))
         .nest(
             "/submissions",
@@ -50,6 +58,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
             "/users",
             user::router(state.clone()).route_layer(from_fn(require_management_user)),
         )
+        .nest("/notes", note::router().with_state(state.db.conn.clone()))
         .nest(
             "/challenges",
             challenge::router(state.clone()).route_layer(from_fn(require_management_challenge)),

@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   LibraryIcon,
   ListOrderedIcon,
@@ -7,10 +8,9 @@ import {
   TagIcon,
   TypeIcon,
 } from "lucide-react";
-import { parseAsInteger, useQueryState } from "nuqs";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
+import { Link, useLocation, useNavigationType } from "react-router";
 import {
   type ListChallengesRequest,
   listChallenges,
@@ -34,25 +34,16 @@ import { useAuthStore } from "@/storages/auth";
 import { useConfigStore } from "@/storages/config";
 import { cn } from "@/utils";
 import { categories } from "@/utils/category";
+import { usePlaygroundFilters } from "./params";
 
-function usePlaygroundChallengeQuery(
-  params: ListChallengesRequest,
-  trigger: number = 0
-) {
+function usePlaygroundChallengeQuery(params: ListChallengesRequest) {
   return useQuery({
-    queryKey: [
-      "playground",
-      trigger,
-      params.size,
-      params.page,
-      params.category,
-    ],
+    queryKey: ["playground", params],
     queryFn: () => listChallenges(params),
     select: (response) => ({
       challenges: response.challenges || [],
       total: response.total || 0,
     }),
-    enabled: !!params,
     placeholderData: keepPreviousData,
   });
 }
@@ -77,41 +68,66 @@ export default function Index() {
   const user = useAuthStore((state) => state.user);
   const { config } = useConfigStore();
   const { t } = useTranslation();
-  const navigate = useNavigate();
-
-  const [doSearch, setDoSearch] = useState<number>(0);
-  const [title, setTitle] = useQueryState("title");
-  const [tag, setTag] = useQueryState("tag");
-  const [category, setCategory] = useQueryState("category", {
-    defaultValue: "all",
-  });
-  const [page, setPage] = useQueryState("page", parseAsInteger.withDefault(1));
-  const [size, setSize] = useQueryState("size", parseAsInteger.withDefault(20));
+  const reducedMotion = useReducedMotion();
+  const { key } = useLocation();
+  const navigation = useNavigationType();
+  const [applied, setFilters] = usePlaygroundFilters();
+  const { category, page, size } = applied;
+  const [title, setTitle] = useState(applied.title);
+  const [tag, setTag] = useState(applied.tag);
+  const setCategory = (category: string | null) =>
+    setFilters({ category, title, tag, page: 1 });
+  const setSize = (size: number) => setFilters({ size, title, tag, page: 1 });
 
   const {
     data: { challenges, total } = { challenges: [], total: 0 },
     isLoading: isChallengeFetching,
-  } = usePlaygroundChallengeQuery(
-    {
-      page,
-      size,
-      category: category !== "all" ? Number(category) : undefined,
-      title: title || undefined,
-      tag: tag || undefined,
-      sorts: "-created_at",
-    },
-    doSearch
-  );
+    isPlaceholderData,
+    refetch,
+  } = usePlaygroundChallengeQuery({
+    page,
+    size,
+    category: category !== "all" ? Number(category) : undefined,
+    title: applied.title || undefined,
+    tag: applied.tag || undefined,
+    sorts: "-created_at",
+  });
 
   const { data: challengeStatus, isLoading: isChallengeStatusFetching } =
     useChallengeStatusQuery(challenges, user?.id);
 
-  const loading = isChallengeFetching || isChallengeStatusFetching;
+  const loading =
+    isChallengeFetching || isChallengeStatusFetching || isPlaceholderData;
+  const grid = useRef<HTMLDivElement>(null);
+  const positionKey = `playground:scroll:${key}`;
+  const restored = useRef(false);
+
+  // The app scrolls inside a ScrollArea. Restore only after the cards exist.
+  useLayoutEffect(() => {
+    if (
+      navigation !== "POP" ||
+      restored.current ||
+      isChallengeFetching ||
+      isPlaceholderData
+    )
+      return;
+    restored.current = true;
+    const viewport = grid.current?.closest("[data-slot=scroll-area-viewport]");
+    const top = sessionStorage.getItem(positionKey);
+    if (viewport && top !== null) viewport.scrollTop = Number(top);
+  }, [navigation, positionKey, isChallengeFetching, isPlaceholderData]);
+
+  function rememberPosition() {
+    const viewport = grid.current?.closest("[data-slot=scroll-area-viewport]");
+    if (viewport)
+      sessionStorage.setItem(positionKey, String(viewport.scrollTop));
+  }
 
   return (
     <>
       <title>{`${t("challenge:playground")} - ${config?.meta?.title}`}</title>
       <div
+        data-playground=""
         className={cn([
           "flex-1",
           "p-4",
@@ -132,7 +148,7 @@ export default function Index() {
             </FieldIcon>
             <TextField
               placeholder={t("challenge:search.title")}
-              value={title ?? ""}
+              value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
           </Field>
@@ -141,7 +157,11 @@ export default function Index() {
             className={cn(["h-12"])}
             icon={<SearchIcon />}
             variant={"solid"}
-            onClick={() => setDoSearch((prev) => prev + 1)}
+            onClick={() => {
+              if (applied.title === title && applied.tag === tag)
+                void refetch();
+              else void setFilters({ title, tag, page: 1 });
+            }}
           >
             {t("common:search")}
           </Button>
@@ -159,7 +179,7 @@ export default function Index() {
             size={"sm"}
             total={Math.ceil(total / size)}
             value={page}
-            onChange={setPage}
+            onChange={(page) => void setFilters({ page, title, tag })}
           />
           <div
             className={cn([
@@ -176,7 +196,7 @@ export default function Index() {
               </FieldIcon>
               <TextField
                 placeholder={t("challenge:search.tag")}
-                value={tag ?? ""}
+                value={tag}
                 onChange={(e) => setTag(e.target.value)}
               />
             </Field>
@@ -261,7 +281,7 @@ export default function Index() {
               </FieldIcon>
               <TextField
                 placeholder={t("challenge:search.tag")}
-                value={tag ?? ""}
+                value={tag}
                 onChange={(e) => setTag(e.target.value)}
               />
             </Field>
@@ -333,7 +353,11 @@ export default function Index() {
         </div>
         <div className={cn(["flex-1", "relative"])}>
           <LoadingOverlay loading={loading} />
-          <div
+          <motion.div
+            ref={grid}
+            initial={reducedMotion ? false : { y: -8 }}
+            animate={{ y: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
             className={cn([
               "grid",
               "w-full",
@@ -349,16 +373,16 @@ export default function Index() {
                 key={challenge.id}
                 digest={challenge}
                 status={challengeStatus?.[challenge.id!]}
-                onClick={() =>
-                  navigate(`/playground/${challenge.id}`, {
-                    state: {
-                      from: `${window.location.pathname}${window.location.search}${window.location.hash}`,
-                    },
-                  })
+                render={
+                  <Link
+                    to={`/playground/${challenge.id}`}
+                    state={{ fromPlayground: true }}
+                    onClick={rememberPosition}
+                  />
                 }
               />
             ))}
-          </div>
+          </motion.div>
           {!challenges?.length && !loading && (
             <div
               className={cn([

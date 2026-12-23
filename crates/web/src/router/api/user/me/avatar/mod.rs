@@ -7,10 +7,6 @@ use axum::{
     Json, Router,
     extract::{DefaultBodyLimit, Multipart, State},
 };
-use cds_db::{
-    UserAccountView,
-    sea_orm::{Set, Unchanged},
-};
 use serde_json::json;
 use utoipa_axum::{
     router::{OpenApiRouter, UtoipaMethodRouterExt},
@@ -21,7 +17,7 @@ use crate::{
     extract::Extension,
     router::api::user::UserResponse,
     traits::{AppState, AuthPrincipal, EmptyJson, WebError},
-    util::media::handle_multipart,
+    util::media,
 };
 
 /// Builds the Axum router fragment for this module.
@@ -31,7 +27,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
         .routes(
             routes!(save_user_avatar)
                 .with_state(state.clone())
-                .layer(DefaultBodyLimit::max(5 * 1024 * 1024 /* MB */)),
+                .layer(DefaultBodyLimit::max(media::AVATAR_BODY_LIMIT)),
         )
         .routes(routes!(delete_user_avatar).with_state(state.clone()))
 }
@@ -55,22 +51,7 @@ pub async fn save_user_avatar(
 ) -> Result<Json<UserResponse>, WebError> {
     let operator = ext.operator.ok_or(WebError::Unauthorized("".into()))?;
 
-    let data = handle_multipart(multipart, mime::IMAGE).await?;
-    let data = cds_media::util::img_convert_to_webp(data).await?;
-
-    let hash = cds_media::util::hash(data.clone());
-
-    s.media.save("media".to_owned(), hash.clone(), data).await?;
-
-    let user = cds_db::user::update::<UserAccountView>(
-        &s.db.conn,
-        cds_db::user::ActiveModel {
-            id: Unchanged(operator.id),
-            avatar_hash: Set(Some(hash)),
-            ..Default::default()
-        },
-    )
-    .await?;
+    let user = media::save_user_avatar(&s, operator.id, multipart).await?;
 
     Ok(Json(UserResponse { user }))
 }
@@ -101,15 +82,7 @@ pub async fn delete_user_avatar(
         s.media.delete("media".to_owned(), hash).await?;
     }
 
-    let _ = cds_db::user::update::<UserAccountView>(
-        &s.db.conn,
-        cds_db::user::ActiveModel {
-            id: Unchanged(operator.id),
-            avatar_hash: Set(None),
-            ..Default::default()
-        },
-    )
-    .await?;
+    media::set_user_avatar_hash(&s, operator.id, None).await?;
 
     Ok(Json(EmptyJson::default()))
 }

@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { generateCaptcha } from "@/api/configs/captcha";
 import { Field, FieldButton, FieldIcon } from "@/components/ui/field";
+import { FormControl } from "@/components/ui/form";
 import { TextField } from "@/components/ui/text-field";
 import { useRefresh } from "@/hooks/use-refresh";
 import { useApperanceStore } from "@/storages/appearance";
@@ -84,6 +85,7 @@ export function Captcha(props: CaptchaProps) {
 }
 
 function PowCaptcha(props: CaptchaProps) {
+  const { t } = useTranslation();
   const { onChange, size } = props;
 
   const { refresh, setRefresh } = useContext(Context);
@@ -137,8 +139,16 @@ function PowCaptcha(props: CaptchaProps) {
       <FieldIcon>
         <BotIcon />
       </FieldIcon>
-      <TextField readOnly disabled value={result} onChange={() => {}} />
+      <FormControl>
+        <TextField
+          readOnly
+          disabled
+          value={result}
+          aria-label={t("account:captcha._")}
+        />
+      </FormControl>
       <FieldButton
+        aria-label={t("common:actions.refresh")}
         disabled={loading}
         onClick={() => setRefresh?.()}
         loading={loading}
@@ -186,14 +196,17 @@ function ImageCaptcha(props: CaptchaProps) {
       <FieldIcon>
         <ImageIcon />
       </FieldIcon>
-      <TextField
-        value={result}
-        onChange={(e) => setResult(e.target.value)}
-        placeholder={t("common:captcha.placeholder")}
-      />
+      <FormControl>
+        <TextField
+          value={result}
+          onChange={(e) => setResult(e.target.value)}
+          aria-label={t("account:captcha._")}
+          placeholder={t("common:captcha.placeholder")}
+        />
+      </FormControl>
       <FieldButton
         className={cn(["!aspect-auto", "w-20", "px-1"])}
-        aria-label={t("common:refresh")}
+        aria-label={t("common:actions.refresh")}
         onClick={() => setRefresh?.()}
       >
         <img

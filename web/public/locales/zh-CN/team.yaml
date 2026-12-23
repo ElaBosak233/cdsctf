@@ -3,22 +3,25 @@ id: ID
 info: 基本信息
 members: 团队成员
 write_up:
-  _: Write-up
   submission:
     submitted_at: 提交时间
     submitted_at_empty: 暂无提交时间
   actions:
     submit:
-      _: 请提交 Write-up
-      done: 你已提交 Write-up
+      _: 请提交解题思路
+      done: 你已提交解题思路
     upload:
-      _: 上传 Write-up
+      _: 上传解题思路
       progress: "上传进度 {{percent}}%"
-      success: 题解上传成功。
-      error: 题解上传失败。
-      hint: 请将 Write-up 导出为 PDF 格式后上传，文件大小不超过 50 MB。
+      success: 解题思路上传成功。
+      error: 解题思路上传失败。
+      choose: 选择或拖入 PDF 文件
+      hint: "仅限一个 PDF 文件，大小不超过 {{sizeLimit}}。"
+      invalid: "请选择一个有效的 PDF 文件，大小不超过 {{sizeLimit}}。"
+      remove: 移除所选文件
+      replace: 替换已提交的解题思路
     download:
-      _: 下载 Write-up
+      _: 下载解题思路
 invite_code:
   _: 邀请码
   empty: 暂无邀请码
@@ -39,7 +42,6 @@ state:
   passed: 正常参赛
   state_wrapper: "（{{state}}）"
 has_writeup:
-  _: Write-up
   "true": 已提交
   "false": 未提交
 search:
@@ -71,8 +73,8 @@ actions:
     success: 准备成功。
     description: "{{name}} 即将登场！"
     title: 最终确认
-    message: 你接下来的操作会将团队状态设置为待审核，届时将不能进行包括成员新增、成员退出、团队退赛等任何影响团队状态的操作。
-    of_course: 真的准备好了！
+    message: 确认参赛后，团队成员将锁定，无法再增减成员或退出比赛。
+    of_course: 确认参赛
   create:
     success: "团队 {{name}} 创建成功。"
   join:

@@ -68,3 +68,7 @@ pub mod m20261125_000003_challenge_authors;
 pub mod m20261215_000001_registration_policy;
 
 pub mod m20261218_000001_cluster_permission;
+
+pub mod m20261220_000001_create_bulletin;
+
+pub mod m20261220_000002_bulletin_note_permissions;

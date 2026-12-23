@@ -206,6 +206,10 @@ function Editor(props: EditorProps) {
     tabSize = 2,
     showLineNumbers = false,
     diagnostics = [],
+    "aria-labelledby": labelledBy,
+    "aria-label": label,
+    "aria-describedby": describedBy,
+    "aria-invalid": invalid,
     className,
     ...rest
   } = props;
@@ -310,6 +314,12 @@ function Editor(props: EditorProps) {
         theme={[themeOverwrite, theme]}
         placeholder={placeholder}
         extensions={[
+          EditorView.contentAttributes.of({
+            ...(label && { "aria-label": label }),
+            ...(labelledBy && { "aria-labelledby": labelledBy }),
+            ...(describedBy && { "aria-describedby": describedBy }),
+            ...(invalid !== undefined && { "aria-invalid": String(invalid) }),
+          }),
           getLanguage(),
           getDiagnosticsExtension(),
           ...(lang === "lua"

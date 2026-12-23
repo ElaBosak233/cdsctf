@@ -1,5 +1,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import { KeyIcon, LogInIcon, TypeIcon, UserPlusIcon } from "lucide-react";
+import {
+  KeyIcon,
+  LogInIcon,
+  TypeIcon,
+  UserPlusIcon,
+  UsersIcon,
+} from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
@@ -9,7 +15,12 @@ import { createTeam } from "@/api/games/game_id/teams";
 import { joinTeam } from "@/api/games/game_id/teams/team_id";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -39,7 +50,6 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
 
   const sharedStore = useSharedStore();
   const { currentGame } = useGameStore();
-  const [loading, setLoading] = useState<boolean>(false);
   const [tab, setTab] = useState<Tab>("create");
 
   const createFormSchema = z.object({
@@ -55,12 +65,12 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
 
   const createForm = useForm<z.infer<typeof createFormSchema>>({
     resolver: zodResolver(createFormSchema),
+    defaultValues: { name: "" },
   });
 
   async function onCreateFormSubmit(values: z.infer<typeof createFormSchema>) {
     if (!currentGame) return;
 
-    setLoading(true);
     try {
       const res = await createTeam({
         game_id: currentGame.id!,
@@ -69,12 +79,10 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
       toast.success(
         t("team:actions.create.success", { name: res?.team?.name })
       );
+      sharedStore.setRefresh();
       onClose();
     } catch (error) {
       await notifyApiError(error);
-    } finally {
-      sharedStore.setRefresh();
-      setLoading(false);
     }
   }
 
@@ -90,6 +98,7 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
 
   const joinForm = useForm<z.infer<typeof joinFormSchema>>({
     resolver: zodResolver(joinFormSchema),
+    defaultValues: { token: "" },
   });
 
   async function onJoinFormSubmit(values: z.infer<typeof joinFormSchema>) {
@@ -99,7 +108,6 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
 
     if (!currentGame) return;
 
-    setLoading(true);
     try {
       await joinTeam({
         game_id: currentGame.id!,
@@ -107,18 +115,21 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
         token,
       });
       toast.success(t("team:actions.join.success"));
+      sharedStore.setRefresh();
       onClose();
     } catch (error) {
       await notifyApiError(error, { title: t("team:actions.join.error") });
-    } finally {
-      sharedStore.setRefresh();
-      setLoading(false);
     }
   }
+
+  const { isDirty: createDirty, isSubmitting: creating } = createForm.formState;
+  const { isDirty: joinDirty, isSubmitting: joining } = joinForm.formState;
+  const loading = creating || joining;
 
   return (
     <Card
       className={cn([
+        "min-h-0",
         "w-full",
         "max-w-xl",
         "rounded-elevated",
@@ -128,67 +139,52 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
         "flex-col",
       ])}
     >
-      {/* Tab bar */}
-      <div
-        className={cn([
-          "flex",
-          "p-2.5",
-          "gap-2",
-          "bg-muted/15",
-          "border-b",
-          "border-border",
-        ])}
-      >
-        <Button
-          variant={tab === "create" ? "tonal" : "ghost"}
-          level="info"
-          size="sm"
-          className={cn(["flex-1"])}
-          onClick={() => {
-            setTab("create");
-            createForm.clearErrors();
-          }}
-        >
-          <UserPlusIcon className={cn(["size-4"])} />
-          {t("team:actions.gather.create.title")}
-        </Button>
-        <Separator orientation="vertical" />
-        <Button
-          variant={tab === "join" ? "tonal" : "ghost"}
-          level="primary"
-          size="sm"
-          className={cn(["flex-1"])}
-          onClick={() => {
-            setTab("join");
-            joinForm.clearErrors();
-          }}
-        >
-          <LogInIcon className={cn(["size-4"])} />
-          {t("team:actions.gather.join.title")}
-        </Button>
-      </div>
-
       <DialogHeader
-        className="px-6 pt-6 pb-0"
-        icon={tab === "create" ? <UserPlusIcon /> : <LogInIcon />}
-        title={t(
-          tab === "create"
-            ? "team:actions.gather.create.title"
-            : "team:actions.gather.join.title"
-        )}
+        className="p-5 pb-0"
+        icon={<UsersIcon />}
+        title={t("team:actions.gather._")}
       />
+      <DialogBody className="p-5 pt-4">
+        <div className="flex gap-2">
+          <Button
+            variant={tab === "create" ? "tonal" : "ghost"}
+            aria-pressed={tab === "create"}
+            disabled={loading}
+            size="sm"
+            className="flex-1"
+            onClick={() => {
+              setTab("create");
+              createForm.clearErrors();
+            }}
+          >
+            <UserPlusIcon className={cn(["size-4"])} />
+            {t("team:actions.gather.create.title")}
+          </Button>
+          <Separator orientation="vertical" />
+          <Button
+            variant={tab === "join" ? "tonal" : "ghost"}
+            aria-pressed={tab === "join"}
+            disabled={loading}
+            size="sm"
+            className="flex-1"
+            onClick={() => {
+              setTab("join");
+              joinForm.clearErrors();
+            }}
+          >
+            <LogInIcon className={cn(["size-4"])} />
+            {t("team:actions.gather.join.title")}
+          </Button>
+        </div>
 
-      {/* Content area */}
-      <DialogBody className="p-6 gap-6">
         {tab === "create" ? (
-          <>
-            {/* Form */}
-            <Form key="create" {...createForm}>
-              <form
-                onSubmit={createForm.handleSubmit(onCreateFormSubmit)}
-                autoComplete="off"
-                className={cn(["flex", "flex-col", "gap-3"])}
-              >
+          <Form key="create" {...createForm}>
+            <form
+              onSubmit={createForm.handleSubmit(onCreateFormSubmit)}
+              autoComplete="off"
+              className="flex min-h-0 flex-1 flex-col gap-5"
+            >
+              <DialogFormFields>
                 <FormField
                   control={createForm.control}
                   name="name"
@@ -204,8 +200,6 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
                         <FormControl>
                           <TextField
                             {...field}
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
                             placeholder={t("team:form.name._")}
                           />
                         </FormControl>
@@ -214,29 +208,22 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
                     </FormItem>
                   )}
                 />
-                <DialogFooter>
-                  <Button
-                    variant="solid"
-                    level="info"
-                    type="submit"
-                    loading={loading}
-                    className={cn(["shrink-0"])}
-                  >
-                    {t("team:actions.gather.create._")}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </>
+              </DialogFormFields>
+              <DialogFormFooter dirty={createDirty} pending={loading}>
+                <Button variant="solid" type="submit" loading={loading}>
+                  {t("team:actions.gather.create._")}
+                </Button>
+              </DialogFormFooter>
+            </form>
+          </Form>
         ) : (
-          <>
-            {/* Form */}
-            <Form key="join" {...joinForm}>
-              <form
-                onSubmit={joinForm.handleSubmit(onJoinFormSubmit)}
-                autoComplete="off"
-                className={cn(["flex", "flex-col", "gap-3"])}
-              >
+          <Form key="join" {...joinForm}>
+            <form
+              onSubmit={joinForm.handleSubmit(onJoinFormSubmit)}
+              autoComplete="off"
+              className="flex min-h-0 flex-1 flex-col gap-5"
+            >
+              <DialogFormFields>
                 <FormField
                   control={joinForm.control}
                   name="token"
@@ -252,8 +239,6 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
                         <FormControl>
                           <TextField
                             {...field}
-                            value={field.value ?? ""}
-                            onChange={field.onChange}
                             placeholder={t("team:form.invite_code._")}
                           />
                         </FormControl>
@@ -262,19 +247,18 @@ function TeamGatheringDialog(props: TeamGatheringDialogProps) {
                     </FormItem>
                   )}
                 />
-                <DialogFooter>
-                  <Button
-                    variant="solid"
-                    type="submit"
-                    loading={loading}
-                    className={cn(["shrink-0"])}
-                  >
-                    {t("team:actions.gather.join._")}
-                  </Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </>
+              </DialogFormFields>
+              <DialogFormFooter
+                confirmDiscard
+                dirty={joinDirty}
+                pending={loading}
+              >
+                <Button variant="solid" type="submit" loading={loading}>
+                  {t("team:actions.gather.join._")}
+                </Button>
+              </DialogFormFooter>
+            </form>
+          </Form>
         )}
       </DialogBody>
     </Card>

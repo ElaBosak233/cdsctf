@@ -7,6 +7,7 @@ import { getManagementGameNotices } from "@/api/management/games/game_id/notices
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Table,
@@ -86,27 +87,8 @@ export default function Index() {
         "xl:h-(--app-content-height)",
       ])}
     >
-      <div
-        className={cn([
-          "flex",
-          "justify-between",
-          "items-center",
-          "shrink-0",
-          "gap-6",
-        ])}
-      >
-        <h1
-          className={cn([
-            "text-2xl",
-            "font-bold",
-            "flex",
-            "gap-2",
-            "items-center",
-          ])}
-        >
-          <MessageCircleIcon />
-          {t("game:notice._")}
-        </h1>
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 sm:gap-5">
+        <PageTitle icon={<MessageCircleIcon />}>{t("game:notice._")}</PageTitle>
         <div
           className={cn([
             "flex",

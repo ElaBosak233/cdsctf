@@ -1,317 +1,143 @@
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   InfoIcon,
   ListEndIcon,
   MegaphoneIcon,
-  SaveIcon,
   TagsIcon,
   TextIcon,
   TypeIcon,
-  UndoIcon,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { z } from "zod";
-import { getConfigs, updateConfig } from "@/api/management/configs";
 import { deleteLogo } from "@/api/management/configs/logo";
-import { Button } from "@/components/ui/button";
-import {
-  DropZoneArea,
-  Dropzone,
-  DropzoneTrigger,
-  useDropzone,
-} from "@/components/ui/dropzone";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
-  Form,
   FormControl,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Image } from "@/components/ui/image";
-import { Label } from "@/components/ui/label";
-import { LoadingOverlay } from "@/components/ui/loading-overlay";
-import { Separator } from "@/components/ui/separator";
 import { TagsField } from "@/components/ui/tags-field";
 import { TextField } from "@/components/ui/text-field";
-import { useRefresh } from "@/hooks/use-refresh";
+import { AvatarField } from "@/components/widgets/avatar-field";
+import type { AdminConfig } from "@/models/config";
 import { useConfigStore } from "@/storages/config";
 import { cn } from "@/utils";
 import { uploadFile } from "@/utils/file";
 import { notifyApiError } from "@/utils/query";
+import { ConfigForm } from "../_blocks/config-form";
+
+function platformFormValues(meta?: AdminConfig["meta"]) {
+  return {
+    title: meta?.title ?? "",
+    description: meta?.description ?? "",
+    keywords: meta?.keywords ?? [],
+    highlight_banner: meta?.highlight_banner ?? "",
+    footer: meta?.footer ?? "",
+    keywordInput: "",
+  };
+}
 
 export default function Index() {
   const { t } = useTranslation();
-  const queryClient = useQueryClient();
 
-  const configStore = useConfigStore();
-  const { bump, tick } = useRefresh();
-  const { data: config } = useQuery({
-    queryKey: ["admin", "config"],
-    queryFn: getConfigs,
-    select: (response) => response.config,
+  const client = useQueryClient();
+  const logoHash = useConfigStore((state) => state.config?.logo_hash);
+  const [logoPending, setLogoPending] = useState(false);
+  const form = useForm({
+    defaultValues: platformFormValues(),
   });
+  const keywordInput = form.watch("keywordInput");
 
-  const formSchema = z.object({
-    meta: z
-      .object({
-        title: z.string().optional(),
-        description: z.string().optional(),
-        keywords: z.array(z.string()).optional(),
-        highlight_banner: z.string().optional(),
-        footer: z.string().optional(),
-      })
-      .optional(),
-  });
+  function refreshLogo() {
+    return Promise.all([
+      client.invalidateQueries({ queryKey: ["configs"] }),
+      client.invalidateQueries({ queryKey: ["admin", "config"] }),
+    ]);
+  }
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
-    defaultValues: config,
-  });
-
-  useEffect(() => {
-    form.reset(config, {
-      keepDefaultValues: false,
-    });
-  }, [config, form]);
-
-  async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!config) return;
+  async function handleLogoUpload(file: File) {
+    if (logoPending) return;
+    if (file.size > 3 * 1024 * 1024) {
+      toast.error(t("admin:platform.logo_upload.size_error"));
+      return;
+    }
+    setLogoPending(true);
+    const id = "logo-upload";
+    const progress = (percent: number) =>
+      toast.loading(
+        t("admin:platform.logo_upload.progress", {
+          percent: percent.toFixed(0),
+        }),
+        { id }
+      );
+    progress(0);
     try {
-      const response = await updateConfig({ meta: values.meta });
-      queryClient.setQueryData(["admin", "config"], response);
-      void queryClient.invalidateQueries({ queryKey: ["configs"] });
-      toast.success(t("admin:platform.actions.update.success"));
+      await uploadFile("/api/management/configs/logo", [file], ({ percent }) =>
+        progress(percent)
+      );
+      toast.success(t("admin:platform.logo_upload.success"), { id });
+      await refreshLogo();
     } catch (error) {
-      await notifyApiError(error);
+      await notifyApiError(error, {
+        id,
+        title: t("admin:platform.logo_upload.error"),
+      });
+    } finally {
+      setLogoPending(false);
     }
   }
 
-  const iconDropzone = useDropzone({
-    onDropFile: async (file) => {
-      toast.loading(
-        t("admin:platform.logo_upload.progress", {
-          percent: "0",
-        }),
-        {
-          id: "logo-upload",
-        }
-      );
-      try {
-        await uploadFile(
-          "/api/management/configs/logo",
-          [file],
-          ({ percent }) => {
-            toast.loading(
-              t("admin:platform.logo_upload.progress", {
-                percent: percent.toFixed(0),
-              }),
-              {
-                id: "logo-upload",
-              }
-            );
-          }
-        );
-        toast.success(t("admin:platform.logo_upload.success"), {
-          id: "logo-upload",
-        });
-      } catch (error) {
-        await notifyApiError(error, {
-          id: "logo-upload",
-          title: t("admin:platform.logo_upload.error"),
-        });
-      } finally {
-        bump();
-      }
-
-      return {
-        status: "success",
-        result: "",
-      };
-    },
-    validation: {
-      accept: {
-        "image/*": [".png", ".jpg", ".jpeg", ".webp"],
-      },
-      maxSize: 3 * 1024 * 1024,
-      maxFiles: 1,
-    },
-  });
-
   async function handleLogoDelete() {
-    await deleteLogo();
-    toast.success(t("admin:platform.logo_reset.success"));
-    bump();
+    if (logoPending || !logoHash) return;
+    setLogoPending(true);
+    try {
+      await deleteLogo();
+      toast.success(t("admin:platform.logo_reset.success"));
+      await refreshLogo();
+    } finally {
+      setLogoPending(false);
+    }
   }
 
   return (
-    <>
-      <title>{`${t("admin:platform._")} - ${configStore.config?.meta?.title}`}</title>
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          autoComplete={"off"}
-          className={cn([
-            "flex",
-            "flex-col",
-            "gap-3",
-            "p-4",
-            "sm:p-6",
-            "lg:p-10",
-            "xl:mx-60",
-            "lg:mx-30",
-            "min-h-(--app-content-height)",
-            "relative",
-          ])}
-        >
-          <LoadingOverlay loading={!config} />
-          <h2
-            className={cn(["flex", "gap-2", "items-center", "text-xl", "mt-2"])}
-          >
-            <InfoIcon />
-            {t("admin:platform.form.meta._")}
-          </h2>
-          <Separator />
-          <div
-            className={cn([
-              "flex",
-              "flex-col",
-              "gap-5",
-              "sm:flex-row",
-              "sm:gap-3",
-            ])}
-          >
-            <div
-              className={cn(["flex", "flex-col", "gap-3", "flex-1", "min-w-0"])}
-            >
-              <FormField
-                control={form.control}
-                name={"meta.title"}
-                render={({ field }) => (
-                  <FormItem className={cn(["w-full"])}>
-                    <FormLabel>
-                      {t("admin:platform.form.meta.title._")}
-                    </FormLabel>
-                    <Field>
-                      <FieldIcon>
-                        <TypeIcon />
-                      </FieldIcon>
-                      <FormControl>
-                        <TextField
-                          {...field}
-                          placeholder={t(
-                            "admin:platform.form.meta.title.placeholder"
-                          )}
-                          value={field.value || ""}
-                          onChange={field.onChange}
-                        />
-                      </FormControl>
-                    </Field>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={"meta.keywords"}
-                render={({ field }) => (
-                  <FormItem className={cn(["w-full"])}>
-                    <FormLabel>
-                      {t("admin:platform.form.meta.keywords._")}
-                    </FormLabel>
-                    <Field autoHeight>
-                      <FieldIcon>
-                        <TagsIcon />
-                      </FieldIcon>
-                      <FormControl>
-                        <TagsField
-                          value={field.value || []}
-                          onValueChange={(value) => field.onChange(value)}
-                        />
-                      </FormControl>
-                    </Field>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div
-              className={cn(["space-y-1", "w-full", "sm:w-auto", "shrink-0"])}
-            >
-              <div
-                className={cn([
-                  "flex",
-                  "gap-3",
-                  "items-center",
-                  "justify-between",
-                ])}
-              >
-                <Label>{t("admin:platform.logo")}</Label>
-                <Button
-                  icon={<UndoIcon />}
-                  size={"sm"}
-                  level={"warning"}
-                  square
-                  onClick={handleLogoDelete}
-                />
-              </div>
-              <Dropzone {...iconDropzone}>
-                <DropZoneArea
-                  className={cn([
-                    "relative",
-                    "aspect-square",
-                    "h-27",
-                    "p-0",
-                    "overflow-hidden",
-                  ])}
-                >
-                  <DropzoneTrigger
-                    className={cn([
-                      "bg-transparent",
-                      "text-center",
-                      "h-full",
-                      "aspect-square",
-                    ])}
-                  >
-                    <Image
-                      src={`/api/configs/logo?t=${tick}`}
-                      className={cn([
-                        "object-cover",
-                        "rounded-md",
-                        "overflow-hidden",
-                        "aspect-square",
-                        "w-full",
-                        "select-none",
-                      ])}
-                      glass={false}
-                    />
-                  </DropzoneTrigger>
-                </DropZoneArea>
-              </Dropzone>
-            </div>
-          </div>
+    <ConfigForm
+      form={form}
+      title={t("admin:platform._")}
+      heading={t("admin:platform.form.meta._")}
+      icon={<InfoIcon />}
+      success={t("admin:platform.actions.update.success")}
+      toValues={(config) => platformFormValues(config.meta)}
+      toRequest={({ keywordInput, ...meta }) => {
+        const keyword = keywordInput.trim();
+        if (keyword && !meta.keywords.includes(keyword)) {
+          meta.keywords = [...meta.keywords, keyword];
+        }
+        return { meta };
+      }}
+    >
+      <div
+        className={cn(["flex", "flex-col", "gap-5", "sm:flex-row", "sm:gap-3"])}
+      >
+        <div className={cn(["flex", "flex-col", "gap-3", "flex-1", "min-w-0"])}>
           <FormField
             control={form.control}
-            name={"meta.description"}
+            name={"title"}
             render={({ field }) => (
               <FormItem className={cn(["w-full"])}>
-                <FormLabel>
-                  {t("admin:platform.form.meta.description._")}
-                </FormLabel>
+                <FormLabel>{t("admin:platform.form.meta.title._")}</FormLabel>
                 <Field>
                   <FieldIcon>
-                    <TextIcon />
+                    <TypeIcon />
                   </FieldIcon>
                   <FormControl>
                     <TextField
                       {...field}
                       placeholder={t(
-                        "admin:platform.form.meta.description.placeholder"
+                        "admin:platform.form.meta.title.placeholder"
                       )}
                       value={field.value || ""}
                       onChange={field.onChange}
@@ -324,21 +150,29 @@ export default function Index() {
           />
           <FormField
             control={form.control}
-            name={"meta.highlight_banner"}
+            name={"keywords"}
             render={({ field }) => (
               <FormItem className={cn(["w-full"])}>
-                <FormLabel>
-                  {t("admin:platform.form.meta.highlight_banner._")}
+                <FormLabel optional>
+                  {t("admin:platform.form.meta.keywords._")}
                 </FormLabel>
-                <Field>
+                <Field autoHeight>
                   <FieldIcon>
-                    <MegaphoneIcon />
+                    <TagsIcon />
                   </FieldIcon>
                   <FormControl>
-                    <TextField
-                      {...field}
-                      value={field.value || ""}
-                      onChange={field.onChange}
+                    <TagsField
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      inputValue={keywordInput}
+                      onInputValueChange={(value) =>
+                        form.setValue("keywordInput", value, {
+                          shouldDirty: true,
+                        })
+                      }
+                      commitOnBlur
+                      onBlur={field.onBlur}
+                      inputRef={field.ref}
                     />
                   </FormControl>
                 </Field>
@@ -346,42 +180,98 @@ export default function Index() {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name={"meta.footer"}
-            render={({ field }) => (
-              <FormItem className={cn(["w-full"])}>
-                <FormLabel>{t("admin:platform.form.meta.footer._")}</FormLabel>
-                <Field>
-                  <FieldIcon>
-                    <ListEndIcon />
-                  </FieldIcon>
-                  <FormControl>
-                    <TextField
-                      {...field}
-                      value={field.value || ""}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                </Field>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className={cn(["flex-1"])} />
-          <Button
-            type={"submit"}
-            variant={"solid"}
-            size={"lg"}
-            icon={<SaveIcon />}
-            loading={form.formState.isSubmitting}
-            disabled={!config}
-            className={cn(["mt-2"])}
-          >
-            {t("common:actions.save")}
-          </Button>
-        </form>
-      </Form>
-    </>
+        </div>
+        <AvatarField
+          label={t("admin:platform.logo")}
+          src={logoHash && `/api/media?hash=${logoHash}`}
+          accept={{ "image/*": [".png", ".jpg", ".jpeg", ".webp"] }}
+          square
+          className="shrink-0"
+          avatarClassName="rounded-md"
+          reset={{
+            src: "/logo.svg",
+            action: t("admin:platform.logo_reset.action"),
+            title: t("admin:platform.logo_reset.title"),
+            description: t("admin:platform.logo_reset.description"),
+          }}
+          pending={logoPending}
+          onUpload={handleLogoUpload}
+          onDelete={handleLogoDelete}
+        />
+      </div>
+      <FormField
+        control={form.control}
+        name={"description"}
+        render={({ field }) => (
+          <FormItem className={cn(["w-full"])}>
+            <FormLabel>{t("admin:platform.form.meta.description._")}</FormLabel>
+            <Field>
+              <FieldIcon>
+                <TextIcon />
+              </FieldIcon>
+              <FormControl>
+                <TextField
+                  {...field}
+                  placeholder={t(
+                    "admin:platform.form.meta.description.placeholder"
+                  )}
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                />
+              </FormControl>
+            </Field>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name={"highlight_banner"}
+        render={({ field }) => (
+          <FormItem className={cn(["w-full"])}>
+            <FormLabel optional>
+              {t("admin:platform.form.meta.highlight_banner._")}
+            </FormLabel>
+            <Field>
+              <FieldIcon>
+                <MegaphoneIcon />
+              </FieldIcon>
+              <FormControl>
+                <TextField
+                  {...field}
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                />
+              </FormControl>
+            </Field>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+      <FormField
+        control={form.control}
+        name={"footer"}
+        render={({ field }) => (
+          <FormItem className={cn(["w-full"])}>
+            <FormLabel optional>
+              {t("admin:platform.form.meta.footer._")}
+            </FormLabel>
+            <Field>
+              <FieldIcon>
+                <ListEndIcon />
+              </FieldIcon>
+              <FormControl>
+                <TextField
+                  {...field}
+                  value={field.value || ""}
+                  onChange={field.onChange}
+                />
+              </FormControl>
+            </Field>
+            <FormMessage />
+          </FormItem>
+        )}
+      />
+    </ConfigForm>
   );
 }

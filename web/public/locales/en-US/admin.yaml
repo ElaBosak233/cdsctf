@@ -25,7 +25,11 @@ platform:
     progress: "Upload progress {{percent}}%"
     success: Logo updated successfully.
     error: Logo upload failed.
+    size_error: Choose an image no larger than 3 MB.
   logo_reset:
+    action: Restore default logo
+    title: Restore the default logo?
+    description: Your custom logo will be deleted immediately and can’t be recovered.
     success: Logo reset successfully.
   form:
     meta:
@@ -47,7 +51,7 @@ platform:
       _: Update Platform Settings
       success: Platform settings updated successfully.
 mailbox:
-  _: Mailbox
+  _: Email service
   enabled:
     "true": Enabled
     "false": Disabled
@@ -58,31 +62,31 @@ mailbox:
     starttls: StartTLS
   form:
     enabled:
-      _: Email service
+      _: Service status
       description:
         enabled: Users verify new email addresses with a code and can reset their password by email.
         disabled: Email verification and password reset by email are unavailable. Administrators can grant basic access directly.
     host:
-      _: SMTP Host
+      _: SMTP host
       placeholder: smtp.example.com
     port:
       _: Port
     tls:
       _: TLS
     username:
-      _: Username
-      placeholder: Mailbox Username
+      _: SMTP username
+      placeholder: noreply@example.com
     password:
       _: Password
-      description: Optional. Leave blank to keep the current password.
+      description: Leave blank to keep the current password.
     whitelist:
       _: "Allowed email domains"
       description: "The allowlist applies to all new email addresses. Press Enter to add a rule, or paste one rule per line. Use *.example.org for subdomains. Leave the list empty to allow all domains."
       invalid: "Enter valid domains, using *. only at the start of a subdomain rule."
   actions:
     update:
-      _: Update Mailbox Settings
-      success: Mailbox settings updated successfully.
+      _: Update email service settings
+      success: Email service settings updated.
 captcha:
   _: Captcha
   provider:
@@ -116,7 +120,6 @@ auth:
   external: Identity providers
   local: Local account
   always_on: Sign-in always available
-  configure: Provider settings
   enable_service: Enable this provider
   inactive: Provider disabled
   service_help: Disabling this provider stops sign-in, registration and account linking.
@@ -143,8 +146,6 @@ auth:
   mail_unavailable: Email is disabled. Users need to contact an admin for basic access.
   idp_mail_unavailable: Email is disabled. Only users with an address verified by the provider get basic access automatically. Others need to contact an admin.
   grant_scope: All sign-in methods use the policy in effect at registration or first email verification. Saving the policy leaves existing permissions unchanged.
-  method_only: Changes apply only to this method
-  unsaved: Unsaved changes
   grant_saved: Basic access policy saved for all sign-in methods.
   saved: Sign-in settings saved for {{name}}.
 idp:
@@ -189,3 +190,28 @@ idp:
       _: Delete IdP
       message: "Are you sure you want to delete <muted>{{name}}</muted>?"
       success: "{{name}} deleted successfully."
+notes:
+  _: Notes
+  search: "Author, title, text or #ID"
+  search_placeholder: "Author, title, or #ID"
+  visibility: Visibility
+  all: All notes
+  subject: Note excerpt
+  author: Author
+  actions: Actions
+  more_label: "More actions for note #{{id}}"
+  result_count_one: "{{count}} note"
+  result_count_other: "{{count}} notes"
+  review_label: "View note #{{id}}"
+  number: "Note #{{id}}"
+  hide: Make private
+  hide_title: Make this note private?
+  hide_body: "Other players will no longer see {{author}}’s note on “{{challenge}}”. The author can still view and edit it."
+  hidden: Note made private.
+  delete_title: Delete this note?
+  delete_body: "This will permanently delete {{author}}’s note on “{{challenge}}”. This action cannot be undone."
+  deleted: Note deleted.
+  unavailable: This note no longer exists or its visibility has changed. Refresh and try again.
+  empty: No notes yet.
+  no_results: No notes match your filters.
+  load_error: Could not load notes.

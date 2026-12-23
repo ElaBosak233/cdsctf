@@ -1,8 +1,9 @@
 import { useRender } from "@base-ui/react/use-render";
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogHeader } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -132,6 +133,7 @@ function Sidebar({
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
   const context = React.useContext(SidebarContext);
+  const { t } = useTranslation();
   if (collapsible === "none") {
     return (
       <div data-slot="sidebar" className={className} {...props}>
@@ -148,14 +150,24 @@ function Sidebar({
       <Dialog open={openMobile} onOpenChange={setOpenMobile}>
         <DialogContent
           data-slot="sidebar"
-          aria-describedby={undefined}
+          {...props}
+          style={
+            {
+              "--sidebar-width": SIDEBAR_WIDTH,
+              ...props.style,
+            } as React.CSSProperties
+          }
           className={cn(
-            "fixed inset-y-0 z-50 flex w-[var(--sidebar-width)] flex-col bg-card p-0 shadow-xl outline-none",
-            side === "left" ? "left-0" : "right-0",
+            "top-0 flex h-dvh max-h-dvh w-(--sidebar-width) max-w-full translate-x-0 translate-y-0 flex-col overflow-y-auto bg-card p-0 shadow-xl",
+            "[&_[data-slot=sidebar-footer]:has(>[data-sidebar=trigger]:only-child)]:hidden",
+            side === "left" ? "left-0" : "left-auto right-0",
             className
           )}
-          {...props}
         >
+          <DialogHeader
+            title={t("common:navigation")}
+            className="shrink-0 border-b px-4 py-3"
+          />
           {children}
         </DialogContent>
       </Dialog>

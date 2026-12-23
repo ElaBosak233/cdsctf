@@ -27,18 +27,7 @@ interface StatCardProps {
 
 function StatCard({ icon, label, value }: StatCardProps) {
   return (
-    <Card
-      className={cn([
-        "p-4",
-        "flex",
-        "flex-col",
-        "justify-between",
-        "shadow-sm",
-        "hover:shadow-lg",
-        "transition-all",
-        "rounded-xl",
-      ])}
-    >
+    <Card className="flex flex-col justify-between p-4">
       <div className={cn(["flex", "items-center", "justify-between", "mb-2"])}>
         <span className={cn(["text-sm", "text-muted-foreground"])}>
           {label}

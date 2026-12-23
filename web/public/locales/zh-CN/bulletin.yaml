@@ -1,0 +1,49 @@
+_: 公告
+pinned: 置顶
+edited: 编辑于
+empty: 暂无公告
+failed: 公告加载失败
+retry: 重试
+unavailable: 这篇公告已撤回或不存在。
+conflict: 公告已被修改或删除，请核对最新状态。
+content_required: 请填写正文后再发布公告。
+editor:
+  new: 新建公告
+  edit: 编辑公告
+  back: 返回公告列表
+  title: 标题
+  cover: 封面图
+  cover_crop: 裁剪封面图（16:9）
+  cover_position: 调整取景位置
+  cover_description: 保存后，这篇公告将不再显示封面图。
+  content: 正文
+  placeholder: 使用 Markdown 撰写公告…
+  empty: 暂无正文
+  save_draft: 保存草稿
+  saved: 公告已保存
+list:
+  all: 全部状态
+  status: 发布状态
+  published: 已发布
+  draft: 草稿
+  time: 时间
+  actions: 操作
+  edit_label: "编辑公告 #{{id}}"
+  more_label: "公告 #{{id}} 的更多操作"
+  view: 查看公告
+  pin: 置顶
+  unpin: 取消置顶
+  publish: 发布
+  withdraw: 撤回
+  delete_title: 删除这篇公告？
+  delete_body: "将永久删除「{{title}}」。此操作无法撤销。"
+  success:
+    publish: 公告已发布。
+    withdraw: 公告已撤回。
+    pin: 公告已置顶。
+    unpin: 已取消置顶。
+    delete: 公告已删除。
+  result_count: "{{count}} 篇公告"
+  empty: 暂无公告。
+  no_results: 未找到符合条件的公告。
+  load_error: 公告列表加载失败。

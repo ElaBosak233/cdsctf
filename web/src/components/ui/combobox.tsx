@@ -1,6 +1,7 @@
 import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/utils";
@@ -145,8 +146,10 @@ function ComboboxTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof BaseCombobox.Trigger>) {
+  const { t } = useTranslation();
   return (
     <BaseCombobox.Trigger
+      aria-label={t("common:actions.toggle_options")}
       data-slot="combobox-trigger"
       className={cn(
         "inline-flex size-9 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-foreground/5 disabled:pointer-events-none disabled:opacity-50",
@@ -167,8 +170,10 @@ function ComboboxClear({
 }: React.ComponentProps<typeof BaseCombobox.Clear> & {
   size?: "sm" | "md";
 }) {
+  const { t } = useTranslation();
   return (
     <BaseCombobox.Clear
+      aria-label={t("common:actions.clear_selection")}
       data-slot="combobox-clear"
       className={cn(fieldClearButtonVariants({ size }))}
       {...props}

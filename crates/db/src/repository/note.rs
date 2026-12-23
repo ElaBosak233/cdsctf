@@ -3,13 +3,18 @@
 use std::str::FromStr;
 
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, ConnectionTrait, EntityLoaderTrait, EntityTrait, Order,
-    QueryFilter, QueryOrder,
+    ActiveModelTrait, ColumnTrait, Condition, ConnectionTrait, DatabaseTransaction,
+    EntityLoaderTrait, EntityTrait, Order, PaginatorTrait, QueryFilter, QueryOrder, QuerySelect,
+    QueryTrait, Set, TransactionTrait, prelude::Expr, sea_query::extension::postgres::PgExpr,
 };
+use time::OffsetDateTime;
 
 pub(crate) use crate::entity::note::{Column, Entity};
-use crate::traits::DbError;
 pub use crate::{dto::note::NoteView, entity::note::ActiveModel};
+use crate::{
+    entity::{challenge, user},
+    traits::DbError,
+};
 
 impl TryFrom<crate::entity::note::ModelEx> for NoteView {
     type Error = DbError;
@@ -47,6 +52,7 @@ impl TryFrom<crate::entity::note::ModelEx> for NoteView {
 #[derive(Clone, Debug, Default)]
 pub struct FindNotesOptions {
     pub id: Option<i64>,
+    pub keyword: Option<String>,
     pub user_id: Option<i64>,
     pub challenge_id: Option<i64>,
     pub public: Option<bool>,
@@ -60,6 +66,7 @@ pub async fn find(
     conn: &impl ConnectionTrait,
     FindNotesOptions {
         id,
+        keyword,
         user_id,
         challenge_id,
         public,
@@ -86,6 +93,31 @@ pub async fn find(
 
     if let Some(public) = public {
         loader = loader.filter(Column::Public.eq(public));
+    }
+
+    if let Some(keyword) = keyword {
+        let pattern = super::literal_search_pattern(&keyword);
+        // The loader counts notes before it joins the related models.
+        let authors = user::Entity::find()
+            .select_only()
+            .column(user::Column::Id)
+            .filter(
+                Condition::any()
+                    .add(Expr::col(user::Column::Name).ilike(&pattern))
+                    .add(Expr::col(user::Column::Username).ilike(&pattern)),
+            )
+            .into_query();
+        let challenges = challenge::Entity::find()
+            .select_only()
+            .column(challenge::Column::Id)
+            .filter(Expr::col(challenge::Column::Title).ilike(&pattern))
+            .into_query();
+        loader = loader.filter(
+            Condition::any()
+                .add(Expr::col((Entity, Column::Content)).ilike(&pattern))
+                .add(Column::UserId.in_subquery(authors))
+                .add(Column::ChallengeId.in_subquery(challenges)),
+        );
     }
 
     if let Some(sorts) = sorts {
@@ -209,9 +241,108 @@ pub async fn update(conn: &impl ConnectionTrait, model: ActiveModel) -> Result<N
         .ok_or_else(|| DbError::NotFound(format!("note_{}", note.id)))?)
 }
 
-/// Deletes rows matching the provided identifier or filter.
-pub async fn delete(conn: &impl ConnectionTrait, note_id: i64) -> Result<(), DbError> {
-    Entity::delete_by_id(note_id).exec(conn).await?;
+fn version_filter(note_id: i64, updated_at: OffsetDateTime) -> Result<Condition, DbError> {
+    // PostgreSQL timestamps have microsecond precision. Don't truncate an
+    // unmatched version into a match when binding the query parameter.
+    if !updated_at.nanosecond().is_multiple_of(1_000) {
+        return Err(DbError::Conflict("note_conflict".into()));
+    }
+    Ok(Condition::all()
+        .add(Column::Id.eq(note_id))
+        .add(Column::UpdatedAt.eq(updated_at)))
+}
+
+fn next_version(previous: OffsetDateTime) -> OffsetDateTime {
+    OffsetDateTime::now_utc().max(previous.saturating_add(time::Duration::microseconds(1)))
+}
+
+/// Save an existing draft without recreating a deleted note or overwriting
+/// moderation.
+pub async fn update_if_current(
+    conn: &impl TransactionTrait<Transaction = DatabaseTransaction>,
+    user_id: i64,
+    challenge_id: i64,
+    note_id: i64,
+    updated_at: OffsetDateTime,
+    content: String,
+    public: bool,
+) -> Result<NoteView, DbError> {
+    let version = version_filter(note_id, updated_at)?;
+    // Hold the write lock until the response contains this edit's version.
+    let tx = conn.begin().await?;
+    let result = Entity::update_many()
+        .set(ActiveModel {
+            content: Set(content),
+            public: Set(public),
+            updated_at: Set(next_version(updated_at)),
+            ..Default::default()
+        })
+        .filter(version)
+        .filter(Column::UserId.eq(user_id))
+        .filter(Column::ChallengeId.eq(challenge_id))
+        .exec(&tx)
+        .await?;
+    if result.rows_affected == 0 {
+        return Err(DbError::Conflict("note_conflict".into()));
+    }
+    let note = find_by_id(&tx, note_id)
+        .await?
+        .ok_or_else(|| DbError::Conflict("note_conflict".into()))?;
+    tx.commit().await?;
+    Ok(note)
+}
+
+async fn check_moderation_result(
+    conn: &impl ConnectionTrait,
+    note_id: i64,
+    rows_affected: u64,
+) -> Result<(), DbError> {
+    if rows_affected != 0 {
+        return Ok(());
+    }
+    if Entity::find_by_id(note_id).count(conn).await? == 0 {
+        return Err(DbError::NotFound("note_not_found".into()));
+    }
+    Err(DbError::Conflict("note_conflict".into()))
+}
+
+/// Only change visibility if the reviewed version is still public.
+pub async fn make_private(
+    conn: &impl ConnectionTrait,
+    note_id: i64,
+    updated_at: OffsetDateTime,
+) -> Result<(), DbError> {
+    let result = Entity::update_many()
+        .set(ActiveModel {
+            public: Set(false),
+            updated_at: Set(next_version(updated_at)),
+            ..Default::default()
+        })
+        .filter(version_filter(note_id, updated_at)?)
+        .filter(Column::Public.eq(true))
+        .exec(conn)
+        .await?;
+    check_moderation_result(conn, note_id, result.rows_affected).await?;
+    tracing::info!(
+        resource = "note",
+        action = "make_private",
+        note_id,
+        "database step completed"
+    );
+    Ok(())
+}
+
+/// Delete only the note version reviewed by the moderator.
+pub async fn delete(
+    conn: &impl ConnectionTrait,
+    note_id: i64,
+    updated_at: OffsetDateTime,
+) -> Result<(), DbError> {
+    let result = Entity::delete_many()
+        .filter(version_filter(note_id, updated_at)?)
+        .exec(conn)
+        .await?;
+    check_moderation_result(conn, note_id, result.rows_affected).await?;
     tracing::info!(
         resource = "note",
         action = "delete",

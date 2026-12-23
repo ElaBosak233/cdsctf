@@ -109,6 +109,5 @@ network:
   exceptions_added: 新增内置网段例外
   exceptions_removed: 撤销内置网段例外
   widen: 这些更改可能扩大现有联网实例的访问范围。请确认未放行管理网络或云元数据服务。
-  discard: 放弃更改
   saved: 已保存网络策略。
   revision_conflict: 策略已被其他管理员修改。请放弃本地更改，核对最新版本后再编辑。

@@ -60,7 +60,9 @@ pub async fn get_my_note(
     Extension(ap): Extension<AuthPrincipal>,
     Query(params): Query<GetMyNoteRequest>,
 ) -> Result<Json<MyNotesListResponse>, WebError> {
-    let operator = ap.operator.ok_or(WebError::Unauthorized(json!("unauthorized")))?;
+    let operator = ap
+        .operator
+        .ok_or(WebError::Unauthorized(json!("unauthorized")))?;
 
     let (notes, total) = cds_db::note::find(
         &s.db.conn,
@@ -83,6 +85,20 @@ pub struct SaveMyNoteRequest {
     pub content: String,
     pub public: bool,
     pub challenge_id: i64,
+    /// Send both expected fields when editing an existing note.
+    pub expected_id: Option<i64>,
+    #[serde(default, with = "cds_db::time_format::option")]
+    pub expected_updated_at: Option<time::OffsetDateTime>,
+}
+
+impl SaveMyNoteRequest {
+    fn expected_version(&self) -> Result<Option<(i64, time::OffsetDateTime)>, WebError> {
+        match (self.expected_id, self.expected_updated_at) {
+            (Some(id), Some(timestamp)) => Ok(Some((id, timestamp))),
+            (None, None) => Ok(None),
+            _ => Err(WebError::BadRequest(json!("invalid_request"))),
+        }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, utoipa::ToSchema)]
@@ -98,8 +114,10 @@ pub struct NoteResponse {
     request_body = SaveMyNoteRequest,
     responses(
         (status = 200, description = "Note saved", body = NoteResponse),
+        (status = 400, description = "Invalid note version", body = crate::traits::ErrorResponse),
         (status = 401, description = "Unauthorized", body = crate::traits::ErrorResponse),
         (status = 403, description = "Forbidden", body = crate::traits::ErrorResponse),
+        (status = 409, description = "Note changed or deleted", body = crate::traits::ErrorResponse),
         (status = 500, description = "Server error", body = crate::traits::ErrorResponse),
     )
 )]
@@ -109,7 +127,10 @@ pub async fn save_my_note(
     Extension(ap): Extension<AuthPrincipal>,
     ReqJson(body): ReqJson<SaveMyNoteRequest>,
 ) -> Result<Json<NoteResponse>, WebError> {
-    let operator = ap.operator.ok_or(WebError::Unauthorized(json!("unauthorized")))?;
+    let operator = ap
+        .operator
+        .ok_or(WebError::Unauthorized(json!("unauthorized")))?;
+    let expected = body.expected_version()?;
 
     let challenge = crate::util::loader::prepare_challenge(&s.db.conn, body.challenge_id).await?;
 
@@ -117,6 +138,21 @@ pub async fn save_my_note(
         return Err(WebError::Forbidden(json!("forbidden")));
     }
 
+    if let Some((id, updated_at)) = expected {
+        let note = cds_db::note::update_if_current(
+            &s.db.conn,
+            operator.id,
+            body.challenge_id,
+            id,
+            updated_at,
+            body.content,
+            body.public,
+        )
+        .await?;
+        return Ok(Json(NoteResponse { note }));
+    }
+
+    // Older clients create and edit notes without a version.
     let note = match cds_db::note::find_by_user_id_and_challenge_id(
         &s.db.conn,
         operator.id,
@@ -154,4 +190,24 @@ pub async fn save_my_note(
     };
 
     Ok(Json(NoteResponse { note }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_is_optional_but_requires_both_fields() {
+        let mut body = json!({"content":"draft", "public":false, "challenge_id":8});
+        let parse = |body| serde_json::from_value::<SaveMyNoteRequest>(body).unwrap();
+        assert_eq!(parse(body.clone()).expected_version().unwrap(), None);
+
+        body["expected_id"] = json!(9);
+        assert!(parse(body.clone()).expected_version().is_err());
+        body["expected_updated_at"] = json!("2026-12-20T08:30:00.123456Z");
+        let (id, version) = parse(body.clone()).expected_version().unwrap().unwrap();
+        assert_eq!((id, version.microsecond()), (9, 123456));
+        body.as_object_mut().unwrap().remove("expected_id");
+        assert!(parse(body).expected_version().is_err());
+    }
 }

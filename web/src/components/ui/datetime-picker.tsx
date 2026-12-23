@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import type { DayPickerProps, Locale } from "react-day-picker";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -611,7 +612,7 @@ function DateTimePicker({
   granularity = "second",
   placeholder = "",
   clearable = false,
-  clearLabel = "Clear date and time",
+  clearLabel,
   className,
   id,
   "aria-describedby": describedBy,
@@ -619,6 +620,8 @@ function DateTimePicker({
   ref,
   ...props
 }: DateTimePickerProps & { ref?: React.Ref<DateTimePickerRef> }) {
+  const { t } = useTranslation();
+  const clearText = clearLabel ?? t("common:actions.clear_datetime");
   const defaultPopupTimestamp = isValidDate(defaultPopupValue)
     ? defaultPopupValue.getTime()
     : undefined;
@@ -651,8 +654,6 @@ function DateTimePicker({
 
   const defaultLocale = useLocale();
   const locale = props.locale || defaultLocale;
-
-  onMonthChange ||= onChange;
 
   /**
    * Makes sure display date updates when value change on
@@ -759,7 +760,7 @@ function DateTimePicker({
     <Popover>
       <div
         className={cn(
-          "relative flex flex-1 w-0 items-center rounded-md border bg-input ring-offset-input duration-0",
+          "@container relative flex flex-1 w-0 items-center rounded-md border bg-input ring-offset-input duration-0",
           size === "sm" ? "h-10 min-h-10" : "h-12 min-h-12",
           hasIcon && "rounded-l-none! border-l-0!",
           hasExtraButton && "rounded-r-none! border-r-0!",
@@ -784,7 +785,9 @@ function DateTimePicker({
                   icon: !!hasIcon,
                   extraBtn: !!hasExtraButton,
                 }),
-                "justify-start w-full",
+                "w-full justify-start text-left",
+                displayDate &&
+                  "@max-[16rem]:whitespace-normal @max-[16rem]:py-0 @max-[16rem]:text-xs @max-[16rem]:leading-tight",
                 showClear && "pr-12",
                 className
               )}
@@ -809,8 +812,8 @@ function DateTimePicker({
             variant="ghost"
             size={size}
             disabled={disabled}
-            aria-label={clearLabel}
-            title={clearLabel}
+            aria-label={clearText}
+            title={clearText}
             className={cn(
               fieldClearButtonVariants({ edge: "end", overlay: true, size }),
               "absolute top-0 right-0 z-10 border-0 bg-input"

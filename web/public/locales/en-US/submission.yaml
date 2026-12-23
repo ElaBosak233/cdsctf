@@ -15,6 +15,7 @@ empty: No submissions yet.
 cheated: This challenge has cheating records, cannot submit.
 actions:
   _: Actions
+  debug_submit: Debug submission
   submit: Submit
   mark_cheat: Mark as Cheat
   mark_incorrect: Mark as Incorrect

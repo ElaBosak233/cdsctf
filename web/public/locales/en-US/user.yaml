@@ -93,6 +93,12 @@ permissions:
     user:
       _: Users
       description: Manage user accounts and permissions.
+    bulletin:
+      _: Bulletins
+      description: Edit, publish, unpublish, pin, and delete site-wide bulletins.
+    note:
+      _: Notes
+      description: View public and private notes, make notes private, and delete them.
 avatar: Avatar
 description: Description
 description_empty: This person is very lazy and left nothing behind.

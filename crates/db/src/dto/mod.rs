@@ -4,6 +4,7 @@
 //! describe storage and relation graphs; DTOs describe the data a caller is
 //! allowed to consume.
 
+pub mod bulletin;
 pub mod challenge;
 pub mod config;
 pub mod email;
@@ -20,6 +21,7 @@ pub mod team_user;
 pub mod user;
 pub mod user_idp;
 
+pub use bulletin::BulletinView;
 pub use challenge::{ChallengeDetail, ChallengeSummary, ChallengeView};
 pub use config::{PublicCaptchaConfig, PublicCaptchaSiteConfig, PublicConfig, PublicEmailConfig};
 pub use email::EmailView;

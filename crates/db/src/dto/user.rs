@@ -37,6 +37,12 @@ pub enum Permission {
     #[sea_orm(string_value = "management:cluster")]
     #[serde(rename = "management:cluster")]
     ManagementCluster,
+    #[sea_orm(string_value = "management:bulletin")]
+    #[serde(rename = "management:bulletin")]
+    ManagementBulletin,
+    #[sea_orm(string_value = "management:note")]
+    #[serde(rename = "management:note")]
+    ManagementNote,
 }
 
 #[derive(
@@ -102,17 +108,28 @@ mod tests {
     use super::{Permission, UserProfile};
 
     #[test]
-    fn cluster_permission_round_trips_through_json_and_sea_orm() {
-        let permission = Permission::ManagementCluster;
-        let value = "management:cluster".to_owned();
-        assert_eq!(permission.to_value(), value);
-        assert_eq!(Permission::try_from_value(&value).unwrap(), permission);
-        let json = serde_json::to_value(permission).unwrap();
-        assert_eq!(json, value);
-        assert_eq!(
-            serde_json::from_value::<Permission>(json).unwrap(),
-            permission
-        );
+    fn management_permissions_round_trip_through_json_and_sea_orm() {
+        for (permission, value) in [
+            (Permission::ManagementConfig, "management:config"),
+            (Permission::ManagementCluster, "management:cluster"),
+            (Permission::ManagementChallenge, "management:challenge"),
+            (Permission::ManagementGame, "management:game"),
+            (Permission::ManagementUser, "management:user"),
+            (Permission::ManagementBulletin, "management:bulletin"),
+            (Permission::ManagementNote, "management:note"),
+        ] {
+            assert_eq!(permission.to_value(), value);
+            assert_eq!(
+                Permission::try_from_value(&value.to_owned()).unwrap(),
+                permission
+            );
+            let json = serde_json::to_value(permission).unwrap();
+            assert_eq!(json, value);
+            assert_eq!(
+                serde_json::from_value::<Permission>(json).unwrap(),
+                permission
+            );
+        }
     }
 
     #[test]

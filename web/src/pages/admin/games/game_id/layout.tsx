@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CirclePauseIcon,
   FlagIcon,
@@ -17,14 +17,17 @@ import { getGame, updateGame } from "@/api/management/games/game_id";
 import { calculateGame } from "@/api/management/games/game_id/calculate";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import { Sidebar } from "@/components/ui/sidebar";
 import { Switch } from "@/components/ui/switch";
+import { useSharedRefresh } from "@/hooks/use-refresh";
 import { useConfigStore } from "@/storages/config";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { notifyApiError, parseRouteNumericId } from "@/utils/query";
-import { Context } from "./context";
+import { Context, gameKey } from "./context";
 
 export default function Layout() {
   const { t } = useTranslation();
@@ -36,15 +39,22 @@ export default function Layout() {
   const { game_id } = useParams<{ game_id: string }>();
   const gameId = parseRouteNumericId(game_id);
 
-  const { data: game } = useQuery({
-    queryKey: ["admin", "game", gameId, sharedStore.refresh],
+  const client = useQueryClient();
+  const {
+    data: game,
+    isError,
+    isFetching,
+    refetch,
+  } = useQuery({
+    queryKey: gameKey(gameId),
     queryFn: async () => {
       const res = await getGame({ id: gameId! });
       return res.game;
     },
-    placeholderData: keepPreviousData,
     enabled: gameId != null,
   });
+
+  useSharedRefresh(refetch, gameId != null);
 
   const options = useMemo(() => {
     return [
@@ -106,6 +116,7 @@ export default function Layout() {
 
     try {
       const res = await updateGame({ id: gameId, [state]: checked });
+      client.setQueryData(gameKey(gameId), res.game);
       setGameState({
         paused: res.game.paused,
         blacked_out: res.game.blacked_out,
@@ -132,6 +143,30 @@ export default function Layout() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (!game) {
+    return (
+      <div className="relative flex flex-1">
+        {isError || gameId == null ? (
+          <div className="m-auto space-y-4 text-center">
+            <p>{t("common:errors.default.title")}</p>
+            {gameId != null && (
+              <Button
+                variant="outline"
+                icon={<RefreshCwIcon />}
+                loading={isFetching}
+                onClick={() => void refetch()}
+              >
+                {t("common:actions.refresh")}
+              </Button>
+            )}
+          </div>
+        ) : (
+          <LoadingOverlay loading />
+        )}
+      </div>
+    );
   }
 
   return (
@@ -188,20 +223,9 @@ export default function Layout() {
               "xl:mx-0",
             ])}
           >
-            <div
-              className={cn([
-                "flex",
-                "items-center",
-                "gap-2",
-                "px-2",
-                "text-sm",
-                "font-medium",
-                "text-muted-foreground",
-              ])}
-            >
-              <FlagIcon className="size-4" />
+            <PageTitle as="h2" compact className="shrink-0" icon={<FlagIcon />}>
               {t("game:edit._")}
-            </div>
+            </PageTitle>
             <nav className={cn(["flex", "flex-col", "gap-1", "flex-1"])}>
               {options?.map((option) => (
                 <Button
@@ -284,7 +308,7 @@ export default function Layout() {
               "xl:rounded-l-none",
             ])}
           >
-            <Outlet />
+            <Outlet key={game.id} />
           </Card>
         </div>
       </Context.Provider>

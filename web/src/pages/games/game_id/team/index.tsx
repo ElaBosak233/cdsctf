@@ -1,22 +1,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  InfoIcon,
-  MailIcon,
-  MessageCircleIcon,
-  SaveIcon,
-  TrashIcon,
-  TypeIcon,
-  UploadCloudIcon,
-} from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { InfoIcon, MailIcon, MessageCircleIcon, TypeIcon } from "lucide-react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
+import { useParams } from "react-router";
 import { toast } from "sonner";
 import { z } from "zod";
 import { updateTeam } from "@/api/games/game_id/teams/us";
 import { deleteTeamAvatar } from "@/api/games/game_id/teams/us/avatar";
-import { Avatar } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
 import { Field, FieldIcon } from "@/components/ui/field";
 import {
   Form,
@@ -26,89 +17,107 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Label } from "@/components/ui/label";
+import { FormActions } from "@/components/ui/form-actions";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import { TextField } from "@/components/ui/text-field";
+import { AvatarField } from "@/components/widgets/avatar-field";
+import { useFormDraft } from "@/hooks/use-form-draft";
+import type { PlayerTeamView } from "@/models/team";
 import { useGameStore } from "@/storages/game";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
 import { uploadFile } from "@/utils/file";
-import { notifyApiError } from "@/utils/query";
+import { notifyApiError, parseRouteNumericId } from "@/utils/query";
 import { getGamePhase } from "@/utils/time";
 
+function teamValues(team: PlayerTeamView) {
+  return {
+    name: team.name,
+    email: team.email ?? "",
+    slogan: team.slogan ?? "",
+  };
+}
+
 export default function Index() {
-  const { currentGame, selfTeam, setSelfTeam } = useGameStore();
+  const { currentGame, selfTeam: storedTeam, setSelfTeam } = useGameStore();
+  const gameId = parseRouteNumericId(useParams().game_id);
+  const selfTeam = storedTeam?.game_id === gameId ? storedTeam : undefined;
   const { setRefresh } = useSharedStore();
   const { t } = useTranslation();
 
-  const [loading, setLoading] = useState<boolean>(false);
+  const [avatarPending, setAvatarPending] = useState(false);
   const phase = getGamePhase(currentGame ?? {});
-  const disabled = phase == null || phase === "ended";
-
-  const avatarInput = useRef<HTMLInputElement>(null);
-  const [hasAvatar, setHasAvatar] = useState<boolean>(false);
 
   const formSchema = z.object({
-    name: z.string({
-      message: t("team:form.name.required"),
-    }),
-    email: z.string().nullish(),
-    description: z.string().nullish(),
-    slogan: z.string().nullish(),
+    name: z.string().trim().min(1, t("team:form.name.required")),
+    email: z.string(),
+    slogan: z.string(),
   });
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: selfTeam,
+    defaultValues: { name: "", email: "", slogan: "" },
   });
 
-  useEffect(() => {
-    form.reset(selfTeam, {
-      keepDefaultValues: false,
-    });
-  }, [selfTeam, form]);
+  const { dirty, ready, commit, discard, conflict } = useFormDraft(
+    form,
+    selfTeam && teamValues(selfTeam),
+    selfTeam?.id
+  );
+  const { isSubmitting: pending, dirtyFields } = form.formState;
+  const disabled =
+    !ready || currentGame?.id !== gameId || phase == null || phase === "ended";
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
-    if (!selfTeam || !currentGame) return;
-    setLoading(true);
+    if (
+      !selfTeam ||
+      !currentGame ||
+      !dirty ||
+      disabled ||
+      pending ||
+      avatarPending
+    )
+      return;
     try {
       const res = await updateTeam({
-        id: selfTeam.id!,
-        game_id: currentGame.id!,
-        ...values,
+        id: selfTeam.id,
+        game_id: selfTeam.game_id,
+        name: dirtyFields.name ? values.name : undefined,
+        email: dirtyFields.email ? values.email : undefined,
+        slogan: dirtyFields.slogan ? values.slogan : undefined,
       });
 
+      commit(teamValues(res.team));
+      if (useGameStore.getState().selfTeam?.id === selfTeam.id)
+        setSelfTeam(res.team);
+      setRefresh();
       toast.success(
         t("team:actions.update.success", { name: res?.team?.name })
       );
-    } finally {
-      setRefresh();
-      setLoading(false);
+    } catch (error) {
+      await notifyApiError(error);
     }
   }
 
-  async function handleAvatarUpload(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
-    const file = event.target.files?.[0];
-
-    if (!file) return;
+  async function handleAvatarUpload(file: File) {
+    if (!selfTeam || pending || avatarPending) return;
 
     if (file.size > 5 * 1024 * 1024) {
       toast.error(t("team:avatar.upload.size_error.title"), {
         description: t("team:avatar.upload.size_error.description"),
       });
-      event.target.value = "";
       return;
     }
 
+    setAvatarPending(true);
     toast.loading(t("team:avatar.upload.progress", { percent: "0" }), {
       id: "team-avatar-upload",
     });
 
     try {
-      const res = await uploadFile(
-        `/api/games/${currentGame?.id}/teams/us/avatar`,
+      await uploadFile(
+        `/api/games/${selfTeam.game_id}/teams/us/avatar`,
         [file],
         ({ percent }) => {
           toast.loading(
@@ -119,13 +128,6 @@ export default function Index() {
           );
         }
       );
-      const data = res as { hash?: string } | undefined;
-      if (data?.hash && selfTeam) {
-        setSelfTeam({
-          ...selfTeam,
-          avatar_hash: data.hash,
-        });
-      }
       toast.success(t("team:avatar.upload.success"), {
         id: "team-avatar-upload",
       });
@@ -135,28 +137,28 @@ export default function Index() {
         id: "team-avatar-upload",
         title: t("team:avatar.upload.error"),
       });
+    } finally {
+      setAvatarPending(false);
     }
-
-    event.target.value = "";
   }
 
   async function handleAvatarDelete() {
-    if (!selfTeam || !currentGame) return;
+    if (!selfTeam || pending || avatarPending) return;
+    setAvatarPending(true);
     try {
       await deleteTeamAvatar({
-        game_id: currentGame.id!,
-        team_id: selfTeam.id!,
+        game_id: selfTeam.game_id,
+        team_id: selfTeam.id,
       });
 
-      setSelfTeam({
-        ...selfTeam,
-        avatar_hash: null,
-      });
-      setHasAvatar(false);
+      const current = useGameStore.getState().selfTeam;
+      if (current?.id === selfTeam.id)
+        setSelfTeam({ ...current, avatar_hash: null });
       toast.success(
         t("team:avatar.team_delete_success", { name: selfTeam?.name })
       );
     } finally {
+      setAvatarPending(false);
       setRefresh();
     }
   }
@@ -177,21 +179,9 @@ export default function Index() {
           "gap-5",
         ])}
       >
-        <div className={cn(["flex", "items-center", "gap-3"])}>
-          <div
-            className={cn([
-              "flex items-center justify-center",
-              "size-10 rounded-badge",
-              "bg-primary/10",
-              "shrink-0",
-            ])}
-          >
-            <InfoIcon className={cn(["size-5"])} />
-          </div>
-          <h2 className={cn(["text-base", "font-semibold"])}>
-            {t("team:info")}
-          </h2>
-        </div>
+        <PageTitle as="h2" icon={<InfoIcon />}>
+          {t("team:info")}
+        </PageTitle>
         <Separator />
         <Form {...form}>
           <form
@@ -200,6 +190,7 @@ export default function Index() {
             className={cn(["flex", "flex-col", "flex-1", "gap-8"])}
           >
             <div
+              inert={!ready || pending}
               className={cn([
                 "flex",
                 "flex-col",
@@ -247,7 +238,7 @@ export default function Index() {
                   name={"email"}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>{t("team:email")}</FormLabel>
+                      <FormLabel optional>{t("team:email")}</FormLabel>
                       <Field>
                         <FieldIcon>
                           <MailIcon />
@@ -267,77 +258,24 @@ export default function Index() {
                   )}
                 />
               </div>
-              <div className={cn(["flex", "flex-col", "gap-3"])}>
-                <div
-                  className={cn([
-                    "flex",
-                    "gap-3",
-                    "items-center",
-                    "justify-between",
-                  ])}
-                >
-                  <Label>{t("team:avatar._")}</Label>
-                </div>
-                <Avatar
-                  className={cn([
-                    "h-30",
-                    "w-30",
-                    "transition-all",
-                    "duration-300",
-                    "border",
-                  ])}
-                  src={
-                    selfTeam?.avatar_hash &&
-                    `/api/media?hash=${selfTeam?.avatar_hash}`
-                  }
-                  fallback={selfTeam?.name?.charAt(0)}
-                  onLoadingStatusChange={(status) =>
-                    setHasAvatar(status === "loaded")
-                  }
-                >
-                  <Button
-                    className={cn([
-                      "absolute",
-                      "top-0",
-                      "left-0",
-                      "w-full",
-                      "h-full",
-                      "opacity-0",
-                      "backdrop-blur-xs",
-                      "transition-all",
-                      "hover:opacity-100",
-                    ])}
-                    onClick={() => {
-                      if (hasAvatar) {
-                        handleAvatarDelete();
-                      } else {
-                        avatarInput?.current?.click();
-                      }
-                    }}
-                  >
-                    <input
-                      type={"file"}
-                      className={"hidden"}
-                      ref={avatarInput}
-                      accept={".png,.jpg,.jpeg,.webp"}
-                      onChange={handleAvatarUpload}
-                    />
-
-                    {hasAvatar ? (
-                      <TrashIcon className={cn(["shrink-0", "text-error"])} />
-                    ) : (
-                      <UploadCloudIcon className="shrink-0" />
-                    )}
-                  </Button>
-                </Avatar>
-              </div>
+              <AvatarField
+                label={t("team:avatar._")}
+                src={
+                  selfTeam?.avatar_hash &&
+                  `/api/media?hash=${selfTeam.avatar_hash}`
+                }
+                fallback={selfTeam?.name?.charAt(0)}
+                pending={avatarPending}
+                onUpload={handleAvatarUpload}
+                onDelete={handleAvatarDelete}
+              />
             </div>
             <FormField
               control={form.control}
               name={"slogan"}
               render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t("team:slogan._")}</FormLabel>
+                <FormItem inert={!ready || pending}>
+                  <FormLabel optional>{t("team:slogan._")}</FormLabel>
                   <Field>
                     <FieldIcon>
                       <MessageCircleIcon />
@@ -357,16 +295,13 @@ export default function Index() {
               )}
             />
             <div className={cn(["flex-1"])} />
-            <Button
-              size={"lg"}
-              type={"submit"}
-              variant={"solid"}
-              icon={<SaveIcon />}
-              loading={loading}
-              disabled={disabled}
-            >
-              {t("common:actions.save")}
-            </Button>
+            <FormActions
+              dirty={dirty}
+              conflict={conflict}
+              pending={pending}
+              onDiscard={discard}
+              disabled={disabled || avatarPending}
+            />
           </form>
         </Form>
       </div>

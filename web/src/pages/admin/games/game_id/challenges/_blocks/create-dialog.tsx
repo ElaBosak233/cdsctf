@@ -16,7 +16,12 @@ import {
   ComboboxItem,
   ComboboxList,
 } from "@/components/ui/combobox";
-import { DialogBody, DialogFooter, DialogHeader } from "@/components/ui/dialog";
+import {
+  DialogBody,
+  DialogFormFields,
+  DialogFormFooter,
+  DialogHeader,
+} from "@/components/ui/dialog";
 import { Field, FieldIcon } from "@/components/ui/field";
 import { useDebounce } from "@/hooks/use-debounce";
 import type { ChallengeDetail } from "@/models/challenge";
@@ -39,6 +44,7 @@ function CreateDialog(props: CreateDialogProps) {
   const { game } = useContext(Context);
   const sharedStore = useSharedStore();
 
+  const [pending, setPending] = useState(false);
   const [query, setQuery] = useState("");
   const debouncedQuery = useDebounce(query.trim(), 150);
   const [selectedChallenge, setSelectedChallenge] =
@@ -81,7 +87,9 @@ function CreateDialog(props: CreateDialogProps) {
 
   async function handleCreateGameChallenge(challenge: ChallengeDetail) {
     const gid = routeGameId ?? game?.id;
-    if (gid == null || challenge.id == null) return;
+    if (pending || gid == null || challenge.id == null) return;
+
+    setPending(true);
 
     try {
       await createGameChallenge({
@@ -100,15 +108,17 @@ function CreateDialog(props: CreateDialogProps) {
       onClose();
     } catch (error) {
       await notifyApiError(error);
+    } finally {
+      setPending(false);
     }
   }
 
   return (
     <Card
       className={cn([
+        "min-h-0",
         "w-full",
         "max-w-2xl",
-        "min-h-64",
         "rounded-elevated",
         "shadow-lg",
         "overflow-hidden",
@@ -122,70 +132,75 @@ function CreateDialog(props: CreateDialogProps) {
         title={t("game:challenge.actions.add._")}
       />
       <DialogBody className="p-5 pt-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t("game:challenge.actions.add.message")}
-        </p>
-        <Field size="sm" className="w-full">
-          <FieldIcon>
-            <LibraryIcon />
-          </FieldIcon>
-          <Combobox<ChallengeDetail>
-            options={challenges.map((challenge) => ({
-              value: challenge,
-              content: challenge.title,
-            }))}
-            itemToStringLabel={(challenge) => challenge?.title ?? ""}
-            isItemEqualToValue={(item, value) => item.id === value.id}
-            filter={null}
-            onInputValueChange={(value, details) => {
-              if (details.reason === "input-change" || value === "") {
-                setQuery(value);
-              }
-            }}
-            value={selectedChallenge}
-            onValueChange={setSelectedChallenge}
-            placeholder={t("common:search")}
-            emptyText={t("challenge:empty")}
-          >
-            <ComboboxInput showClear placeholder={t("common:search")} />
-            <ComboboxContent>
-              <ComboboxEmpty>{t("challenge:empty")}</ComboboxEmpty>
-              <ComboboxList>
-                {challenges.map((challenge) => {
-                  const Icon = getCategory(challenge.category!).icon!;
-                  return (
-                    <ComboboxItem key={challenge.id} value={challenge}>
-                      <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                        #{challenge.id}
-                      </span>
-                      <Icon className="size-4 shrink-0" />
-                      <span className="min-w-0 truncate">
-                        {challenge.title}
-                      </span>
-                    </ComboboxItem>
-                  );
-                })}
-              </ComboboxList>
-            </ComboboxContent>
-          </Combobox>
-        </Field>
-        <DialogFooter>
+        <DialogFormFields>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {t("game:challenge.actions.add.message")}
+          </p>
+          <Field size="sm" className="w-full">
+            <FieldIcon>
+              <LibraryIcon />
+            </FieldIcon>
+            <Combobox<ChallengeDetail>
+              disabled={pending}
+              options={challenges.map((challenge) => ({
+                value: challenge,
+                content: challenge.title,
+              }))}
+              itemToStringLabel={(challenge) => challenge?.title ?? ""}
+              isItemEqualToValue={(item, value) => item.id === value.id}
+              filter={null}
+              onInputValueChange={(value, details) => {
+                if (details.reason === "input-change" || value === "") {
+                  setQuery(value);
+                }
+              }}
+              value={selectedChallenge}
+              onValueChange={setSelectedChallenge}
+              placeholder={t("common:search")}
+              emptyText={t("challenge:empty")}
+            >
+              <ComboboxInput
+                aria-label={t("game:challenge.actions.add._")}
+                showClear
+                placeholder={t("common:search")}
+              />
+              <ComboboxContent>
+                <ComboboxEmpty>{t("challenge:empty")}</ComboboxEmpty>
+                <ComboboxList>
+                  {challenges.map((challenge) => {
+                    const Icon = getCategory(challenge.category!).icon!;
+                    return (
+                      <ComboboxItem key={challenge.id} value={challenge}>
+                        <span className="shrink-0 font-mono text-xs text-muted-foreground">
+                          #{challenge.id}
+                        </span>
+                        <Icon className="size-4 shrink-0" />
+                        <span className="min-w-0 truncate">
+                          {challenge.title}
+                        </span>
+                      </ComboboxItem>
+                    );
+                  })}
+                </ComboboxList>
+              </ComboboxContent>
+            </Combobox>
+          </Field>
+        </DialogFormFields>
+        <DialogFormFooter dirty={selectedChallenge !== null} pending={pending}>
           <Button
-            variant={"solid"}
+            variant="solid"
             icon={<CheckIcon />}
-            level={"success"}
-            // loading={loading}
+            loading={pending}
             disabled={selectedChallenge == null}
             onClick={() => {
               if (selectedChallenge) {
                 handleCreateGameChallenge(selectedChallenge);
               }
             }}
-            // type={"submit"}
           >
-            {t("common:actions.confirm")}
+            {t("game:challenge.actions.add._")}
           </Button>
-        </DialogFooter>
+        </DialogFormFooter>
       </DialogBody>
     </Card>
   );

@@ -557,27 +557,53 @@ async fn registration_upgrade_preserves_access_without_promoting_idp_managers() 
 #[tokio::test]
 #[ignore = "requires CDS_TEST_DATABASE_URL pointing to disposable PostgreSQL"]
 async fn cluster_permission_upgrade_only_grants_full_administrators_once() {
-    const MIGRATION: &str = "m20261218_000001_cluster_permission";
-    const CLUSTER: &str = "management:cluster";
-    let (database, schema) = isolated_database("cluster_permission").await;
-    Migrator::up(&database, None).await.unwrap();
-    rollback_through(&database, MIGRATION).await;
+    check_permission_upgrade(
+        "m20261218_000001_cluster_permission",
+        &[
+            "management:user",
+            "management:config",
+            "management:game",
+            "management:challenge",
+        ],
+        &["management:cluster"],
+    )
+    .await;
+}
 
-    let legacy = [
-        "management:user",
-        "management:config",
-        "management:game",
-        "management:challenge",
-    ];
+#[tokio::test]
+#[ignore = "requires CDS_TEST_DATABASE_URL pointing to disposable PostgreSQL"]
+async fn bulletin_note_permissions_only_grant_full_administrators_missing_permissions() {
+    check_permission_upgrade(
+        "m20261220_000002_bulletin_note_permissions",
+        &[
+            "management:user",
+            "management:config",
+            "management:game",
+            "management:challenge",
+            "management:cluster",
+        ],
+        &["management:bulletin", "management:note"],
+    )
+    .await;
+}
+
+async fn check_permission_upgrade(migration: &str, legacy: &[&str], grants: &[&str]) {
+    let (database, schema) = isolated_database(migration).await;
+    Migrator::up(&database, None).await.unwrap();
+    rollback_through(&database, migration).await;
+
     let mut cases = vec![
         (vec![], false),
         (vec!["basic"], false),
-        (vec![CLUSTER], false),
         (legacy.to_vec(), true),
-        ([&["basic"][..], &legacy].concat(), true),
-        ([&[CLUSTER][..], &legacy].concat(), false),
+        ([&["basic"][..], legacy].concat(), true),
+        ([grants, legacy].concat(), false),
     ];
-    for missing in legacy {
+    for &grant in grants {
+        cases.push((vec![grant], false));
+        cases.push(([&[grant][..], legacy].concat(), true));
+    }
+    for &missing in legacy {
         let mut partial = legacy.to_vec();
         partial.retain(|permission| *permission != missing);
         partial.push("basic");
@@ -596,10 +622,11 @@ async fn cluster_permission_upgrade_only_grants_full_administrators_once() {
         )).await.unwrap();
     }
 
-    Migrator::up(&database, None).await.unwrap();
+    // Later migrations may grant additional permissions.
+    Migrator::up(&database, Some(1)).await.unwrap();
     for rollback in [false, true] {
         if rollback {
-            rollback_through(&database, MIGRATION).await;
+            Migrator::down(&database, Some(1)).await.unwrap();
         }
         let users = database
             .query_all_raw(Statement::from_string(
@@ -609,12 +636,16 @@ async fn cluster_permission_upgrade_only_grants_full_administrators_once() {
             .await
             .unwrap();
         assert_eq!(users.len(), cases.len());
-        for (row, (before, grant)) in users.iter().zip(&cases) {
+        for (row, (before, eligible)) in users.iter().zip(&cases) {
             let mut expected = before.clone();
             if rollback {
-                expected.retain(|permission| *permission != CLUSTER);
-            } else if *grant {
-                expected.push(CLUSTER);
+                expected.retain(|permission| !grants.contains(permission));
+            } else if *eligible {
+                for grant in grants {
+                    if !expected.contains(grant) {
+                        expected.push(grant);
+                    }
+                }
             }
             assert_eq!(
                 row.try_get::<Vec<String>>("", "permissions").unwrap(),

@@ -19,8 +19,12 @@ function Tabs({ className, ...props }: ComponentProps<typeof BaseTabs.Root>) {
 function TabsList({
   className,
   variant = "default",
+  fullWidth,
   ...props
-}: ComponentProps<typeof BaseTabs.List> & { variant?: "default" | "line" }) {
+}: ComponentProps<typeof BaseTabs.List> & {
+  variant?: "default" | "line";
+  fullWidth?: boolean;
+}) {
   return (
     <BaseTabs.List
       data-slot="tabs-list"
@@ -28,6 +32,8 @@ function TabsList({
       className={cn(
         "group/tabs-list inline-flex h-fit w-fit shrink-0 gap-1 text-muted-foreground data-[orientation=vertical]:flex-col",
         variant === "default" && "rounded-lg bg-muted p-1",
+        fullWidth &&
+          "@container/tabs w-full flex-wrap [&>[data-slot=tabs-trigger]]:flex-auto",
         className
       )}
       {...props}
@@ -45,6 +51,7 @@ function TabsTrigger({
       render={<Button size="sm" />}
       className={cn(
         "flex-1 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring/50 data-active:text-foreground data-[orientation=vertical]:justify-start",
+        "@max-[26rem]/tabs:gap-1.5 @max-[26rem]/tabs:px-2 @max-[26rem]/tabs:text-xs",
         "group-data-[variant=default]/tabs-list:data-active:bg-card group-data-[variant=default]/tabs-list:data-active:shadow-xs",
         "after:absolute after:hidden after:rounded-full after:bg-current group-data-[variant=line]/tabs-list:data-active:after:block",
         "data-[orientation=horizontal]:after:inset-x-2 data-[orientation=horizontal]:after:bottom-0 data-[orientation=horizontal]:after:h-0.5",

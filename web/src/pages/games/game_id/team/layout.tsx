@@ -1,7 +1,5 @@
 import {
-  CheckCheckIcon,
   CheckIcon,
-  FilePenIcon,
   InfoIcon,
   LockIcon,
   TriangleAlertIcon,
@@ -11,19 +9,13 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, Outlet, useLocation, useNavigate } from "react-router";
+import { Link, Navigate, Outlet, useLocation, useParams } from "react-router";
 import { toast } from "sonner";
 import { deleteTeam, setTeamReady } from "@/api/games/game_id/teams/us";
 import { leaveTeam } from "@/api/games/game_id/teams/us/users";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/dialog";
+import { ScrollableNav } from "@/components/ui/scrollable-nav";
 import { Separator } from "@/components/ui/separator";
 import {
   Sidebar,
@@ -38,21 +30,37 @@ import { State } from "@/models/team";
 import { useGameStore } from "@/storages/game";
 import { useSharedStore } from "@/storages/shared";
 import { cn } from "@/utils";
-import { notifyApiError } from "@/utils/query";
-import { getGamePhase, isGameActive } from "@/utils/time";
+import { notifyApiError, parseRouteNumericId } from "@/utils/query";
+import { getGamePhase } from "@/utils/time";
+import WriteupRedirect from "./writeup";
 
 export default function Layout() {
   const { t } = useTranslation();
 
   const sharedStore = useSharedStore();
-  const { currentGame, selfTeam, members } = useGameStore();
-  const navigate = useNavigate();
+  const { currentGame, selfTeam, members, setSelfTeam, setMembers } =
+    useGameStore();
+  const { game_id } = useParams();
+  const gameId = parseRouteNumericId(game_id);
+  const [departed, setDeparted] = useState(false);
   const location = useLocation();
   const pathname = location.pathname;
-  const phase = getGamePhase(currentGame ?? {});
-  const disabled = phase == null || phase === "ended";
-  const isGameOngoing = isGameActive(currentGame ?? {});
-
+  const phase = getGamePhase(currentGame);
+  const disabled =
+    phase == null ||
+    phase === "ended" ||
+    selfTeam?.state !== State.Preparing ||
+    currentGame?.id == null ||
+    currentGame.id !== gameId ||
+    selfTeam.game_id !== currentGame.id;
+  const leaveDisabled = disabled || members?.length === 1;
+  const disbandLabel = t("team:actions.disband._");
+  const leaveLabel = t("team:actions.leave._");
+  const teamName = (
+    <p className="mb-1 wrap-anywhere font-medium text-foreground">
+      {selfTeam?.name}
+    </p>
+  );
   const options = [
     {
       link: `/games/${currentGame?.id}/team`,
@@ -64,24 +72,16 @@ export default function Layout() {
       name: t("team:members"),
       icon: <UsersRoundIcon />,
     },
-    ...(currentGame?.writeup_required && isGameOngoing
-      ? [
-          {
-            link: `/games/${currentGame?.id}/team/writeup`,
-            name: t("team:write_up._"),
-            icon: <FilePenIcon />,
-          },
-        ]
-      : []),
   ];
 
-  const [confirmDialogOpen, setConfirmDialogOpen] = useState<boolean>(false);
+  const [readyDialogOpen, setReadyDialogOpen] = useState<boolean>(false);
 
   async function handleSetReady() {
+    if (!selfTeam?.id || !currentGame?.id) return;
     try {
       await setTeamReady({
-        game_id: currentGame?.id,
-        id: selfTeam?.id,
+        game_id: currentGame.id,
+        id: selfTeam.id,
       });
 
       toast.success(t("team:actions.ready.success"), {
@@ -89,21 +89,27 @@ export default function Layout() {
           name: selfTeam?.name,
         }),
       });
-      setConfirmDialogOpen(false);
-    } catch (error) {
-      await notifyApiError(error);
+      setReadyDialogOpen(false);
+    } finally {
+      sharedStore.setRefresh();
     }
-    sharedStore.setRefresh();
   }
 
   const [disbandDialogOpen, setDisbandDialogOpen] = useState<boolean>(false);
+
+  function finishDeparture() {
+    if (useGameStore.getState().selfTeam?.id !== selfTeam?.id) return;
+    setSelfTeam(undefined);
+    setMembers([]);
+    setDeparted(true);
+  }
 
   async function handleDisband() {
     if (!selfTeam?.id || !currentGame?.id) return;
     try {
       await deleteTeam({
-        team_id: selfTeam.id!,
-        game_id: currentGame.id!,
+        team_id: selfTeam.id,
+        game_id: currentGame.id,
       });
 
       toast.success(t("team:actions.disband.success"), {
@@ -111,8 +117,7 @@ export default function Layout() {
           name: selfTeam?.name,
         }),
       });
-      setDisbandDialogOpen(false);
-      navigate(`/games/${currentGame?.id}`);
+      finishDeparture();
     } finally {
       sharedStore.setRefresh();
     }
@@ -124,8 +129,8 @@ export default function Layout() {
     if (!selfTeam?.id || !currentGame?.id) return;
     try {
       await leaveTeam({
-        team_id: selfTeam.id!,
-        game_id: currentGame.id!,
+        team_id: selfTeam.id,
+        game_id: currentGame.id,
       });
 
       toast.success(t("team:actions.leave.success"), {
@@ -133,8 +138,7 @@ export default function Layout() {
           name: selfTeam?.name,
         }),
       });
-      setLeaveDialogOpen(false);
-      navigate(`/games/${currentGame?.id}`);
+      finishDeparture();
     } catch (error) {
       await notifyApiError(error, {
         title: t("team:actions.leave.error"),
@@ -142,6 +146,12 @@ export default function Layout() {
     } finally {
       sharedStore.setRefresh();
     }
+  }
+
+  // Remove the former team's draft and its blocker before redirecting.
+  if (departed) return <Navigate replace to={`/games/${game_id}`} />;
+  if (new URLSearchParams(location.search).get("writeup") === "true") {
+    return <WriteupRedirect />;
   }
 
   return (
@@ -209,170 +219,104 @@ export default function Layout() {
               </div>
               <Separator className="my-3" />
               <div className="grid grid-cols-2 gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
+                <ConfirmDialog
+                  open={disbandDialogOpen}
+                  onOpenChange={setDisbandDialogOpen}
+                  trigger={
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={<UserRoundXIcon />}
+                      level="error"
+                      className="w-full px-2 text-xs"
+                      disabled={disabled}
+                    >
+                      {disbandLabel}
+                    </Button>
+                  }
                   icon={<UserRoundXIcon />}
                   level="error"
-                  className="w-full px-2 text-xs"
-                  disabled={selfTeam?.state !== State.Preparing || disabled}
-                  onClick={() => setDisbandDialogOpen(true)}
+                  title={disbandLabel}
+                  confirmLabel={disbandLabel}
+                  disabled={disabled}
+                  onConfirm={handleDisband}
                 >
-                  {t("team:actions.disband._")}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
+                  {teamName}
+                  {t("team:actions.disband.message")}
+                </ConfirmDialog>
+                <ConfirmDialog
+                  open={leaveDialogOpen}
+                  onOpenChange={setLeaveDialogOpen}
+                  trigger={
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      icon={<UserRoundMinusIcon />}
+                      level="warning"
+                      className="w-full px-2 text-xs"
+                      disabled={leaveDisabled}
+                    >
+                      {leaveLabel}
+                    </Button>
+                  }
                   icon={<UserRoundMinusIcon />}
                   level="warning"
-                  className="w-full px-2 text-xs"
-                  disabled={
-                    selfTeam?.state !== State.Preparing ||
-                    members?.length === 1 ||
-                    disabled
-                  }
-                  onClick={() => setLeaveDialogOpen(true)}
+                  title={leaveLabel}
+                  confirmLabel={leaveLabel}
+                  disabled={leaveDisabled}
+                  onConfirm={handleLeave}
                 >
-                  {t("team:actions.leave._")}
-                </Button>
+                  {teamName}
+                  {t("team:actions.leave.message")}
+                </ConfirmDialog>
               </div>
               {selfTeam?.state === State.Preparing && (
-                <Button
-                  size="md"
-                  className="mt-2 w-full"
-                  icon={<CheckIcon />}
-                  level="success"
-                  variant="solid"
+                <ConfirmDialog
+                  open={readyDialogOpen}
+                  onOpenChange={setReadyDialogOpen}
+                  trigger={
+                    <Button
+                      size="md"
+                      className="mt-2 w-full"
+                      icon={<CheckIcon />}
+                      level="success"
+                      variant="solid"
+                      disabled={disabled}
+                    >
+                      {t("team:actions.ready._")}
+                    </Button>
+                  }
+                  icon={<TriangleAlertIcon />}
+                  level="warning"
+                  title={t("team:actions.ready.title")}
+                  confirmLabel={t("team:actions.ready.of_course")}
                   disabled={disabled}
-                  onClick={() => setConfirmDialogOpen(true)}
+                  onConfirm={handleSetReady}
                 >
-                  {t("team:actions.ready._")}
-                </Button>
+                  {teamName}
+                  {t("team:actions.ready.message")}
+                </ConfirmDialog>
               )}
             </section>
-            <Dialog
-              onOpenChange={setDisbandDialogOpen}
-              open={disbandDialogOpen}
-            >
-              <DialogContent>
-                <Card
-                  className={cn([
-                    "w-full",
-                    "max-w-xl",
-                    "rounded-elevated",
-                    "shadow-lg",
-                    "overflow-hidden",
-                    "flex",
-                    "flex-col",
-                  ])}
-                >
-                  <DialogHeader
-                    className="p-5 pb-0"
-                    icon={<UserRoundXIcon />}
-                    level="error"
-                    title={t("team:actions.disband._")}
-                  />
-                  <DialogBody className="px-5 py-5">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {t("team:actions.disband.message")}
-                    </p>
-                  </DialogBody>
-                  <DialogFooter className="p-5 pt-0">
-                    <Button
-                      icon={<CheckCheckIcon />}
-                      level="error"
-                      variant="solid"
-                      onClick={handleDisband}
-                    >
-                      {t("common:actions.confirm")}
-                    </Button>
-                  </DialogFooter>
-                </Card>
-              </DialogContent>
-            </Dialog>
-            <Dialog onOpenChange={setLeaveDialogOpen} open={leaveDialogOpen}>
-              <DialogContent>
-                <Card
-                  className={cn([
-                    "w-full",
-                    "max-w-xl",
-                    "rounded-elevated",
-                    "shadow-lg",
-                    "overflow-hidden",
-                    "flex",
-                    "flex-col",
-                  ])}
-                >
-                  <DialogHeader
-                    className="p-5 pb-0"
-                    icon={<UserRoundMinusIcon />}
-                    level="warning"
-                    title={t("team:actions.leave._")}
-                  />
-                  <DialogBody className="px-5 py-5">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {t("team:actions.leave.message")}
-                    </p>
-                  </DialogBody>
-                  <DialogFooter className="p-5 pt-0">
-                    <Button
-                      icon={<CheckCheckIcon />}
-                      level="error"
-                      variant="solid"
-                      onClick={handleLeave}
-                    >
-                      {t("common:actions.confirm")}
-                    </Button>
-                  </DialogFooter>
-                </Card>
-              </DialogContent>
-            </Dialog>
-            <Dialog
-              onOpenChange={setConfirmDialogOpen}
-              open={confirmDialogOpen}
-            >
-              <DialogContent>
-                <Card
-                  className={cn([
-                    "w-full",
-                    "max-w-xl",
-                    "rounded-elevated",
-                    "shadow-lg",
-                    "overflow-hidden",
-                    "flex",
-                    "flex-col",
-                  ])}
-                >
-                  <DialogHeader
-                    className="p-5 pb-0"
-                    icon={<TriangleAlertIcon />}
-                    level="warning"
-                    title={t("team:actions.ready.title")}
-                  />
-                  <DialogBody className="px-5 py-5">
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      {t("team:actions.ready.message")}
-                    </p>
-                  </DialogBody>
-                  <DialogFooter className="p-5 pt-0">
-                    <Button
-                      icon={<CheckCheckIcon />}
-                      level={"warning"}
-                      variant={"solid"}
-                      onClick={handleSetReady}
-                    >
-                      {t("team:actions.ready.of_course")}
-                    </Button>
-                  </DialogFooter>
-                </Card>
-              </DialogContent>
-            </Dialog>
           </div>
         </SidebarContent>
       </Sidebar>
       <SidebarInset className="min-h-(--app-content-height)">
+        <ScrollableNav className="lg:hidden">
+          {options.map((option) => (
+            <Button
+              key={option.link}
+              size="sm"
+              variant={pathname === option.link ? "tonal" : "ghost"}
+              icon={option.icon}
+              render={<Link to={option.link} />}
+            >
+              {option.name}
+            </Button>
+          ))}
+        </ScrollableNav>
         <div className={cn(["flex-1", "flex", "flex-col"])}>
-          <Outlet />
+          <Outlet key={game_id} />
         </div>
       </SidebarInset>
     </SidebarProvider>

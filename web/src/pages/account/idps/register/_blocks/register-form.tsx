@@ -77,7 +77,7 @@ function IdpRegisterForm() {
         .string()
         .regex(/^[a-z]/, t("account:register.form.username.start_lower"))
         .regex(/^[a-z0-9]*$/, t("account:register.form.username.chars")),
-      name: z.string(),
+      name: z.string().trim().min(1, t("account:register.form.name.message")),
       email: emailValidation.schema,
       password: z.string().min(6, t("account:register.form.password.min")),
       confirm_password: z.string(),
@@ -236,7 +236,7 @@ function IdpRegisterForm() {
                       />
                     </FormControl>
                   </Field>
-                  <FormMessage className="static block" />
+                  <FormMessage />
                 </FormItem>
               )}
             />
@@ -297,7 +297,7 @@ function IdpRegisterForm() {
                   </FormControl>
                 </Field>
                 <EmailDomainHint whitelist={emailValidation.whitelist} />
-                <FormMessage className="static block" />
+                <FormMessage />
               </FormItem>
             )}
           />

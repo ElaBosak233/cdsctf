@@ -11,21 +11,30 @@ list:
   visibility:
     public: 公开
     private: 非公开
-  created_at: "创建 {{time}}"
 edit:
   _: 编辑题目
   info: 基本信息
   checker: 检查器
   attachment: 附件
   instance: 动态环境
-  writeup: 题解
 preview: 预览题目
 note: 笔记
 note_placeholder: 在此记录你的思路与解法…
 note_save_success: 笔记保存成功。
-writeup_official: 官方题解
-writeup_empty: 暂无题解
+reading:
+  back: 返回练习场
+  public_notes: 公开笔记
+writeup_empty: 暂无解题思路
 note_empty: 暂无笔记
+notes_panel:
+  back: 返回列表
+  empty: 还没有人公开这道题的笔记。
+  unavailable: 这篇笔记不存在或已取消公开。
+  no_content: 这篇笔记暂无内容。
+  no_preview: 打开笔记查看内容
+  load_error: 无法加载公开笔记。
+  previous: 上一页
+  next: 下一页
 title: 标题
 description: 描述
 category: 分类
@@ -117,12 +126,11 @@ form:
     "true": 启用
     "false": 禁用
   has_writeup:
-    _: 是否提供题解
+    _: 是否提供解题思路
     "true": 是
     "false": 否
   writeup:
-    _: 题解
-    message: 请输入题解
+    message: 请输入解题思路
     placeholder: 很久很久以前…
   has_instance:
     _: 动态性
@@ -188,7 +196,7 @@ actions:
   update:
     success: "题目 {{title}} 更新成功。"
   writeup_update:
-    success: "题目 {{title}} 题解更新成功。"
+    success: "题目 {{title}} 的解题思路已更新。"
   instance_update:
     success: "题目 {{title}} 动态环境更新成功。"
   delete:

@@ -5,22 +5,68 @@ loading: 加载中
 filter: 筛选
 all: 全部
 exit: 退出
+navigation: 导航
+writeup: 解题思路
+note_editor:
+  conflict: 笔记已被修改或删除，请核对最新状态。
+  title: 我的笔记
+  private: 私密
+  public: 公开
+  make_public: 公开笔记
+history:
+  created: 创建于
+  updated: 更新于
+form:
+  optional: "（可选）"
+  unsaved: 有未保存的修改
+  saving: 保存中…
+  conflict: 服务器上的内容已更新，放弃修改可载入最新内容。
+image:
+  upload: "上传{{label}}"
+  replace: "更换{{label}}"
+  delete: "删除{{label}}"
+  delete_title: "删除{{label}}？"
+  delete_description: 删除后立即生效，放弃表单修改也无法恢复。
+  invalid: 请选择一张 PNG、JPEG 或 WebP 图片。
+validation:
+  required: 请填写此项。
+dialog:
+  unsaved: 未保存
+  discard_title: 放弃未保存的修改？
+  discard_message: 放弃后，本次修改将无法恢复。
 pagination:
+  page_size: 每页条数
   _: 分页
   items: 条
 actions:
+  upload: 上传
+  replace: 更换
+  preview: 预览
   add: 添加
   save: 保存
   cancel: 取消
+  keep_editing: 继续编辑
+  discard: 放弃修改
   confirm: 确认
   delete: 删除
   edit: 编辑
   refresh: 刷新
+  clear_datetime: 清除日期和时间
+  toggle_options: 展开或收起选项
+  clear_selection: 清除选择
   clear_cache: 清除缓存
   close: 关闭
 tooltip:
   copy: 复制到剪贴板
 editor:
+  toolbar:
+    heading: 标题
+    bold: 粗体
+    italic: 斜体
+    list: 无序列表
+    ordered-list: 有序列表
+    code: 行内代码
+    image: 插入图片
   image_upload:
     progress: "正在上传图片（{{percent}}%）"
     error: 图片上传失败

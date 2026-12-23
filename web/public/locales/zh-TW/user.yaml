@@ -26,7 +26,9 @@ settings:
     progress: "上傳進度 {{percent}}%"
     success: 頭像上傳成功。
     error: 頭像上傳失敗。
-    size_error: 頭像大小超過 5 MB 限制。
+    size_error:
+      title: 頭像過大
+      description: 請選擇不超過 5 MB 的圖片。
   avatar_delete_success: 頭像刪除成功。
 personal_access_tokens:
   _: 個人存取令牌
@@ -91,6 +93,12 @@ permissions:
     user:
       _: 使用者管理
       description: 管理使用者帳號與權限。
+    bulletin:
+      _: 公告管理
+      description: 編輯、發布、撤回、置頂及刪除全站公告。
+    note:
+      _: 筆記管理
+      description: 檢視公開與私密筆記，可將筆記設為私密或刪除。
 avatar: 頭像
 description: 個人簡介
 description_empty: 這個人很懶，什麼都沒留下。

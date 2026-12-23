@@ -3,7 +3,6 @@ id: ID
 info: 基本資訊
 members: 團隊成員
 write_up:
-  _: 解題報告
   submission:
     submitted_at: 送出時間
     submitted_at_empty: 尚未送出
@@ -16,7 +15,11 @@ write_up:
       progress: "上傳進度 {{percent}}%"
       success: 解題報告上傳成功。
       error: 解題報告上傳失敗。
-      hint: 請將解題報告匯出為 PDF 後上傳，檔案大小不得超過 50 MB。
+      choose: 選擇或拖曳 PDF 檔案
+      hint: "限一個 PDF 檔案，大小不得超過 {{sizeLimit}}。"
+      invalid: "請選擇一個有效的 PDF 檔案，大小不得超過 {{sizeLimit}}。"
+      remove: 移除所選檔案
+      replace: 取代已送出的解題報告
     download:
       _: 下載解題報告
 invite_code:
@@ -39,7 +42,6 @@ state:
   passed: 已核准
   state_wrapper: "（{{state}}）"
 has_writeup:
-  _: 解題報告
   "true": 已送出
   "false": 未送出
 search:
@@ -71,8 +73,8 @@ actions:
     success: 準備成功。
     description: "{{name}} 即將登場！"
     title: 最終確認
-    message: 此操作會將團隊狀態設為待審核。之後將無法新增或移除成員、退出比賽，或進行其他影響團隊狀態的操作。
-    of_course: 真的準備好了！
+    message: 確認參賽後，團隊成員將鎖定，無法再增減成員或退出比賽。
+    of_course: 確認參賽
   create:
     success: "團隊 {{name}} 建立成功。"
   join:
@@ -87,7 +89,9 @@ avatar:
     progress: "上傳進度 {{percent}}%"
     success: 頭像上傳成功。
     error: 頭像上傳失敗。
-    size_error: 頭像大小超過 5 MB 限制。
+    size_error:
+      title: 頭像過大
+      description: 請選擇不超過 5 MB 的圖片。
   delete:
     success: 頭像刪除成功。
   team_delete_success: "團隊 {{name}} 頭像刪除成功。"
@@ -101,3 +105,16 @@ form:
     placeholder: 請輸入邀請碼
     required: 請輸入邀請碼
     invalid: 無效的邀請碼
+errors:
+  invalid_invite_token: 邀請碼無效或已過期。
+  invalid_team: 團隊資訊無效。
+  member_limit_not_satisfied:
+    title: 團隊人數不符合參賽要求
+    description: 請調整成員人數後再試一次。
+  no_invite_token:
+    title: 尚無可用的邀請碼
+    description: 請先產生邀請碼。
+  no_other_member: 團隊至少需要保留一名其他成員。
+  not_found: 找不到團隊。
+  not_preparing: 團隊目前不在準備狀態。
+  user_already_in_game: 你已經參加了這場比賽。

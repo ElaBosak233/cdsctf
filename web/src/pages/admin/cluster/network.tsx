@@ -5,7 +5,6 @@ import {
   GlobeIcon,
   InfoIcon,
   RefreshCwIcon,
-  SaveIcon,
   ShieldCheckIcon,
 } from "lucide-react";
 import { useState } from "react";
@@ -18,8 +17,10 @@ import {
 } from "@/api/management/cluster";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { FormActions } from "@/components/ui/form-actions";
 import { Label } from "@/components/ui/label";
 import { LoadingOverlay } from "@/components/ui/loading-overlay";
+import { PageTitle } from "@/components/ui/page-title";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -35,7 +36,6 @@ import {
   rangeDraft,
 } from "./_blocks/network-ranges";
 import { NetworkStatus, StatusBadge } from "./_blocks/network-status";
-import { ClusterPageTitle } from "./_blocks/page-title";
 
 const queryKey = ["admin", "cluster", "network"] as const;
 type Draft = Required<NetworkSettings> & {
@@ -166,10 +166,9 @@ function NetworkForm({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b pb-5">
-        <ClusterPageTitle
-          icon={ShieldCheckIcon}
-          title={t("cluster:network.title")}
-        />
+        <PageTitle icon={<ShieldCheckIcon />}>
+          {t("cluster:network.title")}
+        </PageTitle>
         <div className="flex items-center gap-2 text-muted-foreground text-xs">
           <span>
             {t("cluster:network.revision", { revision: policy.revision })}
@@ -274,7 +273,16 @@ function NetworkForm({
             change({ excluded_cidrs, input })
           }
         />
-        <footer className="mt-auto space-y-3 border-t pt-5">
+        <FormActions
+          className="mt-auto"
+          dirty={!!draft}
+          pending={pending === "save"}
+          disabled={disabled}
+          onDiscard={() => {
+            setDraft(undefined);
+            setAttempted(false);
+          }}
+        >
           <div className="flex items-start gap-2 text-muted-foreground">
             <InfoIcon className="mt-0.5 size-4 shrink-0" />
             <p>
@@ -308,33 +316,7 @@ function NetworkForm({
               {t("cluster:network.revision_conflict")}
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            {draft && (
-              <Button
-                size="lg"
-                variant="outline"
-                disabled={!!pending}
-                onClick={() => {
-                  setDraft(undefined);
-                  setAttempted(false);
-                }}
-              >
-                {t("cluster:network.discard")}
-              </Button>
-            )}
-            <Button
-              type="submit"
-              className="flex-1"
-              size="lg"
-              variant="solid"
-              icon={<SaveIcon />}
-              disabled={disabled || !draft}
-              loading={pending === "save"}
-            >
-              {t("common:actions.save")}
-            </Button>
-          </div>
-        </footer>
+        </FormActions>
       </form>
     </div>
   );

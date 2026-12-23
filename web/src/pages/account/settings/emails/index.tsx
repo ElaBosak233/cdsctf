@@ -20,6 +20,7 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import {
   BASIC_PERMISSION,
@@ -75,21 +76,9 @@ export default function Index() {
         ])}
       >
         <div className={cn(["flex", "justify-between", "items-center"])}>
-          <div className={cn(["flex", "items-center", "gap-3"])}>
-            <div
-              className={cn([
-                "flex items-center justify-center",
-                "size-10 rounded-badge",
-                "bg-primary/10",
-                "shrink-0",
-              ])}
-            >
-              <MailsIcon className={cn(["size-5"])} />
-            </div>
-            <h2 className={cn(["text-base", "font-semibold"])}>
-              {t("user:settings.email")}
-            </h2>
-          </div>
+          <PageTitle as="h2" icon={<MailsIcon />}>
+            {t("user:settings.email")}
+          </PageTitle>
           <Button
             size={"md"}
             variant={"solid"}
@@ -193,15 +182,12 @@ export default function Index() {
           />
         </DialogContent>
       </Dialog>
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <DeleteDialog
-            email={deleteEmail}
-            onClose={() => setDeleteDialogOpen(false)}
-            bump={bump}
-          />
-        </DialogContent>
-      </Dialog>
+      <DeleteDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        email={deleteEmail}
+        bump={bump}
+      />
     </>
   );
 }

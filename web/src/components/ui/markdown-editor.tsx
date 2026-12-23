@@ -1,4 +1,4 @@
-import type { EditorView } from "@uiw/react-codemirror";
+import { type EditorView, Transaction } from "@uiw/react-codemirror";
 import {
   BoldIcon,
   CodeIcon,
@@ -8,6 +8,7 @@ import {
   ListIcon,
   ListOrderedIcon,
 } from "lucide-react";
+import { nanoid } from "nanoid";
 import type { ChangeEvent } from "react";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,11 +17,43 @@ import { Button } from "@/components/ui/button";
 import { Editor, type EditorProps } from "@/components/ui/editor";
 import { cn } from "@/utils";
 import { uploadFile } from "@/utils/file";
+import { uploadMarkerPattern } from "@/utils/markdown-upload";
 import { notifyApiError } from "@/utils/query";
+
+export { hasPendingImageUpload } from "@/utils/markdown-upload";
 
 type MarkdownEditorProps = Omit<EditorProps, "lang"> & {
   toolbarClassName?: string;
 };
+
+function replaceUploadMarker(view: EditorView, marker: string, insert: string) {
+  // The user may have moved, copied or removed the marker during the upload.
+  const ranges = [];
+  for (const match of view.state.doc.toString().matchAll(uploadMarkerPattern)) {
+    if (match[0] !== marker) continue;
+    ranges.push({ from: match.index, to: match.index + marker.length });
+  }
+  if (!ranges.length) return;
+
+  // Keep the image undoable without restoring a completed upload's marker.
+  const remove = view.state.update({
+    changes: ranges,
+    annotations: Transaction.addToHistory.of(false),
+  });
+  if (!insert) return view.dispatch(remove);
+  const replacements = view.state.changes(
+    ranges.map((range) => ({ ...range, insert }))
+  );
+  const add = remove.state.update({
+    userEvent: "input",
+    changes: ranges.map(({ from }) => ({
+      from: remove.changes.mapPos(from),
+      insert,
+    })),
+    selection: view.state.selection.map(replacements),
+  });
+  view.dispatch([remove, add]);
+}
 
 function resolveMediaMarkdown(response: unknown): string | null {
   if (!response || typeof response !== "object") return null;
@@ -96,6 +129,15 @@ function MarkdownEditor(props: MarkdownEditorProps) {
 
   const viewRef = useRef<EditorView | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const uploads = useRef(new Set<string>());
+
+  useEffect(() => {
+    const active = uploads.current;
+    return () => {
+      for (const id of active) toast.dismiss(id);
+      active.clear();
+    };
+  }, []);
 
   const insertAtCursor = useCallback(
     (text: string) => {
@@ -103,20 +145,16 @@ function MarkdownEditor(props: MarkdownEditorProps) {
       if (view) {
         const { from, to } = view.state.selection.main;
         view.dispatch({
+          userEvent: "input",
           changes: { from, to, insert: text },
           selection: { anchor: from + text.length },
         });
-        return { from, to: from + text.length };
+        return;
       }
 
       const source = value ?? "";
       const prefix = source.length > 0 && !source.endsWith("\n") ? "\n" : "";
-      const next = `${source}${prefix}${text}`;
-      onChange?.(next);
-      return {
-        from: next.length - text.length,
-        to: next.length,
-      };
+      onChange?.(`${source}${prefix}${text}`);
     },
     [onChange, value]
   );
@@ -234,70 +272,43 @@ function MarkdownEditor(props: MarkdownEditorProps) {
 
   const uploadAndInsert = useCallback(
     async (file: File) => {
-      const placeholder = "![Uploading](...)";
-      const { from, to } = insertAtCursor(placeholder);
+      const view = viewRef.current;
+      if (!view?.dom.isConnected) return;
+      const key = nanoid(10);
+      const id = `image-upload-${key}`;
+      const marker = `![Uploading](upload:${key})`;
+      const isCurrent = () => viewRef.current === view && view.dom.isConnected;
+      insertAtCursor(marker);
+      uploads.current.add(id);
 
-      toast.loading(
-        t("common:editor.image_upload.progress", { percent: "0" }),
-        {
-          id: "image-upload",
-        }
-      );
+      function showProgress({ percent }: { percent: number }) {
+        if (!isCurrent()) return;
+        toast.loading(
+          t("common:editor.image_upload.progress", {
+            percent: percent.toFixed(0),
+          }),
+          { id }
+        );
+      }
 
       try {
-        const res = await uploadFile("/api/media", [file], ({ percent }) => {
-          toast.loading(
-            t("common:editor.image_upload.progress", {
-              percent: percent.toFixed(0),
-            }),
-            { id: "image-upload" }
-          );
-        });
+        showProgress({ percent: 0 });
+        const res = await uploadFile("/api/media", [file], showProgress);
+        if (!isCurrent()) return;
         const replacement = resolveMediaMarkdown(res);
-        toast.dismiss("image-upload");
-        if (!replacement) return;
-
-        const view = viewRef.current;
-        if (view) {
-          const safeFrom = Math.min(from, view.state.doc.length);
-          const safeTo = Math.min(to, view.state.doc.length);
-          const current = view.state.doc.sliceString(safeFrom, safeTo);
-          if (current === placeholder) {
-            view.dispatch({
-              changes: { from: safeFrom, to: safeTo, insert: replacement },
-              selection: { anchor: safeFrom + replacement.length },
-            });
-            return;
-          }
-        }
-
-        const source = value ?? "";
-        onChange?.(source.replace(placeholder, replacement));
+        replaceUploadMarker(view, marker, replacement ?? "");
+        if (!replacement) toast.error(t("common:editor.image_upload.error"));
       } catch (error) {
-        toast.dismiss("image-upload");
+        if (!isCurrent()) return;
+        replaceUploadMarker(view, marker, "");
         await notifyApiError(error, {
-          id: "image-upload",
           title: t("common:editor.image_upload.error"),
         });
-        const view = viewRef.current;
-        if (view) {
-          const safeFrom = Math.min(from, view.state.doc.length);
-          const safeTo = Math.min(to, view.state.doc.length);
-          const current = view.state.doc.sliceString(safeFrom, safeTo);
-          if (current === placeholder) {
-            view.dispatch({
-              changes: { from: safeFrom, to: safeTo, insert: "" },
-              selection: { anchor: safeFrom },
-            });
-            return;
-          }
-        }
-
-        const source = value ?? "";
-        onChange?.(source.replace(placeholder, ""));
+      } finally {
+        if (uploads.current.delete(id)) toast.dismiss(id);
       }
     },
-    [insertAtCursor, onChange, t, value]
+    [insertAtCursor, t]
   );
 
   const handleImageSelected = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -334,11 +345,7 @@ function MarkdownEditor(props: MarkdownEditorProps) {
       if (files.length === 0) return;
       event.preventDefault();
 
-      void (async () => {
-        for (const file of files) {
-          await uploadAndInsert(file);
-        }
-      })();
+      for (const file of files) void uploadAndInsert(file);
     },
     [uploadAndInsert]
   );
@@ -369,6 +376,9 @@ function MarkdownEditor(props: MarkdownEditorProps) {
         {toolbarItems.map((item) => (
           <Button
             key={item.key}
+            aria-label={t(`common:editor.toolbar.${item.key}`)}
+            title={t(`common:editor.toolbar.${item.key}`)}
+            className="px-0"
             size="sm"
             square
             variant="ghost"

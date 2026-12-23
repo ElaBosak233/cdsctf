@@ -23,14 +23,7 @@ import { deleteUser, updateUser } from "@/api/management/users/user_id";
 import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogBody,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-} from "@/components/ui/dialog";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -206,6 +199,7 @@ function ActionsCell({ row }: { row: Row<UserAccountView> }) {
   const username = row.original.username;
   const sharedStore = useSharedStore();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const deleteLabel = t("user:actions.delete._");
   const [statusLoading, setStatusLoading] = useState(false);
   const isManagementUser = hasAnyPermission(
     row.original.permissions,
@@ -233,7 +227,7 @@ function ActionsCell({ row }: { row: Row<UserAccountView> }) {
   }
 
   async function handleDelete() {
-    await deleteUser({ id: id! });
+    await deleteUser({ id });
     toast.success(t("user:actions.delete.success", { username }));
     setDeleteDialogOpen(false);
     sharedStore?.setRefresh();
@@ -249,21 +243,14 @@ function ActionsCell({ row }: { row: Row<UserAccountView> }) {
         "[&>*]:shrink-0",
       ])}
     >
-      <Tooltip>
-        <TooltipTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="sm"
-              square
-              icon={<EditIcon />}
-              aria-label={t("user:actions.update._")}
-              render={<Link to={`/admin/users/${id}`} />}
-            />
-          }
-        />
-        <TooltipContent>{t("user:actions.update._")}</TooltipContent>
-      </Tooltip>
+      <Button
+        variant="ghost"
+        size="sm"
+        square
+        icon={<EditIcon />}
+        aria-label={t("user:actions.update._")}
+        render={<Link to={`/admin/users/${id}`} />}
+      />
       <DropdownMenu>
         <DropdownMenuTrigger
           render={
@@ -294,53 +281,30 @@ function ActionsCell({ row }: { row: Row<UserAccountView> }) {
             disabled={isManagementUser}
           >
             <TrashIcon />
-            {t("user:actions.delete._")}
+            {deleteLabel}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
-      <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-        <DialogContent>
-          <Card
-            className={cn([
-              "flex",
-              "w-full",
-              "max-w-xl",
-              "flex-col",
-              "overflow-hidden",
-              "rounded-elevated",
-              "shadow-lg",
-            ])}
-          >
-            <DialogHeader
-              className="p-5 pb-0"
-              icon={<TrashIcon />}
-              level="error"
-              title={t("user:actions.delete._")}
-            />
-            <DialogBody className="px-5 py-5">
-              <p className="text-sm leading-relaxed text-muted-foreground">
-                <Trans
-                  i18nKey="user:actions.delete.message"
-                  values={{ username }}
-                  components={{
-                    muted: <span className="text-muted-foreground" />,
-                  }}
-                />
-              </p>
-            </DialogBody>
-            <DialogFooter className="p-5 pt-0">
-              <Button
-                level="error"
-                variant="solid"
-                size="sm"
-                onClick={handleDelete}
-              >
-                {t("common:actions.confirm")}
-              </Button>
-            </DialogFooter>
-          </Card>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        icon={<TrashIcon />}
+        level="error"
+        title={deleteLabel}
+        confirmLabel={deleteLabel}
+        disabled={isManagementUser}
+        onConfirm={handleDelete}
+      >
+        <Trans
+          i18nKey="user:actions.delete.message"
+          values={{ username }}
+          components={{
+            muted: (
+              <span className="wrap-anywhere font-medium text-foreground" />
+            ),
+          }}
+        />
+      </ConfirmDialog>
     </div>
   );
 }

@@ -17,6 +17,7 @@ import {
   ItemSeparator,
   ItemTitle,
 } from "@/components/ui/item";
+import { PageTitle } from "@/components/ui/page-title";
 import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import type { EmailView } from "@/models/email";
@@ -85,26 +86,13 @@ export default function Emails() {
           "justify-between",
         ])}
       >
-        <div className={cn(["flex", "items-center", "gap-3"])}>
-          <div
-            className={cn([
-              "flex items-center justify-center",
-              "size-10 rounded-badge",
-              "bg-primary/10",
-              "shrink-0",
-            ])}
-          >
-            <MailIcon className={cn(["size-5"])} />
-          </div>
-          <div className={cn(["space-y-1", "min-w-0"])}>
-            <h2 className={cn(["text-base", "font-semibold"])}>
-              {t("user:emails._")}
-            </h2>
-            <p className={cn(["text-muted-foreground", "text-sm"])}>
-              {t("user:emails.brief")}
-            </p>
-          </div>
-        </div>
+        <PageTitle
+          as="h2"
+          icon={<MailIcon />}
+          description={t("user:emails.brief")}
+        >
+          {t("user:emails._")}
+        </PageTitle>
         <div className={cn(["flex", "items-center", "gap-2"])}>
           <Button
             size={"sm"}
@@ -229,18 +217,13 @@ export default function Emails() {
             </DialogContent>
           </Dialog>
 
-          <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-            <DialogContent
-              className={cn(["border-none", "bg-transparent", "shadow-none"])}
-            >
-              <DeleteEmailDialog
-                userId={userId}
-                email={deleteTarget}
-                onClose={() => setDeleteDialogOpen(false)}
-                onSuccess={handleRefresh}
-              />
-            </DialogContent>
-          </Dialog>
+          <DeleteEmailDialog
+            open={deleteDialogOpen}
+            onOpenChange={setDeleteDialogOpen}
+            userId={userId}
+            email={deleteTarget}
+            onSuccess={handleRefresh}
+          />
         </>
       )}
     </div>
