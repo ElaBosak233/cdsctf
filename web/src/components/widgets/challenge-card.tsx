@@ -71,6 +71,7 @@ function ChallengeCard(props: ChallengeCardProps) {
           "rounded-xl",
           "overflow-hidden",
           isSolved &&
+            !isGameContext &&
             "border-success/35 bg-[color-mix(in_oklab,var(--success)_4.5%,var(--card))] hover:border-success/55",
           isCheated &&
             "border-error/35 bg-[color-mix(in_oklab,var(--error)_4.5%,var(--card))]",
