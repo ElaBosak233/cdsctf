@@ -200,11 +200,14 @@ pub async fn delete(
     notice_id: i64,
     game_id: i64,
 ) -> Result<(), DbError> {
-    Entity::delete_many()
+    let result = Entity::delete_many()
         .filter(Column::Id.eq(notice_id))
         .filter(Column::GameId.eq(game_id))
         .exec(conn)
         .await?;
+    if result.rows_affected == 0 {
+        return Err(DbError::NotFound("game_notice_not_found".into()));
+    }
     tracing::info!(
         resource = "game_notice",
         action = "delete",

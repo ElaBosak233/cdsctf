@@ -23,6 +23,7 @@ edit:
   team: Teams
   notice: Notices
   submission: Submissions
+  events: Event stream
   recalculate: Recalculate
 title: Title
 public: Public
@@ -224,6 +225,41 @@ team:
     refuse: Refuse
     pass: Pass
     message: "Team {{name}} states updated successfully."
+events:
+  enable:
+    _: Generate key
+    confirm: "Generate a read-only key for “{{title}}”? All clients share this key. Generating a new key invalidates any previous key."
+  rotate:
+    _: Rotate key
+    confirm: "Rotating the key for “{{title}}” disconnects all clients. Update each client with the new key."
+  disable:
+    _: Disable stream
+    confirm: "Disabling the event stream for “{{title}}” revokes the key and disconnects all clients. You’ll need a new key to enable it again."
+  disabled: Event stream disabled.
+  load_error: Could not load the event stream status.
+  token:
+    title: Event stream key generated
+    description: You can only view this key once. Copy it now and store it securely.
+    copy: Copy
+    acknowledge: Got it
+  copied: Key copied.
+  copy_error: Copy failed. Select the text and copy it manually.
+  endpoint:
+    _: SSE endpoint
+    copy: Copy endpoint
+    copied: Endpoint copied.
+    copy_command: Copy cURL command
+    hint: Set the CDS_EVENT_TOKEN environment variable to the key before running this command. Add the client query parameter to name the client.
+  types: Event types
+  filter_hint: Select events to update the endpoint and sample command. Leave all boxes unchecked to receive all events.
+  connections:
+    _: Connected clients
+    client: Client
+    ip: IP address
+    connected_at: Connected at
+    unnamed: Unnamed
+    empty: No clients connected.
+    unavailable: Connection status is temporarily unavailable.
 notice:
   back_to_list: Back to notices
   _: Notice

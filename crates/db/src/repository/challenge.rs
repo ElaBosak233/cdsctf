@@ -283,6 +283,15 @@ pub async fn find_display_by_ids(
         .collect())
 }
 
+/// Check whether a challenge still exists without loading its private data.
+pub async fn exists(conn: &impl ConnectionTrait, challenge_id: i64) -> Result<bool, DbError> {
+    Ok(Entity::find_by_id(challenge_id)
+        .filter(Column::DeletedAt.is_null())
+        .count(conn)
+        .await?
+        > 0)
+}
+
 /// Looks up a single-table projection by id.
 pub async fn find_by_id<T>(
     conn: &impl ConnectionTrait,
@@ -412,14 +421,21 @@ pub async fn delete(
         .await?
         .ok_or_else(|| DbError::NotFound(format!("challenge_{challenge_id}")))?;
 
-    let _ = ActiveModel {
-        id: Set(challenge.id),
-        updated_by: Set(operator_id),
-        deleted_at: Set(Some(time::OffsetDateTime::now_utc())),
-        ..Default::default()
+    let now = time::OffsetDateTime::now_utc();
+    let result = Entity::update_many()
+        .set(ActiveModel {
+            updated_by: Set(operator_id),
+            updated_at: Set(now),
+            deleted_at: Set(Some(now)),
+            ..Default::default()
+        })
+        .filter(Column::Id.eq(challenge_id))
+        .filter(Column::DeletedAt.is_null())
+        .exec(conn)
+        .await?;
+    if result.rows_affected == 0 {
+        return Err(DbError::NotFound(format!("challenge_{challenge_id}")));
     }
-    .update(conn)
-    .await?;
     tracing::info!(
         resource = "challenge",
         action = "delete",

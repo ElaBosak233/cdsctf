@@ -16,19 +16,12 @@ mod poster;
 /// Defines the `team` submodule (see sibling `*.rs` files).
 pub mod team;
 
-use std::{convert::Infallible, sync::Arc};
+pub(crate) mod events;
 
-use axum::{
-    Json, Router,
-    extract::State,
-    response::{
-        IntoResponse, Sse,
-        sse::{Event as SseEvent, KeepAlive},
-    },
-};
+use std::sync::Arc;
+
+use axum::{Json, Router, extract::State};
 use cds_db::{GameView, ScoreboardEntry, game_challenge::FindGameChallengeOptions};
-use cds_event::SubscribeOptions;
-use futures_util::StreamExt as _;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use utoipa_axum::{
@@ -47,7 +40,6 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
     OpenApiRouter::from(Router::new().with_state(state.clone()))
         .routes(routes!(get_game).with_state(state.clone()))
         .routes(routes!(get_game_scoreboard).with_state(state.clone()))
-        .routes(routes!(get_events).with_state(state.clone()))
         .nest("/challenges", challenge::router(state.clone()))
         .nest("/teams", team::router(state.clone()))
         .nest("/notices", notice::router(state.clone()))
@@ -222,50 +214,6 @@ pub async fn get_game_scoreboard(
         .await;
 
     Ok(Json(response))
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize, utoipa::ToSchema, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-pub struct GetEventsRequest {
-    pub token: String,
-}
-
-/// Returns events.
-#[utoipa::path(
-    get,
-    path = "/events",
-    tag = "game",
-    params(
-        ("game_id" = i64, Path, description = "Game id"),
-        GetEventsRequest,
-    ),
-    responses(
-        (status = 200, description = "SSE stream", content_type = "text/event-stream"),
-        (status = 500, description = "Server error", body = crate::traits::ErrorResponse),
-    )
-)]
-#[tracing::instrument(skip_all, fields(handler = "get_events"))]
-pub async fn get_events(
-    State(s): State<Arc<AppState>>,
-    Path(game_id): Path<i64>,
-    Query(params): Query<GetEventsRequest>,
-) -> Result<impl IntoResponse, WebError> {
-    let stream = s
-        .event
-        .subscribe(SubscribeOptions {
-            game_id: Some(game_id),
-            token: Some(params.token),
-        })
-        .await?;
-
-    let sse_stream = stream.map(|event| {
-        let Ok(evt) = event;
-
-        // SAFETY: Infallible.
-        Ok::<SseEvent, Infallible>(SseEvent::default().json_data(evt).unwrap())
-    });
-
-    Ok(Sse::new(sse_stream).keep_alive(KeepAlive::default()))
 }
 
 #[cfg(test)]

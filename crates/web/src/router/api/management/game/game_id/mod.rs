@@ -7,6 +7,8 @@ mod challenge;
 /// Defines the `icon` submodule (see sibling `*.rs` files).
 mod icon;
 
+mod events;
+
 /// Defines the `notice` submodule (see sibling `*.rs` files).
 mod notice;
 
@@ -47,6 +49,7 @@ pub fn router(state: Arc<AppState>) -> OpenApiRouter<Arc<AppState>> {
         .routes(routes!(update_game).with_state(state.clone()))
         .routes(routes!(delete_game).with_state(state.clone()))
         .routes(routes!(calculate_game).with_state(state.clone()))
+        .nest("/events", events::router())
         .nest("/challenges", challenge::router(state.clone()))
         .nest("/teams", team::router(state.clone()))
         .nest("/users", user::router(state.clone()))
@@ -124,6 +127,7 @@ pub async fn update_game(
 ) -> Result<Json<AdminGameDetailResponse>, WebError> {
     let game = crate::util::loader::prepare_game(&s.db.conn, game_id).await?;
 
+    let (enabled, paused, blacked_out) = (game.enabled, game.paused, game.blacked_out);
     let before = serde_json::json!({"enabled": game.enabled, "public": game.public, "paused": game.paused, "blacked_out": game.blacked_out, "member_limit_min": game.member_limit_min, "member_limit_max": game.member_limit_max, "writeup_required": game.writeup_required, "timeslots": game.timeslots, "started_at": game.started_at, "frozen_at": game.frozen_at, "ended_at": game.ended_at});
     let game = cds_db::game::update::<cds_db::GameDetail>(
         &s.db.conn,
@@ -149,6 +153,20 @@ pub async fn update_game(
         },
     )
     .await?;
+
+    if game.enabled != enabled || game.blacked_out != blacked_out || game.paused != paused {
+        crate::util::event::configuration_changed(&s, game_id, !game.enabled).await;
+    }
+    if game.paused != paused {
+        use cds_event::types::EventPayload;
+        let title = game.title.clone();
+        let payload = if game.paused {
+            EventPayload::GamePaused { title }
+        } else {
+            EventPayload::GameResumed { title }
+        };
+        crate::util::event::publish(&s, game_id, payload).await;
+    }
 
     tracing::info!(
         resource = "game",
@@ -180,7 +198,8 @@ pub async fn delete_game(
     Path(game_id): Path<i64>,
 ) -> Result<Json<EmptyJson>, WebError> {
     let game = crate::util::loader::prepare_game(&s.db.conn, game_id).await?;
-    let _ = cds_db::game::delete(&s.db.conn, game.id).await?;
+    cds_db::game::delete(&s.db.conn, game.id).await?;
+    crate::util::event::configuration_changed(&s, game.id, true).await;
     Ok(Json(EmptyJson::default()))
 }
 

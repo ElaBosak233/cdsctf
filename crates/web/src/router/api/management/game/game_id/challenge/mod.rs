@@ -147,6 +147,7 @@ pub async fn create_game_challenge(
         },
     )
     .await?;
+    crate::util::event::publish_challenge(&s, None, Some(&game_challenge)).await;
     s.score.invalidate(game.id).await;
     let snap = s.score.snapshot(game.id).await?;
     game_challenge.pts = snap.challenge_pts(game_challenge.challenge_id);

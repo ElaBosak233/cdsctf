@@ -72,6 +72,40 @@ pub async fn exists(
     Ok(membership_query(game_id, challenge_id).count(conn).await? > 0)
 }
 
+/// Tests player visibility without loading challenge internals.
+pub async fn is_enabled(
+    conn: &impl ConnectionTrait,
+    game_id: i64,
+    challenge_id: i64,
+) -> Result<bool, DbError> {
+    Ok(membership_query(game_id, challenge_id)
+        .inner_join(super::challenge::Entity)
+        .filter(super::challenge::Column::DeletedAt.is_null())
+        .filter(Column::Enabled.eq(true))
+        .count(conn)
+        .await?
+        > 0)
+}
+
+/// Games with an enabled binding and an active feed for a shared challenge.
+pub async fn event_game_ids(
+    conn: &impl ConnectionTrait,
+    challenge_id: i64,
+) -> Result<Vec<i64>, DbError> {
+    use crate::entity::game;
+    Ok(Entity::find()
+        .inner_join(game::Entity)
+        .select_only()
+        .column(Column::GameId)
+        .filter(Column::ChallengeId.eq(challenge_id))
+        .filter(Column::Enabled.eq(true))
+        .filter(game::Column::Enabled.eq(true))
+        .filter(game::Column::EventTokenHash.is_not_null())
+        .into_tuple::<i64>()
+        .all(conn)
+        .await?)
+}
+
 fn membership_query(game_id: i64, challenge_id: i64) -> sea_orm::Select<Entity> {
     Entity::find()
         .filter(Column::GameId.eq(game_id))
@@ -291,11 +325,14 @@ pub async fn delete(
     game_id: i64,
     challenge_id: i64,
 ) -> Result<(), DbError> {
-    Entity::delete_many()
+    let result = Entity::delete_many()
         .filter(Column::GameId.eq(game_id))
         .filter(Column::ChallengeId.eq(challenge_id))
         .exec(conn)
         .await?;
+    if result.rows_affected == 0 {
+        return Err(DbError::NotFound("game_challenge_not_found".into()));
+    }
     tracing::info!(
         resource = "game_challenge",
         action = "delete",

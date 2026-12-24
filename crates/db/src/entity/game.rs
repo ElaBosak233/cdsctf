@@ -37,6 +37,8 @@ pub struct Model {
     pub ended_at: time::OffsetDateTime,
     pub icon_hash: Option<String>,
     pub poster_hash: Option<String>,
+    #[serde(skip)]
+    pub event_token_hash: Option<String>,
     #[serde(with = "crate::time_format")]
     pub created_at: time::OffsetDateTime,
     #[sea_orm(has_many)]

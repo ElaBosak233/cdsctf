@@ -39,6 +39,8 @@ async fn main() -> Result<(), anyhow::Error> {
             &state.checker,
             &state.score,
             &state.mailbox,
+            &state.event,
+            &state.cache,
         )
         .await?;
     }
@@ -103,9 +105,8 @@ async fn bootstrap() -> Result<Arc<AppState>, anyhow::Error> {
 
     let media = cds_media::init(&env).await?;
     let queue = cds_queue::init(&env).await?;
-    let event = cds_event::init(&queue)?;
-
     let cache = cds_cache::init(&env).await?;
+    let event = cds_event::init(&queue, &cache).await?;
     let db = cds_db::init(&env).await?;
 
     cds_migrator::run(&db).await?;

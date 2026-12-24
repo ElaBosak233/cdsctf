@@ -23,6 +23,7 @@ edit:
   team: チーム
   notice: お知らせ
   submission: 提出
+  events: イベント配信
   recalculate: 再計算
 title: タイトル
 public: 公開
@@ -222,6 +223,41 @@ team:
     refuse: 拒否
     pass: 承認
     message: チーム {{name}} の状態を更新しました。
+events:
+  enable:
+    _: キーを発行
+    confirm: "「{{title}}」の読み取り専用キーを発行しますか？すべてのクライアントでこのキーを共有します。以前のキーは無効になります。"
+  rotate:
+    _: キーを再発行
+    confirm: "「{{title}}」のキーを再発行すると、現在の接続が切断されます。すべてのクライアントで新しいキーを設定してください。"
+  disable:
+    _: 配信を停止
+    confirm: "「{{title}}」のイベント配信を停止すると、キーが無効になり、すべてのクライアントが切断されます。再開には新しいキーの発行が必要です。"
+  disabled: イベント配信を停止しました。
+  load_error: イベントの配信状況を取得できませんでした。
+  token:
+    title: 配信キーを発行しました
+    description: キーは一度だけ表示されます。今すぐコピーして安全な場所に保管してください。
+    copy: コピー
+    acknowledge: 確認しました
+  copied: キーをコピーしました。
+  copy_error: コピーできませんでした。手動でコピーしてください。
+  endpoint:
+    _: SSE 接続先 URL
+    copy: 接続先 URL をコピー
+    copied: 接続先 URL をコピーしました。
+    copy_command: cURL コマンドをコピー
+    hint: 実行前に環境変数 CDS_EVENT_TOKEN にキーを設定してください。URL に client パラメーターを追加するとクライアント名を指定できます。
+  types: イベントの種類
+  filter_hint: 受信するイベントを選ぶと、接続先 URL とコマンド例が更新されます。未選択の場合はすべてのイベントを受信します。
+  connections:
+    _: 接続中のクライアント
+    client: クライアント
+    ip: IP アドレス
+    connected_at: 接続日時
+    unnamed: 名前なし
+    empty: 接続中のクライアントはありません。
+    unavailable: 現在、接続状況を取得できません。
 notice:
   back_to_list: お知らせ一覧に戻る
   _: お知らせ

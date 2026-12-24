@@ -68,6 +68,12 @@ pub fn openapi_documented_under_api(state: Arc<AppState>) -> OpenApiRouter<Arc<A
                 crate::middleware::auth::require_management,
             )),
         )
+        .route_layer(axum::middleware::from_fn_with_state(
+            state,
+            crate::middleware::auth::extract,
+        ))
+        // The event feed authenticates with a game credential, never a PAT or cookie.
+        .merge(game::game_id::events::router())
 }
 
 /// Welcome payload for `GET /api/`.

@@ -6,6 +6,7 @@ import {
   LibraryIcon,
   MessageCircleIcon,
   MoonIcon,
+  RadioIcon,
   RefreshCwIcon,
   UsersRoundIcon,
 } from "lucide-react";
@@ -82,6 +83,11 @@ export default function Layout() {
         link: `/admin/games/${game_id}/notices`,
         name: t("game:edit.notice"),
         icon: <MessageCircleIcon />,
+      },
+      {
+        link: `/admin/games/${game_id}/events`,
+        name: t("game:edit.events"),
+        icon: <RadioIcon />,
       },
     ];
   }, [game_id, t]);

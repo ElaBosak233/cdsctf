@@ -43,6 +43,7 @@ impl MigratorTrait for Migrator {
             Box::new(migrations::m20261218_000001_cluster_permission::Migration),
             Box::new(migrations::m20261220_000001_create_bulletin::Migration),
             Box::new(migrations::m20261220_000002_bulletin_note_permissions::Migration),
+            Box::new(migrations::m20261223_000001_game_event_token::Migration),
         ]
     }
 }

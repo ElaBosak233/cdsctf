@@ -1,4 +1,5 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
+import { CheckboxGroup } from "@base-ui/react/checkbox-group";
 import { CheckIcon } from "lucide-react";
 import type * as React from "react";
 import { cn } from "@/utils";
@@ -74,4 +75,4 @@ function CheckboxOption({
   );
 }
 
-export { Checkbox, CheckboxOption };
+export { Checkbox, CheckboxGroup, CheckboxOption };

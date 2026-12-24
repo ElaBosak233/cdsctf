@@ -72,3 +72,5 @@ pub mod m20261218_000001_cluster_permission;
 pub mod m20261220_000001_create_bulletin;
 
 pub mod m20261220_000002_bulletin_note_permissions;
+
+pub mod m20261223_000001_game_event_token;

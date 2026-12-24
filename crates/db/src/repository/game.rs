@@ -35,6 +35,54 @@ pub struct UserGameSummary {
     pub created_at: time::OffsetDateTime,
 }
 
+/// Internal projection used at handshake and during delivery. Never serialize
+/// it.
+#[derive(FromQueryResult)]
+pub struct EventConfig {
+    pub event_token_hash: Option<String>,
+    pub enabled: bool,
+    pub blacked_out: bool,
+    pub paused: bool,
+    pub started_at: time::OffsetDateTime,
+    pub ended_at: time::OffsetDateTime,
+}
+
+pub async fn find_event_config(
+    conn: &impl ConnectionTrait,
+    game_id: i64,
+) -> Result<Option<EventConfig>, DbError> {
+    Ok(Entity::find_by_id(game_id)
+        .select_only()
+        .columns([
+            Column::EventTokenHash,
+            Column::Enabled,
+            Column::BlackedOut,
+            Column::Paused,
+            Column::StartedAt,
+            Column::EndedAt,
+        ])
+        .into_model::<EventConfig>()
+        .one(conn)
+        .await?)
+}
+
+/// Replace only the event credential. Never include its digest in audit fields.
+pub async fn set_event_token(
+    conn: &impl ConnectionTrait,
+    game_id: i64,
+    hash: Option<String>,
+) -> Result<(), DbError> {
+    let result = Entity::update_many()
+        .col_expr(Column::EventTokenHash, Expr::value(hash))
+        .filter(Column::Id.eq(game_id))
+        .exec(conn)
+        .await?;
+    if result.rows_affected == 0 {
+        return Err(DbError::NotFound("game_not_found".to_owned()));
+    }
+    Ok(())
+}
+
 /// Minimal competition time window needed by submission finalization.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, FromQueryResult)]
 pub struct FreezeWindow {

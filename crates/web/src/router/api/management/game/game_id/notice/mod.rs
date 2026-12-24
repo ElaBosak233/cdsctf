@@ -148,6 +148,7 @@ pub async fn create_game_notice(
     )
     .await?;
 
+    crate::util::event::publish_notice(&s, &game_notice, true).await;
     Ok((
         StatusCode::CREATED,
         Json(GameNoticeResponse {
@@ -217,6 +218,17 @@ pub async fn update_game_notice(
         None => NotSet,
     };
 
+    // A no-op edit must not change the revision used for SSE replay.
+    if !matches!(&next_title, Set(title) if title != &existing.title)
+        && !matches!(&next_content, Set(content) if content != &existing.content)
+        && !matches!(next_challenge_id, Set(id) if id != existing.challenge_id)
+    {
+        let notice = cds_db::game_notice::find_admin_view_by_id(&s.db.conn, notice_id, game_id)
+            .await?
+            .ok_or_else(|| WebError::NotFound(json!("notice_not_found")))?;
+        return Ok(Json(GameNoticeResponse { notice }));
+    }
+
     let operator_id = ext.operator.as_ref().map(|u| u.id);
 
     let updated = cds_db::game_notice::update(
@@ -233,6 +245,7 @@ pub async fn update_game_notice(
     )
     .await?;
 
+    crate::util::event::publish_notice(&s, &updated, false).await;
     Ok(Json(GameNoticeResponse { notice: updated }))
 }
 
@@ -255,7 +268,22 @@ pub async fn delete_game_notice(
     State(s): State<Arc<AppState>>,
     Path((game_id, notice_id)): Path<(i64, i64)>,
 ) -> Result<Json<EmptyJson>, WebError> {
+    let notice = cds_db::game_notice::find_model_by_id(&s.db.conn, notice_id, game_id)
+        .await?
+        .ok_or_else(|| WebError::NotFound(json!("notice_not_found")))?;
+    let visible = match notice.challenge_id {
+        Some(id) => cds_db::game_challenge::is_enabled(&s.db.conn, game_id, id).await?,
+        None => true,
+    };
     cds_db::game_notice::delete(&s.db.conn, notice_id, game_id).await?;
+    if visible {
+        crate::util::event::publish(
+            &s,
+            game_id,
+            cds_event::types::EventPayload::NoticeDeleted { notice_id },
+        )
+        .await;
+    }
     Ok(Json(EmptyJson::default()))
 }
 

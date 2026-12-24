@@ -569,6 +569,14 @@ const router = createBrowserRouter([
                     }),
                   },
                   {
+                    path: "events",
+                    lazy: async () => ({
+                      Component: (
+                        await import("@/pages/admin/games/game_id/events")
+                      ).default,
+                    }),
+                  },
+                  {
                     path: "submissions",
                     lazy: async () => ({
                       Component: (

@@ -200,10 +200,26 @@ impl IntoResponse for WebError {
                 StatusCode::INTERNAL_SERVER_ERROR,
                 serde_json::json!(err.to_string()),
             ),
-            Self::EventError(err) => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                serde_json::json!(err.to_string()),
-            ),
+            Self::EventError(err) => match err {
+                cds_event::EventError::InvalidCursor => (
+                    StatusCode::BAD_REQUEST,
+                    serde_json::json!("invalid_event_cursor"),
+                ),
+                cds_event::EventError::ExpiredCursor => {
+                    (StatusCode::GONE, serde_json::json!("event_cursor_expired"))
+                }
+                cds_event::EventError::ConnectionLimit => (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    serde_json::json!("event_connection_limit"),
+                ),
+                _ => {
+                    error!(?err, "event service unavailable");
+                    (
+                        StatusCode::SERVICE_UNAVAILABLE,
+                        serde_json::json!("event_unavailable"),
+                    )
+                }
+            },
             Self::CaptchaError(err) => match err {
                 cds_captcha::traits::CaptchaError::Gone => {
                     (StatusCode::GONE, serde_json::json!(err.to_string()))

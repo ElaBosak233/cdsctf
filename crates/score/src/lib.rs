@@ -8,8 +8,8 @@
 //! - Shared score state lives solely in Valkey — there is no per-pod L1 cache
 //!   or background invalidation listener to keep coherent.
 //! - After any score-affecting PostgreSQL commit, writers call
-//!   [`Score::invalidate`], which increments a monotonic Valkey epoch
-//!   (`INCR score:ver:{game_id}`).
+//!   [`Score::invalidate`], which increments a monotonic Valkey epoch (`INCR
+//!   score:ver:{game_id}`).
 //! - Rebuilds always read `captured_ver = GET score:ver:{game_id}` **before**
 //!   querying PostgreSQL, then commit the MessagePack snapshot via an atomic
 //!   Lua CAS script (`my_ver >= snap_ver`). Therefore:
@@ -207,7 +207,8 @@ impl Score {
         ))
     }
 
-    async fn read_epoch(&self, game_id: i64) -> Result<u64, redis::RedisError> {
+    /// Read the shared version without loading or rebuilding a score snapshot.
+    pub async fn read_epoch(&self, game_id: i64) -> Result<u64, redis::RedisError> {
         let mut conn = self.cache.connection();
         let value: Option<u64> = conn.get(self.ver_key(game_id)).await?;
         Ok(value.unwrap_or(0))

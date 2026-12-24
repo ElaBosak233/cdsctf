@@ -191,7 +191,7 @@ pub async fn extract(
     Ok(next.run(req).await)
 }
 
-fn parse_bearer(value: &axum::http::HeaderValue) -> Option<String> {
+pub(crate) fn parse_bearer(value: &axum::http::HeaderValue) -> Option<String> {
     let value = value.to_str().ok()?;
     let (scheme, credentials) = value.split_once(' ')?;
     if !scheme.eq_ignore_ascii_case("bearer") || credentials.is_empty() {

@@ -99,13 +99,13 @@ pub async fn update_challenge(
     Path(challenge_id): Path<i64>,
     VJson(body): VJson<UpdateChallengeRequest>,
 ) -> Result<Json<AdminChallengeResponse>, WebError> {
-    let challenge = crate::util::loader::prepare_challenge(&s.db.conn, challenge_id).await?;
+    let previous = crate::util::loader::prepare_challenge(&s.db.conn, challenge_id).await?;
     let operator_id = ext.operator.as_ref().map(|u| u.id);
 
     let challenge = cds_db::challenge::update(
         &s.db.conn,
         cds_db::challenge::ActiveModel {
-            id: Unchanged(challenge.id),
+            id: Unchanged(previous.id),
             title: body.title.map_or(NotSet, Set),
             description: body.description.map_or(NotSet, Set),
             tags: body.tags.map_or(NotSet, Set),
@@ -120,6 +120,15 @@ pub async fn update_challenge(
     )
     .await?;
 
+    if previous.title != challenge.title
+        || previous.description != challenge.description
+        || previous.category != challenge.category
+        || previous.tags != challenge.tags
+        || previous.has_attachment != challenge.has_attachment
+        || previous.has_instance != challenge.has_instance
+    {
+        crate::util::event::publish_challenge_edit(&s, &challenge, false).await;
+    }
     Ok(Json(AdminChallengeResponse { challenge }))
 }
 
@@ -145,6 +154,7 @@ pub async fn delete_challenge(
     let challenge = crate::util::loader::prepare_challenge(&s.db.conn, challenge_id).await?;
     let operator_id = ext.operator.as_ref().map(|u| u.id);
     cds_db::challenge::delete(&s.db.conn, challenge.id, operator_id).await?;
+    crate::util::event::publish_challenge_edit(&s, &challenge, true).await;
     Ok(Json(EmptyJson::default()))
 }
 

@@ -12,11 +12,7 @@ mod proxy;
 
 use std::sync::Arc;
 
-use axum::{
-    Router,
-    middleware::{from_fn, from_fn_with_state},
-    routing::get,
-};
+use axum::{Router, middleware::from_fn, routing::get};
 use time::Duration;
 use tower_governor::{GovernorLayer, governor::GovernorConfigBuilder};
 use tower_sessions::{Expiry, SessionManagerLayer, cookie::SameSite};
@@ -84,8 +80,6 @@ pub async fn router(state: Arc<AppState>) -> Router<Arc<AppState>> {
         protected =
             protected.layer(GovernorLayer::new(governor_conf).error_handler(governor_error));
     }
-
-    protected = protected.route_layer(from_fn_with_state(state.clone(), middleware::auth::extract));
 
     let mut base = Router::new()
         .route("/healthz", get(healthz::healthz))

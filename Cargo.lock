@@ -1065,12 +1065,18 @@ version = "1.12.0"
 dependencies = [
  "anyhow",
  "async-stream",
+ "cds-cache",
+ "cds-env",
  "cds-queue",
  "futures-util",
+ "nanoid",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "time",
+ "tokio",
  "tracing",
+ "utoipa",
 ]
 
 [[package]]
@@ -1159,10 +1165,12 @@ dependencies = [
  "anyhow",
  "async-nats",
  "cds-env",
+ "futures-util",
  "nanoid",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "tokio",
  "tracing",
 ]
 
@@ -1218,6 +1226,7 @@ version = "1.12.0"
 dependencies = [
  "anyhow",
  "argon2",
+ "async-stream",
  "axum",
  "cds-cache",
  "cds-captcha",
@@ -1268,6 +1277,7 @@ dependencies = [
  "cds-checker",
  "cds-db",
  "cds-env",
+ "cds-event",
  "cds-mailbox",
  "cds-media",
  "cds-migrator",

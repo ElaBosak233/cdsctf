@@ -22,6 +22,7 @@ edit:
   team: 团队
   notice: 通知
   submission: 提交
+  events: 事件推送
   recalculate: 重新计算分数
 id: ID
 title: 标题
@@ -224,6 +225,41 @@ team:
     refuse: 打回
     pass: 通过
     message: "团队 {{name}} 状态更新成功。"
+events:
+  enable:
+    _: 生成密钥
+    confirm: "为「{{title}}」生成只读密钥？所有客户端共用这把密钥。生成后，先前的密钥将失效。"
+  rotate:
+    _: 重新生成密钥
+    confirm: "重新生成「{{title}}」的密钥后，现有连接将断开。所有客户端都需要换用新密钥。"
+  disable:
+    _: 停用推送
+    confirm: "停用「{{title}}」的事件推送将撤销密钥并断开所有客户端。再次开启时需要生成新密钥。"
+  disabled: 事件推送已停用。
+  load_error: 无法获取事件推送状态。
+  token:
+    title: 推送密钥已生成
+    description: 这把密钥仅显示一次。请立即复制并保存在安全的位置。
+    copy: 复制
+    acknowledge: 我知道了
+  copied: 已复制密钥。
+  copy_error: 复制失败，请手动复制。
+  endpoint:
+    _: SSE 订阅地址
+    copy: 复制订阅地址
+    copied: 已复制订阅地址。
+    copy_command: 复制 cURL 命令
+    hint: 请先将密钥保存到环境变量 CDS_EVENT_TOKEN 中。可在地址中添加 client 参数，指定客户端名称。
+  types: 事件类型
+  filter_hint: 选择要接收的事件，订阅地址和示例命令会随之更新。留空接收全部事件。
+  connections:
+    _: 在线客户端
+    client: 客户端
+    ip: IP 地址
+    connected_at: 连接时间
+    unnamed: 未命名
+    empty: 暂无客户端连接。
+    unavailable: 暂时无法获取在线状态。
 notice:
   back_to_list: 返回公告列表
   _: 通知

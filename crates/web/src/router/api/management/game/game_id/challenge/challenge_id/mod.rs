@@ -8,7 +8,6 @@ use cds_db::sea_orm::{
     ActiveValue::{Set, Unchanged},
     NotSet,
 };
-use cds_event::types::game_challenge::{GameChallengeEvent, GameChallengeEventType};
 use serde::{Deserialize, Serialize};
 use serde_with::serde_as;
 use utoipa_axum::{
@@ -84,6 +83,8 @@ pub async fn update_game_challenge(
     )
     .await?;
 
+    crate::util::event::publish_challenge(&s, Some(&game_challenge), Some(&new_game_challenge))
+        .await;
     let score_changed = game_challenge.difficulty != new_game_challenge.difficulty
         || game_challenge.max_pts != new_game_challenge.max_pts
         || game_challenge.min_pts != new_game_challenge.min_pts
@@ -93,18 +94,6 @@ pub async fn update_game_challenge(
     }
     let snap = s.score.snapshot(new_game_challenge.game_id).await?;
     new_game_challenge.pts = snap.challenge_pts(new_game_challenge.challenge_id);
-
-    if new_game_challenge.enabled != game_challenge.enabled {
-        s.event
-            .push(cds_event::types::Event::GameChallenge(GameChallengeEvent {
-                type_: if new_game_challenge.enabled {
-                    GameChallengeEventType::Up
-                } else {
-                    GameChallengeEventType::Down
-                },
-            }))
-            .await?;
-    }
 
     Ok(Json(GameChallengeResponse {
         game_challenge: new_game_challenge,
@@ -139,6 +128,7 @@ pub async fn delete_game_challenge(
         game_challenge.challenge_id,
     )
     .await?;
+    crate::util::event::publish_challenge(&s, Some(&game_challenge), None).await;
     s.score.invalidate(game_challenge.game_id).await;
 
     Ok(Json(EmptyJson::default()))

@@ -1,15 +1,17 @@
 //! NATS & JetStream integration:
 //! - JetStream durable pull consumers ([`Queue::publish`] /
-//!   [`Queue::subscribe`]) for `cds.mail.send` and `cds.event.broadcast`.
+//!   [`Queue::subscribe`]) for `cds.mail.send`.
+//! - Independent ephemeral consumers ([`Queue::game_events`]) for game events.
 //! - Zero-overhead NATS Core signals ([`Queue::notify`],
 //!   [`Queue::queue_subscribe`], [`Queue::subscribe_core`]) for stateless
 //!   worker wakeups and cross-pod L1 cache invalidation.
 
-/// Defines the `traits` submodule (see sibling `*.rs` files).
+mod game_events;
 pub mod traits;
 
 pub use async_nats;
 use cds_env::Env;
+pub use game_events::GameEvents;
 use serde::Serialize;
 use tracing::info;
 use traits::QueueError;

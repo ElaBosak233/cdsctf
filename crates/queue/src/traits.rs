@@ -20,6 +20,8 @@ pub enum QueueError {
     ConsumerError(#[from] async_nats::jetstream::stream::ConsumerError),
     #[error("create stream error: {0}")]
     CreateStreamError(#[from] async_nats::jetstream::context::CreateStreamError),
+    #[error("stream info error: {0}")]
+    StreamInfoError(#[from] async_nats::jetstream::stream::InfoError),
     #[error("stream error: {0}")]
     StreamError(#[from] async_nats::jetstream::consumer::StreamError),
     #[error("other error: {0}")]

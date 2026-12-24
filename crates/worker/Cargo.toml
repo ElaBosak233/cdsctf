@@ -11,8 +11,10 @@ rust-version = { workspace = true }
 version      = { workspace = true }
 
 [dependencies]
+cds-cache   = { workspace = true }
 cds-checker = { workspace = true }
 cds-db      = { workspace = true }
+cds-event   = { workspace = true }
 cds-mailbox = { workspace = true }
 cds-queue   = { workspace = true }
 cds-score   = { workspace = true }
@@ -30,7 +32,6 @@ tracing      = { workspace = true }
 path = "src/lib.rs"
 
 [dev-dependencies]
-cds-cache          = { workspace = true }
 cds-env            = { workspace = true }
 cds-media          = { workspace = true }
 cds-migrator       = { workspace = true }

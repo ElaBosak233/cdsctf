@@ -22,6 +22,7 @@ edit:
   team: 團隊
   notice: 通知
   submission: 送出紀錄
+  events: 事件推送
   recalculate: 重新計算分數
 id: ID
 title: 標題
@@ -222,6 +223,41 @@ team:
     refuse: 拒絕
     pass: 核准
     message: "團隊 {{name}} 狀態更新成功。"
+events:
+  enable:
+    _: 產生金鑰
+    confirm: "要為「{{title}}」產生唯讀金鑰嗎？所有用戶端共用這把金鑰。產生後，舊金鑰將失效。"
+  rotate:
+    _: 重新產生金鑰
+    confirm: "重新產生「{{title}}」的金鑰後，現有連線將中斷。所有用戶端都需要改用新金鑰。"
+  disable:
+    _: 停用推送
+    confirm: "停用「{{title}}」的事件推送將撤銷金鑰並中斷所有用戶端的連線。再次開啟時需要產生新金鑰。"
+  disabled: 已停用事件推送。
+  load_error: 無法取得事件推送狀態。
+  token:
+    title: 已產生推送金鑰
+    description: 這把金鑰只會顯示一次，請立即複製並儲存在安全的位置。
+    copy: 複製
+    acknowledge: 我知道了
+  copied: 已複製金鑰。
+  copy_error: 複製失敗，請手動複製。
+  endpoint:
+    _: SSE 訂閱網址
+    copy: 複製訂閱網址
+    copied: 已複製訂閱網址。
+    copy_command: 複製 cURL 指令
+    hint: 請先將金鑰儲存至環境變數 CDS_EVENT_TOKEN。可在網址中加入 client 參數，指定用戶端名稱。
+  types: 事件類型
+  filter_hint: 選擇要接收的事件，訂閱網址和範例指令會隨之更新。留空即可接收全部事件。
+  connections:
+    _: 已連線的用戶端
+    client: 用戶端
+    ip: IP 位址
+    connected_at: 連線時間
+    unnamed: 未命名
+    empty: 目前沒有用戶端連線。
+    unavailable: 暫時無法取得連線狀態。
 notice:
   back_to_list: 返回公告列表
   _: 通知

@@ -27,8 +27,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+use cds_cache::Cache;
 use cds_checker::Checker;
 use cds_db::{ChallengeDetail, DB, submission::ClaimedSubmission};
+use cds_event::EventManager;
 use cds_queue::Queue;
 use cds_score::Score;
 use dashmap::DashMap;
@@ -37,6 +39,7 @@ use tokio::task::JoinSet;
 use tracing::{Instrument, debug, error, info, warn};
 
 use self::finalizer::{FinalizeOutcome, Verdict};
+use crate::events;
 
 /// NATS Core subject used as a lightweight doorbell when new work is queued.
 pub const WAKEUP_SUBJECT: &str = "cds.submission.wakeup";
@@ -122,6 +125,8 @@ struct WorkerContext {
     queue: Queue,
     checker: Checker,
     score: Score,
+    event: EventManager,
+    event_cache: Cache,
     challenge_cache: DashMap<i64, (Arc<ChallengeDetail>, Instant)>,
 }
 
@@ -136,7 +141,8 @@ impl WorkerContext {
             return Ok(Some(Arc::clone(&entry.0)));
         }
 
-        let Some(challenge) = cds_db::challenge::find_detail_by_id(&self.db.conn, challenge_id).await?
+        let Some(challenge) =
+            cds_db::challenge::find_detail_by_id(&self.db.conn, challenge_id).await?
         else {
             self.challenge_cache.remove(&challenge_id);
             return Ok(None);
@@ -194,6 +200,15 @@ async fn process_claimed(ctx: &WorkerContext, submission: ClaimedSubmission) {
             }
         };
 
+        // A just-enabled stream may not have seen the first timer tick yet.
+        // Seed its baseline before committing the first solve, without turning
+        // an unavailable notification service into a failed verdict.
+        if verdict == Verdict::Correct
+            && let Some(game_id) = submission.game_id
+        {
+            events::seed_blood(&ctx.db, &ctx.score, &ctx.event_cache, game_id).await;
+        }
+
         match finalizer::finalize(&ctx.db, &submission, verdict).await? {
             FinalizeOutcome::Committed {
                 status,
@@ -224,6 +239,17 @@ async fn process_claimed(ctx: &WorkerContext, submission: ClaimedSubmission) {
                 }
                 if let Some(game_id) = score_game_id {
                     ctx.score.invalidate(game_id).await;
+                    if status == cds_db::submission::Status::Correct
+                        && let Err(error) =
+                            events::correct(&ctx.db, &ctx.event, game_id, &submission).await
+                    {
+                        warn!(
+                            game_id,
+                            submission_id,
+                            ?error,
+                            "could not publish correct solve"
+                        );
+                    }
                 }
             }
             FinalizeOutcome::LeaseLost => {
@@ -407,12 +433,21 @@ async fn run_invalidation_listener(ctx: Arc<WorkerContext>) {
 /// Spawns the pull-on-capacity checker worker and its script invalidation
 /// listener.
 #[tracing::instrument(skip_all, fields(handler = "spawn"))]
-pub async fn spawn(db: &DB, queue: &Queue, checker: &Checker, score: &Score) {
+pub async fn spawn(
+    db: &DB,
+    queue: &Queue,
+    checker: &Checker,
+    score: &Score,
+    event: &EventManager,
+    event_cache: &Cache,
+) {
     let ctx = Arc::new(WorkerContext {
         db: db.clone(),
         queue: queue.clone(),
         checker: checker.clone(),
         score: score.clone(),
+        event: event.clone(),
+        event_cache: event_cache.clone(),
         challenge_cache: DashMap::new(),
     });
     tokio::spawn(run_loop(Arc::clone(&ctx)));

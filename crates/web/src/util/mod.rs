@@ -9,6 +9,8 @@ pub mod crypto;
 /// Defines the `email` submodule (see sibling `*.rs` files).
 pub mod email;
 
+pub mod event;
+
 /// Defines the `loader` submodule (see sibling `*.rs` files).
 pub mod loader;
 

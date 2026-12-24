@@ -29,6 +29,7 @@ cds-worker  = { workspace = true }
 
 anyhow         = { workspace = true }
 argon2         = { workspace = true }
+async-stream   = { workspace = true }
 axum           = { workspace = true }
 futures-util   = { workspace = true }
 garde          = { workspace = true }
