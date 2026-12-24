@@ -61,33 +61,4 @@ function AccordionContent({
   );
 }
 
-type AccordionSectionProps = {
-  title: React.ReactNode;
-  defaultOpen?: boolean;
-  children: React.ReactNode;
-};
-
-function AccordionSection({
-  title,
-  defaultOpen,
-  children,
-}: AccordionSectionProps) {
-  return (
-    <Accordion defaultValue={defaultOpen ? ["section"] : []}>
-      <AccordionItem value="section">
-        <AccordionTrigger>
-          <span className="flex flex-wrap items-center gap-2">{title}</span>
-        </AccordionTrigger>
-        <AccordionContent>{children}</AccordionContent>
-      </AccordionItem>
-    </Accordion>
-  );
-}
-
-export {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionSection,
-  AccordionTrigger,
-};
+export { Accordion, AccordionContent, AccordionItem, AccordionTrigger };

@@ -2,7 +2,12 @@ import { ClipboardIcon, LinkIcon } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
-import { AccordionSection } from "@/components/ui/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 import { Badge } from "@/components/ui/badge";
 import { CheckboxGroup, CheckboxOption } from "@/components/ui/checkbox";
 import {
@@ -73,36 +78,38 @@ export function Endpoint({ gameId }: { gameId: number }) {
           />
         </Field>
       </div>
-      <AccordionSection
-        defaultOpen
-        title={
-          <>
-            {t("game:events.types")}
-            <Badge variant="tonal">{types.length || t("common:all")}</Badge>
-          </>
-        }
-      >
-        <p className="mb-3 text-muted-foreground">
-          {t("game:events.filter_hint")}
-        </p>
-        <CheckboxGroup
-          aria-label={t("game:events.types")}
-          className="flex flex-wrap gap-2"
-          value={types}
-          onValueChange={setTypes}
-        >
-          {eventTypes.map((type) => (
-            <CheckboxOption
-              key={type}
-              id={`${id}-${type}`}
-              value={type}
-              className="font-mono text-xs"
+      <Accordion defaultValue={["types"]}>
+        <AccordionItem value="types">
+          <AccordionTrigger>
+            <span className="flex flex-wrap items-center gap-2">
+              {t("game:events.types")}
+              <Badge variant="tonal">{types.length || t("common:all")}</Badge>
+            </span>
+          </AccordionTrigger>
+          <AccordionContent className="space-y-3">
+            <p className="text-muted-foreground">
+              {t("game:events.filter_hint")}
+            </p>
+            <CheckboxGroup
+              aria-label={t("game:events.types")}
+              className="flex flex-wrap gap-2"
+              value={types}
+              onValueChange={setTypes}
             >
-              {type}
-            </CheckboxOption>
-          ))}
-        </CheckboxGroup>
-      </AccordionSection>
+              {eventTypes.map((type) => (
+                <CheckboxOption
+                  key={type}
+                  id={`${id}-${type}`}
+                  value={type}
+                  className="font-mono text-xs"
+                >
+                  {type}
+                </CheckboxOption>
+              ))}
+            </CheckboxGroup>
+          </AccordionContent>
+        </AccordionItem>
+      </Accordion>
       <CodeBlock>
         <CodeBlockHeader>
           <CodeBlockTitle>cURL</CodeBlockTitle>
